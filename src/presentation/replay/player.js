@@ -3,6 +3,7 @@ import Hill from "../../domain/training/hill.js";
 import Side from "../../domain/training/side.js";
 import Roads from "../../domain/training/roads.js";
 import { createMapRenderer } from "../gameplay/map.js";
+import { comparisonMarkup, createSideComparison } from "./side-comparison.js";
 import "./replay.css";
 
 export function createReplayPlayer() {
@@ -15,7 +16,10 @@ export function createReplayPlayer() {
       <button type="button" data-replay="close">关闭</button>
     </header>
     <p class="replay-detail"></p>
-    <canvas width="880" height="560" aria-label="俯视回放：青色是轨迹，橙色圆圈是标记位置"></canvas>
+    <div class="replay-original">
+      <canvas id="replay-map" width="880" height="560" aria-label="俯视回放：青色是轨迹，橙色圆圈是标记位置"></canvas>
+    </div>
+    ${comparisonMarkup}
     <div class="replay-scrubber">
       <label id="replay-position" for="replay-timeline">回放进度</label>
       <output id="replay-elapsed" for="replay-timeline"></output>
@@ -24,15 +28,19 @@ export function createReplayPlayer() {
     <p class="replay-telemetry"></p>
     <div class="replay-actions">
       <button type="button" data-replay="play">从头播放</button>
+      <button type="button" data-replay="before" hidden>标记前 1 秒</button>
       <button type="button" data-replay="jump">跳到标记</button>
       <button type="button" class="primary" data-replay="retry" hidden>重练本项</button>
     </div>`;
   document.body.append(dialog);
   const $ = (selector) => dialog.querySelector(selector);
-  const canvas = $("canvas");
+  const canvas = $("#replay-map");
+  const original = $(".replay-original");
+  const comparison = createSideComparison($(".replay-compare"), canvas, original);
   const renderer = createMapRenderer(canvas);
   const slider = $("#replay-timeline");
   const play = $('[data-replay="play"]');
+  const before = $('[data-replay="before"]');
   const jump = $('[data-replay="jump"]');
   const retry = $('[data-replay="retry"]');
   let item,
@@ -60,15 +68,24 @@ export function createReplayPlayer() {
       " · " +
       (frame.steer > 0.03 ? "向右转" : frame.steer < -0.03 ? "向左转" : "方向接近回正");
     Object.assign(staged, frame);
-    renderer({
-      state: staged,
-      mode: item.mode,
-      sideChallenge: false,
-      complete: true,
-      grade: item.grade,
-      examRunning: false,
-      replay: { trail: frames.slice(0, i + 1), marker },
-    });
+    const drawMap = () =>
+      renderer({
+        state: staged,
+        mode: item.mode,
+        sideChallenge: false,
+        complete: true,
+        grade: item.grade,
+        examRunning: false,
+        replay: { trail: frames.slice(0, i + 1), marker },
+      });
+    if (item.compareSide) {
+      comparison.draw({
+        state: staged,
+        frame,
+        marker: i === frames.length - 1 ? marker : null,
+        drawMap,
+      });
+    } else drawMap();
   }
 
   function stop() {
@@ -98,12 +115,24 @@ export function createReplayPlayer() {
     render(item.clip.frames.length - 1);
     stop();
   };
+  before.onclick = () => {
+    const { frames } = item.clip;
+    const target = frames.at(-1).at - 1;
+    render(
+      Math.max(
+        0,
+        frames.findLastIndex(({ at }) => at <= target),
+      ),
+    );
+    stop();
+  };
   slider.oninput = () => {
     render(Number(slider.value));
     stop();
   };
   function close() {
     stop();
+    comparison.close();
     if (dialog.open) dialog.close();
   }
   $('[data-replay="close"]').onclick = close;
@@ -120,6 +149,7 @@ export function createReplayPlayer() {
   return {
     open(entry, onRetry) {
       stop();
+      comparison.close();
       item = entry;
       retryAction = onRetry;
       const { mode, grade, clip, detail } = item;
@@ -141,9 +171,14 @@ export function createReplayPlayer() {
       slider.max = String(last);
       slider.disabled = play.disabled = jump.disabled = last === 0;
       retry.hidden = !onRetry;
+      original.hidden = Boolean(item.compareSide);
+      before.hidden = !item.compareSide;
+      before.disabled = last === 0;
+      dialog.classList.toggle("is-comparing", Boolean(item.compareSide));
+      if (!dialog.open) dialog.showModal();
+      if (item.compareSide) void comparison.open();
       render(last);
       stop();
-      if (!dialog.open) dialog.showModal();
     },
     isOpen: () => dialog.open,
     close,

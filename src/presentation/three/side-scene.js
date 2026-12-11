@@ -9,10 +9,15 @@ const ratio = 880 / 560;
 const color = (tone, roughness = 0.72) =>
   new THREE.MeshStandardMaterial({ color: tone, roughness });
 
-export function createSideScene(host, onLost) {
+export function createSideScene(host, onLost, { replay = false } = {}) {
   const screen = document.createElement("canvas");
   screen.setAttribute("role", "img");
-  screen.setAttribute("aria-label", "侧方停车 3D 外部视角：绿色练习车、两辆参照车和车位");
+  screen.setAttribute(
+    "aria-label",
+    replay
+      ? "3D 外部回放：练习车、参照车辆和橙色标记"
+      : "侧方停车 3D 外部视角：绿色练习车、两辆参照车和车位",
+  );
   const context = screen.getContext("webgl2", { alpha: false, antialias: true });
   if (!context) throw new Error("WebGL 2 unavailable");
 
@@ -158,13 +163,33 @@ export function createSideScene(host, onLost) {
 
   const { halfWidth, halfLength } = DriveCore.footprint;
   const car = vehicle(plane.length(2 * halfWidth), plane.length(2 * halfLength), bodyPaint, true);
+  let pin = null;
+  if (replay) {
+    pin = new THREE.Group();
+    scene.add(pin);
+    const ring = (inside, outside, color, order) => {
+      const material = new THREE.MeshBasicMaterial({
+        color,
+        depthTest: false,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      materials.add(material);
+      const band = mesh(pin, new THREE.RingGeometry(inside, outside, 28), material, 0, 0, 0);
+      band.rotation.x = -Math.PI / 2;
+      band.renderOrder = order;
+    };
+    ring(0.35, 0.82, 0x271a15, 5);
+    ring(0.46, 0.71, 0xffba74, 6);
+    pin.visible = false;
+  }
   let lastWidth = 0;
   let disposed = false;
 
   screen.addEventListener("webglcontextlost", onLost);
   host.append(screen);
   return {
-    draw({ x, y, a, steer, contact }) {
+    draw({ x, y, a, steer, contact }, marker = null) {
       if (disposed) return;
       const width = Math.max(1, Math.min(1100, host.clientWidth));
       if (lastWidth !== width) {
@@ -185,6 +210,10 @@ export function createSideScene(host, onLost) {
       );
       camera.position.copy(focus).add(offset);
       camera.lookAt(focus);
+      if (pin) {
+        pin.visible = Boolean(marker);
+        if (marker) pin.position.set(plane.x(marker.x), 0.14, plane.z(marker.y));
+      }
       renderer.render(scene, camera);
     },
     dispose() {
