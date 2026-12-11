@@ -11,7 +11,7 @@ import garage from "../layout/garage.html?raw";
 import lab from "../lab/lab.html?raw";
 import { CHANNELS, LESSONS, channelFor, lessonFor, routeFromHash } from "./routes.js";
 import { Icon } from "./Icon.jsx";
-import { TrackArtwork } from "./TrackArtwork.jsx";
+import { HandbookHome } from "../home/HandbookHome.jsx";
 import { version } from "../../../package.json";
 
 const LAST_KEY = "driving-lab:last-lesson:v1";
@@ -82,62 +82,6 @@ function EntryCard({ label, description, icon, onClick }) {
       </span>
       <Icon name="arrow" size={18} className="ui-entry-arrow" />
     </button>
-  );
-}
-
-function Home({ last, onNavigate }) {
-  const resume = lessonFor(last);
-  return (
-    <div className="ui-home">
-      <section className="ui-hero" aria-labelledby="home-title">
-        <TrackArtwork />
-        <div className="ui-hero-copy">
-          <div className="ui-eyebrow">
-            <span /> 驾驶训练
-          </div>
-          <h1 id="home-title">训练基地</h1>
-          <p>单项练习、五项模拟考试，也能动手看懂车是怎么转、怎么停的。</p>
-          <div className="ui-hero-actions">
-            <button
-              type="button"
-              className="primary ui-cta"
-              onClick={() => onNavigate(resume?.id ?? "practice")}
-            >
-              {resume ? "继续" + resume.label : "开始倒车入库"}
-              <Icon name="arrow" size={19} />
-            </button>
-            <button type="button" className="ui-outline" onClick={() => onNavigate("catalog")}>
-              查看训练项目
-            </button>
-          </div>
-        </div>
-      </section>
-      <section className="ui-section" aria-labelledby="entry-title">
-        <div className="ui-section-head">
-          <h2 id="entry-title">今天练什么？</h2>
-        </div>
-        <div className="ui-entry-grid">
-          <EntryCard
-            label="训练中心"
-            icon="track"
-            description="先练基础操作，或从任一场地项目开始。"
-            onClick={() => onNavigate("catalog")}
-          />
-          <EntryCard
-            label="模拟考试"
-            icon="flag"
-            description="五个项目连续练，最后一起看结果。"
-            onClick={() => onNavigate("exam")}
-          />
-          <EntryCard
-            label="车辆实验室"
-            icon="lab"
-            description="改变转向、速度或离合条件，看结果怎么变。"
-            onClick={() => onNavigate("lab")}
-          />
-        </div>
-      </section>
-    </div>
   );
 }
 
@@ -291,8 +235,9 @@ export default function App() {
       ? "设置 / 手柄"
       : CHANNELS.find((item) => item.id === channel)?.label;
   const activeLesson = !view.examActive ? lessonFor(view.mode) : null;
+  const isHome = view.mode === "home";
   return (
-    <div className="ui-shell">
+    <div className={isHome ? "ui-shell ui-shell-home" : "ui-shell"}>
       <a
         href="#workspace"
         className="ui-skip"
@@ -303,37 +248,39 @@ export default function App() {
       >
         跳到内容
       </a>
-      <Sidebar active={channel} locked={view.examActive} onNavigate={navigate} />
+      {!isHome && <Sidebar active={channel} locked={view.examActive} onNavigate={navigate} />}
       <div className="ui-column">
-        <header className="ui-topbar">
-          <div className="ui-crumb">
-            <span>{section}</span>
-            {activeLesson && (
-              <>
-                <i>/</i>
-                <b>{activeLesson.label}</b>
-              </>
-            )}
-          </div>
-          <button
-            type="button"
-            className={"ui-device" + (device.includes("已连接") ? " is-connected" : "")}
-            disabled={view.examActive}
-            aria-current={view.mode === "controller" ? "page" : undefined}
-            aria-label={"手柄设置 · " + device}
-            onClick={() => navigate("controller")}
-          >
-            <Icon name="pad" size={19} />
-            <span>{device}</span>
-          </button>
-        </header>
+        {!isHome && (
+          <header className="ui-topbar">
+            <div className="ui-crumb">
+              <span>{section}</span>
+              {activeLesson && (
+                <>
+                  <i>/</i>
+                  <b>{activeLesson.label}</b>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              className={"ui-device" + (device.includes("已连接") ? " is-connected" : "")}
+              disabled={view.examActive}
+              aria-current={view.mode === "controller" ? "page" : undefined}
+              aria-label={"手柄设置 · " + device}
+              onClick={() => navigate("controller")}
+            >
+              <Icon name="pad" size={19} />
+              <span>{device}</span>
+            </button>
+          </header>
+        )}
         <main
           id="workspace"
           ref={content}
           tabIndex={-1}
           className={"ui-workspace ui-view-" + view.mode}
         >
-          {view.mode === "home" && <Home last={last} onNavigate={navigate} />}
+          {isHome && <HandbookHome last={last} device={device} onNavigate={navigate} />}
           {view.mode === "catalog" && <TrainingCatalog last={last} onNavigate={navigate} />}
           {view.mode === "controller" && (
             <ControllerSettings
