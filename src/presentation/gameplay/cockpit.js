@@ -13,7 +13,7 @@ function drawTrainingHorizon(c, center, horizon, focal, heading) {
   c.fillStyle = "#496c70";
   for (const tree of skyline) {
     const delta = tree.angle - heading;
-    if (Math.cos(delta) < 0.49) continue;
+    if (Math.cos(delta) < 0.18) continue;
     const x = center + focal * Math.tan(delta);
     const y = horizon - tree.height * 0.55;
     c.beginPath();
@@ -46,7 +46,17 @@ function getDashboardDots() {
 }
 
 function draw(c, s, mode, options = {}) {
-  c.clearRect(0, 0, 880, 560);
+  const width = options.width ?? 880;
+  const ratio = width / 880;
+  const inset = (x) => x * ratio;
+  const scaleMirror = Math.min(1.16, ratio);
+  const placeMirror = (x, y, w, h) => ({
+    x: inset(x + w / 2) - (w * scaleMirror) / 2,
+    y,
+    w: w * scaleMirror,
+    h: h * scaleMirror,
+  });
+  c.clearRect(0, 0, width, 560);
   const practice = mode === "practice";
   function scene(rect, heading, flipped, lateral = 0, longitudinal = flipped ? -26 : 10) {
     const { x, y, w, h } = rect;
@@ -54,8 +64,8 @@ function draw(c, s, mode, options = {}) {
     c.beginPath();
     c.rect(x, y, w, h);
     c.clip();
-    const horizon = y + h * (flipped ? 0.39 : 0.42),
-      focal = w * (flipped ? 0.42 : 0.46),
+    const horizon = y + h * (flipped ? 0.39 : width < 680 ? 0.34 : 0.42),
+      focal = (flipped ? w : Math.min(w, 880)) * (flipped ? 0.42 : 0.46),
       cameraH = flipped ? 19 : 24;
     const sky = c.createLinearGradient(0, y, 0, horizon);
     sky.addColorStop(0, options.trainingHud ? "#638695" : "#233c47");
@@ -226,7 +236,10 @@ function draw(c, s, mode, options = {}) {
     }
     c.restore();
   }
-  scene({ x: 0, y: 0, w: 880, h: 560 }, s.a, false);
+  scene({ x: 0, y: 0, w: width, h: 560 }, s.a, false);
+  // Shape the cabin to the viewport without stretching the projected road or mirrors.
+  c.save();
+  c.scale(ratio, 1);
   c.fillStyle = "#131c20";
   c.beginPath();
   c.moveTo(0, 0);
@@ -261,19 +274,27 @@ function draw(c, s, mode, options = {}) {
   c.moveTo(122, 435);
   c.quadraticCurveTo(442, 403, 748, 435);
   c.stroke();
-  const mirror = s.side ? { x: 353, y: 18, w: 174, h: 78 } : { x: 564, y: 25, w: 229, h: 103 };
+  c.restore();
+  const mirror = s.side ? placeMirror(353, 18, 174, 78) : placeMirror(564, 25, 229, 103);
+  const labelHeight = 20 * Math.min(1, scaleMirror);
+  const mirrorFont = "700 " + 12 * Math.min(1, scaleMirror) + "px system-ui";
   c.lineWidth = 7;
   c.strokeStyle = "#142023";
   c.strokeRect(mirror.x - 3, mirror.y - 3, mirror.w + 6, mirror.h + 6);
   scene(mirror, s.a + Math.PI, true);
   c.fillStyle = "#132329d9";
-  c.fillRect(mirror.x, mirror.y, mirror.w, 20);
-  c.font = "700 12px system-ui";
+  c.fillRect(mirror.x, mirror.y, mirror.w, labelHeight);
+  c.font = mirrorFont;
   c.fillStyle = "#edf4ed";
   c.textAlign = "center";
-  c.fillText(s.side ? "车内后视镜" : "后视镜", mirror.x + mirror.w / 2, mirror.y + 14);
+  c.fillText(
+    s.side ? "车内后视镜" : "后视镜",
+    mirror.x + mirror.w / 2,
+    mirror.y + labelHeight * 0.7,
+  );
   c.save();
-  c.translate(249, 555);
+  c.translate(inset(249), 555);
+  if (ratio < 1) c.scale(ratio, ratio);
   c.rotate(s.steer * 1.4);
   c.strokeStyle = "#0e181e";
   c.lineWidth = 19;
@@ -334,21 +355,21 @@ function draw(c, s, mode, options = {}) {
         c.strokeRect(rect.x - 1, rect.y - 1, rect.w + 2, rect.h + 2);
       }
       c.fillStyle = "#132329df";
-      c.fillRect(rect.x, rect.y, rect.w, 21);
-      c.font = "700 12px system-ui";
+      c.fillRect(rect.x, rect.y, rect.w, labelHeight);
+      c.font = mirrorFont;
       c.fillStyle = active ? "#dafc9d" : "#e6eeee";
       c.textAlign = "center";
-      c.fillText(label, rect.x + rect.w / 2, rect.y + 15);
+      c.fillText(label, rect.x + rect.w / 2, rect.y + labelHeight * 0.73);
     };
     sideMirror(
-      { x: 37, y: 344, w: 185, h: 99 },
+      placeMirror(37, 344, 185, 99),
       0.4,
       -21,
       "左后视镜",
       options.teach && s.side.stage === 3,
     );
     sideMirror(
-      { x: 658, y: 344, w: 185, h: 99 },
+      placeMirror(658, 344, 185, 99),
       -0.4,
       21,
       "右后视镜",

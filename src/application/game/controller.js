@@ -9,6 +9,7 @@ import * as Exam from "../../domain/training/exam.ts";
 import Cockpit from "../../presentation/gameplay/cockpit.js";
 import { createReplayRecorder } from "../../domain/replay/recorder.ts";
 import { createReplayPlayer } from "../../presentation/replay/player.js";
+import { createDriveViewport } from "../../presentation/gameplay/drive-viewport.js";
 import { createMapRenderer } from "../../presentation/gameplay/map.js";
 import VehicleLab from "../../presentation/lab/lab-ui.js";
 import { pollController } from "../../platform/browser/gamepad.ts";
@@ -47,6 +48,8 @@ export function mountGame({
   const isRoad = (m) => m === "curve" || m === "corner";
   const examRun = () => attempt?.screen === "station";
   const drawMap = createMapRenderer(canvas);
+  const viewport = createDriveViewport(canvas, $("drive"));
+  signal.addEventListener("abort", () => viewport.dispose(), { once: true });
   const clock = createSimulationClock();
   const recorder = createReplayRecorder();
   const replayPlayer = createReplayPlayer();
@@ -167,21 +170,25 @@ export function mountGame({
   function draw() {
     if (scene3d) {
       try {
-        scene3d.draw(state);
+        scene3d.draw(state, null, $("drive").hasAttribute("data-immersive"));
       } catch {
         fallback3D("3D 绘制中断，已切回原视角。当前训练不受影响。");
       }
       return;
     }
+    const render = viewport.begin(c, cockpit);
     if (cockpit) {
       Cockpit.draw(c, state, mode, {
+        width: render.width,
         teach: mode === "side" && !sideChallenge && !complete && !examRun(),
         roadGuide: !examRun(),
         trainingHud: !examRun(),
       });
+      render.end();
       return;
     }
     drawMap({ state, mode, sideChallenge, complete, grade, examRunning: examRun() });
+    render.end();
   }
   const defaultHint = "先停车再切 R 挡。想先试油门和刹车，可点「对正起步」。";
   function msg(s, warn = false) {
@@ -855,6 +862,14 @@ export function mountGame({
         restart();
       }),
   );
+  const manualSheet = $("driveManualSheet");
+  const manualOpen = () => manualSheet.matches(":popover-open");
+  const toggleManual = () => {
+    if (!$("drive").hasAttribute("data-immersive") || replayPlayer.isOpen()) return;
+    keys.clear();
+    manualSheet.togglePopover();
+  };
+  manualSheet.addEventListener("beforetoggle", () => keys.clear(), { signal });
   const drivingKeys = new Set([
     "KeyW",
     "KeyS",
@@ -876,6 +891,20 @@ export function mountGame({
     "keydown",
     (e) => {
       if (
+        e.code === "KeyI" &&
+        !e.repeat &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        $("drive").hasAttribute("data-immersive") &&
+        !replayPlayer.isOpen()
+      ) {
+        e.preventDefault();
+        toggleManual();
+        return;
+      }
+      if (
+        manualOpen() ||
         replayPlayer.isOpen() ||
         nonDriving.has(mode) ||
         !drivingKeys.has(e.code) ||
@@ -914,15 +943,19 @@ export function mountGame({
     ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => el.addEventListener(t, up));
   });
   let lastPadLabel = "";
+  let previousMenu = false;
   function frame(now) {
-    const { pad, label } = pollController(navigator, getControllerProfile());
+    const { pad, label, status, device } = pollController(navigator, getControllerProfile());
+    const menu = status === "ready" && (device?.buttons?.[9]?.value ?? 0) > 0.5;
+    if (menu && !previousMenu && !document.hidden) toggleManual();
+    previousMenu = menu;
     if (label !== lastPadLabel) {
       lastPadLabel = label;
       onControllerChange(label);
     }
     const dt = (now - previous) / 1000;
     previous = now;
-    if (!replayPlayer.isOpen() && !nonDriving.has(mode) && !document.hidden) {
+    if (!manualOpen() && !replayPlayer.isOpen() && !nonDriving.has(mode) && !document.hidden) {
       if (pad.reset && !prevPad.reset && !examRun()) restart();
       if (pad.shift && !prevPad.shift) shift();
       if (manual && pad.lower && !prevPad.lower) shift(-1);

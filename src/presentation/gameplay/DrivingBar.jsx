@@ -34,13 +34,3 @@ export function DrivingBar({ device, onNavigate }) {
     </nav>
   );
 }
-
-// Keep a single live message node for both layouts so training feedback and exam visibility
-// remain owned by the game controller.
-export function positionTrainingHint(host, active) {
-  const hint = host.querySelector("#hint");
-  const slot = host.querySelector(active ? "#driveHintSlot" : "#driveHintAnchor");
-  if (hint && slot && hint.parentElement !== slot) slot.append(hint);
-  const help = host.querySelector(".drive-help");
-  if (help) help.open = !active;
-}

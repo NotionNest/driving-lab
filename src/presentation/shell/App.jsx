@@ -11,7 +11,8 @@ import garage from "../layout/garage.html?raw";
 import lab from "../lab/lab.html?raw";
 import { CHANNELS, channelFor, lessonFor, routeFromHash } from "./routes.js";
 import { Icon } from "./Icon.jsx";
-import { DrivingBar, positionTrainingHint } from "../gameplay/DrivingBar.jsx";
+import { DrivingBar } from "../gameplay/DrivingBar.jsx";
+import { layoutTrainingChrome } from "../gameplay/training-chrome.js";
 import { TrainingCatalog } from "../catalog/TrainingCatalog.jsx";
 import { HandbookHome } from "../home/HandbookHome.jsx";
 import { version } from "../../../package.json";
@@ -183,7 +184,7 @@ export default function App() {
   const isHandbook = isHome || isCatalog;
   const isTraining = Boolean(activeLesson);
   useLayoutEffect(() => {
-    positionTrainingHint(host.current, isTraining);
+    return layoutTrainingChrome(host.current, isTraining);
   }, [isTraining]);
   return (
     <div

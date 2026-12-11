@@ -236,6 +236,88 @@ test("训练 HUD 提示靠近画面，挡位与速度在切换视角时保留", 
   await expect(page.getByRole("button", { name: "挑战 · 驾驶舱" })).toBeDisabled();
 });
 
+test("驾驶页占满可视区，手册在原位打开并暂停计时", async ({ page }) => {
+  await page.setViewportSize({ width: 1898, height: 930 });
+  await page.goto("http://localhost/#manual");
+  const road = page.locator("#road");
+  const shell = page.locator(".ui-shell-driving");
+  const action = page.getByRole("button", { name: "升挡", exact: true });
+  const inspectViewport = async (width, height) => {
+    const outer = await shell.boundingBox();
+    expect(outer.x).toBe(0);
+    expect(outer.y).toBe(0);
+    expect(outer.width).toBe(width);
+    expect(outer.height).toBe(height);
+    expect((await road.boundingBox()).width).toBeGreaterThanOrEqual(width - 1);
+    const controls = await action.boundingBox();
+    expect(controls.y + controls.height).toBeLessThanOrEqual(height);
+    const [w, h, y] = await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.scrollHeight,
+      window.scrollY,
+    ]);
+    expect([w, h, y]).toEqual([width, height, 0]);
+  };
+  await inspectViewport(1898, 930);
+  await expect.poll(() => road.evaluate((el) => el.width / el.height)).toBeGreaterThan(2);
+  await page.mouse.wheel(0, 1200);
+  await inspectViewport(1898, 930);
+
+  const sheet = page.getByRole("region", { name: "训练任务手册" });
+  await page.keyboard.press("i");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByText("踩离合，挂 1 挡")).toBeVisible();
+  const time = await page.locator("#timer").innerText();
+  await page.clock.install();
+  await page.keyboard.down("w");
+  await page.clock.runFor(500);
+  await page.keyboard.up("w");
+  await expect(page.locator("#timer")).toHaveText(time);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await inspectViewport(390, 844);
+  await page.setViewportSize({ width: 740, height: 390 });
+  await inspectViewport(740, 390);
+  await page.getByRole("button", { name: "回到俯视", exact: true }).click();
+  await expect(road).toHaveAttribute("data-camera", "map");
+  await inspectViewport(740, 390);
+});
+
+test("Xbox 菜单键可在驾驶中开关任务手册", async ({ page }) => {
+  await page.goto("http://localhost/#manual");
+  await page.evaluate(() => {
+    window.trainingMenu = Array.from({ length: 17 }, () => ({ value: 0 }));
+    Object.defineProperty(navigator, "getGamepads", {
+      configurable: true,
+      value: () => [
+        {
+          id: "Xbox Test Controller",
+          connected: true,
+          index: 0,
+          mapping: "standard",
+          axes: [0, 0, 0, 0],
+          buttons: window.trainingMenu,
+        },
+      ],
+    });
+  });
+  const pressMenu = async (value) => {
+    await page.evaluate((v) => {
+      window.trainingMenu[9].value = v;
+      return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, value);
+  };
+  const book = page.getByRole("region", { name: "训练任务手册" });
+  await pressMenu(1);
+  await expect(book).toBeVisible();
+  await pressMenu(0);
+  await expect(book).toBeVisible();
+  await pressMenu(1);
+  await expect(book).toBeHidden();
+});
+
 test("车辆图解返回实操，链接与实际画面同步", async ({ page }) => {
   await page
     .getByRole("navigation", { name: "主导航" })
