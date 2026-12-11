@@ -265,6 +265,14 @@ export function mountGame({
   }
   function updateViewButton() {
     canvas.dataset.camera = !scene3d && cockpit ? "cockpit" : "map";
+    canvas.setAttribute(
+      "aria-label",
+      cockpit
+        ? examRun()
+          ? "驾驶舱前方视野与后视镜"
+          : "全景驾驶舱：前方视野与左、右、车内三面实时后视镜"
+        : "俯视驾驶场地与车辆位置",
+    );
     const locked = ((mode === "side" && sideChallenge) || examRun()) && !complete;
     const compare = $("view3d");
     compare.hidden = !mayShow3D();
@@ -290,10 +298,6 @@ export function mountGame({
     }
     if (((mode === "side" && sideChallenge) || examRun()) && !complete && cockpit && !force) return;
     cockpit = !cockpit;
-    canvas.setAttribute(
-      "aria-label",
-      cockpit ? "驾驶舱前方视野与后视镜" : "俯视驾驶场地与车辆位置",
-    );
     updateViewButton();
     draw();
   }

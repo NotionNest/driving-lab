@@ -370,29 +370,29 @@
 #driveManualSheet .steps {
   margin-block: 5px;
 }
-@media (min-width: 720px) and (min-height: 620px) {
+@media (min-width: 320px) and (min-height: 460px) {
   .ui-shell-driving .drive-stage:has(#road[data-camera="cockpit"]:not([hidden])) .stats {
     display: contents;
   }
   .ui-shell-driving .drive-stage:has(#road[data-camera="cockpit"]:not([hidden])) .drive-gauges {
     grid-area: 1 / 1;
     align-self: end;
-    justify-self: end;
+    justify-self: center;
     z-index: 1;
-    margin: 0 15% clamp(10px, 3.4vh, 35px) 0;
-    min-width: 150px;
+    margin: 0 0 clamp(6px, 2.4dvh, 25px);
+    min-width: min(152px, 28vw);
     justify-content: space-evenly;
-    padding: 5px 12px;
-    border: 1px solid #879696;
-    border-radius: 6px;
-    background: #101b22;
+    padding: 3px clamp(4px, 0.8vw, 14px);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     pointer-events: none;
   }
   .ui-shell-driving
     .drive-stage:has(#road[data-camera="cockpit"]:not([hidden]))
     .drive-gauges
     strong {
-    font-size: clamp(21px, 2vw, 31px);
+    font-size: clamp(17px, 2vw, 34px);
   }
   .ui-shell-driving
     .drive-stage:has(#road[data-camera="cockpit"]:not([hidden]))
@@ -511,5 +511,81 @@ body:has(.ui-shell-driving) {
   }
   #driveManualSheet .side p {
     margin-block: 5px;
+  }
+}
+
+/* Control chrome shares the cabin ink. Only the course label and coaching note
+   carry the handbook paper, rather than a second full-width header. */
+.ui-shell-driving .titlebar {
+  background: #142d3c;
+  color: var(--hud-light);
+  border-bottom-color: #56707a;
+}
+.ui-shell-driving .titlebar h1 {
+  padding: 2px 10px 3px;
+  background: #f0dfb5;
+  color: #172f3a;
+  border-radius: 3px;
+  width: fit-content;
+}
+.ui-shell-driving .titlebar button:not(#driveManualButton) {
+  background: #233d49;
+  color: #f7eac9;
+  border-color: #657982;
+}
+.ui-shell-driving .titlebar button:not(#driveManualButton):hover {
+  background: #37515c;
+}
+.ui-shell-driving .titlebar button:focus-visible {
+  outline-color: #fff0b8;
+}
+.ui-shell-driving #driveManualButton {
+  border-color: #a18b64;
+  color: #ffe5b5;
+}
+.ui-shell-driving #driveScenarioSlot [aria-pressed="true"] {
+  background: #eed7a7;
+  color: #622411;
+}
+.ui-shell-driving .drive-hint-slot {
+  background: #1b3643;
+}
+.ui-shell-driving #hint {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 0 6px 6px 0;
+  background: #e9dbb9;
+}
+@media (min-width: 1180px) {
+  .ui-shell-driving main.ui-workspace {
+    position: relative;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .ui-shell-driving .driving-bar {
+    position: absolute;
+    z-index: 3;
+    inset: 0 0 auto;
+    pointer-events: none;
+    min-height: 52px;
+  }
+  .ui-shell-driving .driving-bar button,
+  .ui-shell-driving .driving-more summary {
+    pointer-events: auto;
+  }
+  .ui-shell-driving .titlebar {
+    min-height: 52px;
+    padding-inline: clamp(156px, 13vw, 240px) clamp(258px, 21vw, 350px);
+  }
+}
+@media (max-width: 620px) {
+  .ui-shell-driving .drive-gear small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .ui-shell-driving .drive-gauges {
+    flex-wrap: nowrap;
   }
 }

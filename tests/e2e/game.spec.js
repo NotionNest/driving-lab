@@ -228,7 +228,10 @@ test("训练 HUD 提示靠近画面，挡位与速度在切换视角时保留", 
   await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
   const narrowRoad = await road.boundingBox();
   const narrowGauges = await gauges.boundingBox();
-  expect(narrowGauges.y).toBeGreaterThanOrEqual(narrowRoad.y + narrowRoad.height - 1);
+  expect(narrowGauges.y).toBeGreaterThan(narrowRoad.y + narrowRoad.height * 0.79);
+  expect(narrowGauges.y + narrowGauges.height).toBeLessThanOrEqual(
+    narrowRoad.y + narrowRoad.height,
+  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.getByRole("button", { name: "挑战", exact: true }).click();
   await expect(page.locator("#hint")).toBeHidden();
@@ -316,6 +319,54 @@ test("Xbox 菜单键可在驾驶中开关任务手册", async ({ page }) => {
   await expect(book).toBeVisible();
   await pressMenu(1);
   await expect(book).toBeHidden();
+});
+
+test("自由驾驶三面镜都随车辆位置变化，宽屏和窄屏均保留", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("http://localhost/#free");
+  await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
+  const road = page.locator("#road");
+  await expect(road).toHaveAttribute("aria-label", /三面实时后视镜/);
+  await expect.poll(() => road.evaluate((el) => el.width)).toBeGreaterThan(1200);
+  const readMirrors = () =>
+    road.evaluate((canvas) => {
+      const { width, height } = canvas;
+      const ctx = canvas.getContext("2d");
+      const points = [
+        [0.12, 0.69],
+        [0.5, 0.17],
+        [0.88, 0.69],
+      ];
+      return points.map(([x, y]) =>
+        Array.from(
+          ctx.getImageData(Math.round(width * x) - 18, Math.round(height * y) - 13, 36, 26).data,
+        ),
+      );
+    });
+  await page.waitForFunction(() =>
+    performance.getEntriesByType("resource").some((entry) => entry.name.includes("yard-horizon-")),
+  );
+  const before = await readMirrors();
+  // Move down the practice lane while steering, so each live view must redraw.
+  await page.keyboard.down("w");
+  await page.keyboard.down("d");
+  await expect(page.locator("#speed")).not.toHaveText("00");
+  await expect
+    .poll(async () => {
+      const after = await readMirrors();
+      return after.filter((bytes, i) => bytes.some((v, j) => v !== before[i][j])).length;
+    })
+    .toBe(3);
+  await page.keyboard.up("d");
+  await page.keyboard.up("w");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(road).toHaveAttribute("aria-label", /三面实时后视镜/);
+  expect(
+    await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.scrollHeight,
+    ]),
+  ).toEqual([390, 844]);
 });
 
 test("车辆图解返回实操，链接与实际画面同步", async ({ page }) => {
