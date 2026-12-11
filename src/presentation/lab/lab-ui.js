@@ -171,6 +171,10 @@ function end() {
       ? Math.max(...configs().map((v) => v.end)) + 0.15
       : 3;
 }
+function paintRange(input) {
+  const ratio = (Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min));
+  input.style.setProperty("--range-progress", Math.max(0, Math.min(100, 100 * ratio)) + "%");
+}
 function controls() {
   const p = settings[name],
     f = definitions[name];
@@ -226,13 +230,17 @@ function controls() {
       slider("pedal", "目标离合深度", 0, 100, 1, "%") + slider("gas", "油门", 0, 75, 1, "%"),
     );
   $("labSettings").innerHTML = html;
-  for (const el of $("labSettings").querySelectorAll("[data-setting]"))
+  $("labSettings").dataset.experiment = name;
+  for (const el of $("labSettings").querySelectorAll("[data-setting]")) {
+    paintRange(el);
     el.oninput = () => {
+      paintRange(el);
       settings[name][el.dataset.setting] = Number(el.value);
       $("lab-" + el.dataset.setting + "-value").textContent = el.value + el.dataset.unit;
       t = Math.min(t, end());
       render();
     };
+  }
   for (const el of $("labPicks").querySelectorAll("[data-preset]"))
     el.onclick = () => preset(el.dataset.preset);
 }
@@ -568,6 +576,7 @@ function render() {
   $("labGraphics").classList.toggle("one", name === "clutch");
   $("labSeek").max = e.toFixed(2);
   $("labSeek").value = Math.min(t, e).toFixed(2);
+  paintRange($("labSeek"));
   $("labTimeText").textContent = format(t, 1) + " 秒";
   $("labPlay").textContent = playing ? "暂停" : t >= e ? "重播" : "播放";
   if (name === "turn") turn();

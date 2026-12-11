@@ -14,6 +14,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("车辆实验能切换对照、更新图表并播放", async ({ page }) => {
+  await page
+    .getByRole("navigation", { name: "主导航" })
+    .getByRole("button", { name: "车辆实验室" })
+    .click();
   await expect(page.getByRole("heading", { name: "车辆实验室" })).toBeVisible();
   await page.getByRole("button", { name: "短轴距 / 长轴距" }).click();
   const a = parseFloat(await page.locator("#lab-rA").innerText());
@@ -28,7 +32,7 @@ test("车辆实验能切换对照、更新图表并播放", async ({ page }) => 
 });
 
 test("自动挡完成一次倒车入库", async ({ page }) => {
-  await page.getByRole("button", { name: "倒车入库", exact: true }).click();
+  await page.getByRole("button", { name: "开始倒车入库", exact: true }).click();
   await page.getByRole("button", { name: "对正起步" }).click();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
@@ -55,4 +59,48 @@ test("模拟考试记录五项的未完成结果，考试时不能切走", async
   }
   await expect(page.locator("#examTitle")).toHaveText("考试结算 · 0 / 5 项通过");
   await expect(page.locator("#examList li")).toHaveCount(5);
+});
+
+test("首页首层四个入口，训练分类及上次练习可恢复", async ({ page }) => {
+  const nav = page.getByRole("navigation", { name: "主导航" });
+  await expect(nav.getByRole("button")).toHaveCount(4);
+  await expect(page.getByRole("heading", { name: "训练基地" })).toBeVisible();
+  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await expect(page.getByRole("region", { name: "基础控制" }).getByRole("button")).toHaveCount(2);
+  await expect(page.getByRole("region", { name: "场地项目" }).getByRole("button")).toHaveCount(5);
+  await page.getByRole("button", { name: /^侧方停车/ }).click();
+  await expect(page.locator("#modeTitle")).toHaveText("场地 04 / 侧方停车");
+  await expect(page).toHaveURL(/#side$/);
+  await page.getByRole("button", { name: "返回训练中心" }).click();
+  await page.goBack();
+  await expect(page.locator("#modeTitle")).toHaveText("场地 04 / 侧方停车");
+  await nav.getByRole("button", { name: "首页" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "继续侧方停车" })).toBeVisible();
+});
+
+test("车辆图解返回实操，链接与实际画面同步", async ({ page }) => {
+  await page
+    .getByRole("navigation", { name: "主导航" })
+    .getByRole("button", { name: "车辆实验室" })
+    .click();
+  await page
+    .getByRole("navigation", { name: "车辆学习" })
+    .getByRole("button", { name: "车辆图解" })
+    .click();
+  await expect(page.getByRole("heading", { name: "一辆车怎么转、怎么停？" })).toBeVisible();
+  await page.getByRole("button", { name: "回训练场试试" }).click();
+  await expect(page.locator("#modeTitle")).toHaveText("场地 01 / 倒车入库");
+  await expect(page).toHaveURL(/#practice$/);
+});
+
+test("390px 窄屏各主要入口没有横向溢出", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const nav = page.getByRole("navigation", { name: "主导航" });
+  for (const label of ["首页", "训练中心", "模拟考试", "车辆实验室"]) {
+    await nav.getByRole("button", { name: label, exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  }
 });

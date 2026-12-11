@@ -10,19 +10,25 @@ import VehicleLab from "../../presentation/lab/lab-ui.js";
 import { pollController } from "../../platform/browser/gamepad.ts";
 import { createSimulationClock } from "./clock.ts";
 
-export function mountGame() {
+export function mountGame({
+  initialMode = "home",
+  onModeChange = () => {},
+  onControllerChange = () => {},
+} = {}) {
   const $ = (id) => document.getElementById(id),
     E = DriveCore;
   const canvas = $("road"),
     c = canvas.getContext("2d");
-  const modes = [...document.querySelectorAll("[data-mode]")];
+  const lifecycle = new AbortController();
+  const signal = lifecycle.signal;
+  let animation = 0;
   const keys = new Set();
   let attempt = null,
     examPriorManual = false,
     sideChallenge = false,
     sideManual = false,
     grade = 8,
-    mode = "practice",
+    mode = "idle",
     manual = false,
     cockpit = false,
     state = E.start(mode),
@@ -31,6 +37,7 @@ export function mountGame() {
     previous = performance.now(),
     flashUntil = 0,
     part = "steer";
+  const nonDriving = new Set(["home", "catalog", "garage", "lab", "exam"]);
   const isRoad = (m) => m === "curve" || m === "corner";
   const examRun = () => attempt?.screen === "station";
   const drawMap = createMapRenderer(canvas);
@@ -52,7 +59,7 @@ export function mountGame() {
     flashUntil = performance.now() + 2400;
   }
   function restart(align = false) {
-    if (mode === "exam" || mode === "garage" || mode === "lab") return;
+    if (nonDriving.has(mode)) return;
     clock.reset();
     state = E.start(mode, align || (examRun() && mode === "practice"));
     if (mode === "manual") {
@@ -178,10 +185,6 @@ export function mountGame() {
     $("viewHelp").hidden = active && !complete;
     $("align").hidden = active || mode !== "practice";
     $("hillReadyStat").hidden = $("rollbackStat").hidden = active && !complete;
-    modes.forEach((b) => {
-      b.disabled = active;
-      if (active) b.setAttribute("aria-selected", String(b.dataset.mode === "exam"));
-    });
     if (active) {
       $("examProgress").textContent =
         "模拟考试 · " + (attempt.index + 1) + " / " + Exam.courses.length + "  " + station.name;
@@ -506,11 +509,16 @@ export function mountGame() {
     if (m === mode) return;
     mode = m;
     keys.clear();
-    modes.forEach((x) => x.setAttribute("aria-selected", x.dataset.mode === m));
     $("garage").hidden = m !== "garage";
-    $("drive").hidden = m === "garage" || m === "exam" || m === "lab";
+    $("drive").hidden = nonDriving.has(m);
     $("examScreen").hidden = m !== "exam";
     VehicleLab.visible(m === "lab");
+    onModeChange({ mode: m, examActive: Boolean(examRun()) });
+    if (m === "home" || m === "catalog") {
+      state.v = 0;
+      examChrome();
+      return;
+    }
     if (m === "exam") {
       state.v = 0;
       renderExam();
@@ -596,12 +604,6 @@ export function mountGame() {
     $("check").hidden = $("submitKey").hidden = m !== "practice" && m !== "side";
     restart();
   }
-  modes.forEach(
-    (x) =>
-      (x.onclick = () => {
-        if (!examRun()) select(x.dataset.mode);
-      }),
-  );
   $("startExam").onclick = startExam;
   $("nextStation").onclick = nextStation;
   $("endStation").onclick = endStation;
@@ -664,31 +666,27 @@ export function mountGame() {
     "KeyV",
     "KeyH",
   ]);
-  addEventListener("keydown", (e) => {
-    if (
-      mode === "garage" ||
-      mode === "exam" ||
-      mode === "lab" ||
-      !drivingKeys.has(e.code) ||
-      e.metaKey ||
-      e.ctrlKey ||
-      e.altKey
-    )
-      return;
-    e.preventDefault();
-    if (!e.repeat) {
-      if (e.code === "KeyE") shift();
-      if (e.code === "KeyQ" && manual) shift(-1);
-      if (e.code === "KeyR" && !examRun()) restart();
-      if (e.code === "KeyV") flipView();
-      if (e.code === "KeyF") ignite();
-      if (e.code === "KeyH") handbrake();
-    }
-    keys.add(e.code);
-  });
-  addEventListener("keyup", (e) => keys.delete(e.code));
-  addEventListener("blur", () => keys.clear());
-  document.addEventListener("visibilitychange", () => keys.clear());
+  addEventListener(
+    "keydown",
+    (e) => {
+      if (nonDriving.has(mode) || !drivingKeys.has(e.code) || e.metaKey || e.ctrlKey || e.altKey)
+        return;
+      e.preventDefault();
+      if (!e.repeat) {
+        if (e.code === "KeyE") shift();
+        if (e.code === "KeyQ" && manual) shift(-1);
+        if (e.code === "KeyR" && !examRun()) restart();
+        if (e.code === "KeyV") flipView();
+        if (e.code === "KeyF") ignite();
+        if (e.code === "KeyH") handbrake();
+      }
+      keys.add(e.code);
+    },
+    { signal },
+  );
+  addEventListener("keyup", (e) => keys.delete(e.code), { signal });
+  addEventListener("blur", () => keys.clear(), { signal });
+  document.addEventListener("visibilitychange", () => keys.clear(), { signal });
   document.querySelectorAll("[data-hold]").forEach((el) => {
     const down = (e) => {
       el.setPointerCapture(e.pointerId);
@@ -706,11 +704,12 @@ export function mountGame() {
   function frame(now) {
     const { pad, label } = pollController(navigator);
     if (label !== lastPadLabel) {
-      $("pad").textContent = lastPadLabel = label;
+      lastPadLabel = label;
+      onControllerChange(label);
     }
     const dt = (now - previous) / 1000;
     previous = now;
-    if (mode !== "garage" && mode !== "exam" && mode !== "lab" && !document.hidden) {
+    if (!nonDriving.has(mode) && !document.hidden) {
       if (pad.reset && !prevPad.reset && !examRun()) restart();
       if (pad.shift && !prevPad.shift) shift();
       if (manual && pad.lower && !prevPad.lower) shift(-1);
@@ -746,9 +745,22 @@ export function mountGame() {
       }
     } else clock.reset();
     prevPad = pad;
-    requestAnimationFrame(frame);
+    animation = requestAnimationFrame(frame);
   }
   VehicleLab.init();
-  select("lab");
-  requestAnimationFrame(frame);
+  select(initialMode);
+  animation = requestAnimationFrame(frame);
+  return {
+    navigate(next) {
+      if (examRun() || next === mode) return false;
+      select(next);
+      return true;
+    },
+    isExamActive: () => Boolean(examRun()),
+    dispose() {
+      lifecycle.abort();
+      cancelAnimationFrame(animation);
+      VehicleLab.visible(false);
+    },
+  };
 }
