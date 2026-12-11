@@ -10,6 +10,7 @@ import { createReplayPlayer } from "../../presentation/replay/player.js";
 import { createMapRenderer } from "../../presentation/gameplay/map.js";
 import VehicleLab from "../../presentation/lab/lab-ui.js";
 import { pollController } from "../../platform/browser/gamepad.ts";
+import "../../presentation/three/side-view.css";
 import { createSimulationClock } from "./clock.ts";
 
 export function mountGame({
@@ -95,7 +96,66 @@ export function mountGame({
     keys.clear();
     replayPlayer.open(entry, retry);
   }
+  let scene3d = null;
+  let loading3d = false;
+  let viewRequest = 0;
+  const mayShow3D = () => mode === "side" && !sideChallenge && !examRun();
+  function viewNote(text = "") {
+    $("side3dStatus").textContent = text;
+    $("side3dStatus").hidden = !text;
+  }
+  function leave3D() {
+    viewRequest++;
+    loading3d = false;
+    if (scene3d) scene3d.dispose();
+    scene3d = null;
+    $("side3d").hidden = true;
+    canvas.hidden = false;
+    viewNote();
+    updateViewButton();
+  }
+  function fallback3D(text) {
+    leave3D();
+    viewNote(text);
+    draw();
+  }
+  async function toggle3D() {
+    if (!mayShow3D()) return;
+    if (scene3d || loading3d) {
+      leave3D();
+      draw();
+      return;
+    }
+    const request = ++viewRequest;
+    loading3d = true;
+    viewNote("正在准备 3D 视角，当前训练继续。");
+    updateViewButton();
+    try {
+      const { createSideScene } = await import("../../presentation/three/side-scene.js");
+      if (request !== viewRequest || !mayShow3D()) return;
+      scene3d = createSideScene($("side3dSurface"), () => {
+        if (request === viewRequest) fallback3D("3D 连接中断，已切回原视角。可以再试一次。");
+      });
+      loading3d = false;
+      viewNote();
+      canvas.hidden = true;
+      $("side3d").hidden = false;
+      updateViewButton();
+      draw();
+    } catch {
+      if (request === viewRequest)
+        fallback3D("当前浏览器无法启用 3D（需要 WebGL 2）。可继续用原视角训练。");
+    }
+  }
   function draw() {
+    if (scene3d) {
+      try {
+        scene3d.draw(state);
+      } catch {
+        fallback3D("3D 绘制中断，已切回原视角。当前训练不受影响。");
+      }
+      return;
+    }
     if (cockpit) {
       Cockpit.draw(c, state, mode, {
         teach: mode === "side" && !sideChallenge && !complete && !examRun(),
@@ -179,11 +239,28 @@ export function mountGame({
   }
   function updateViewButton() {
     const locked = ((mode === "side" && sideChallenge) || examRun()) && !complete;
+    const compare = $("view3d");
+    compare.hidden = !mayShow3D();
+    compare.setAttribute("aria-pressed", String(Boolean(scene3d)));
+    compare.textContent = loading3d ? "取消加载 3D" : "3D 外部视角";
     $("viewBox").disabled = locked;
-    $("viewBox").setAttribute("aria-pressed", String(cockpit));
-    $("viewBox").textContent = locked ? "挑战 · 驾驶舱" : cockpit ? "回到俯视" : "进驾驶舱";
+    $("viewBox").setAttribute("aria-pressed", String(!scene3d && cockpit));
+    $("viewBox").textContent = locked
+      ? "挑战 · 驾驶舱"
+      : scene3d
+        ? cockpit
+          ? "返回驾驶舱"
+          : "返回俯视"
+        : cockpit
+          ? "回到俯视"
+          : "进驾驶舱";
   }
   function flipView(force = false) {
+    if (scene3d || loading3d) {
+      leave3D();
+      draw();
+      return;
+    }
     if (((mode === "side" && sideChallenge) || examRun()) && !complete && cockpit && !force) return;
     cockpit = !cockpit;
     canvas.setAttribute(
@@ -196,6 +273,7 @@ export function mountGame({
   function configureSide(challenge) {
     if (mode !== "side" || examRun() || sideChallenge === challenge) return;
     sideChallenge = challenge;
+    if (challenge) leave3D();
     sideControls();
     restart();
   }
@@ -208,7 +286,7 @@ export function mountGame({
     $("challenge").setAttribute("aria-pressed", String(sideChallenge));
     $("sideRules").textContent = sideChallenge
       ? "只用驾驶舱和后视镜。车身入框、与路沿平行后停车交卷。结果会在交卷后显示。"
-      : "试着只看驾驶舱和后视镜。也可切俯视校对位置。切模式会重开本轮。";
+      : "驾驶舱里用后视镜，也可随时切换俯视或 3D 外部视角。切到挑战会重开本轮。";
     updateViewButton();
   }
   function transmission() {
@@ -510,7 +588,15 @@ export function mountGame({
             : state.side
               ? complete
                 ? "可以查看俯视轨迹，红圈标记首次接触点。"
-                : Side.hints[state.side.stage]
+                : scene3d
+                  ? [
+                      "先挂 R，观察绿色车尾和前车尾角。",
+                      "向右打方向倒车，留意车尾与前车的间距。",
+                      "回正后继续低速倒，让车尾进入车位。",
+                      "向左修正，观察车头和前车的间距。",
+                      "车身平行后回正、刹停，确认整车入框再交卷。",
+                    ][state.side.stage]
+                  : Side.hints[state.side.stage]
               : state.road
                 ? complete
                   ? "可以切回俯视查看行驶轨迹和首次压线点。"
@@ -588,6 +674,7 @@ export function mountGame({
     if (m === mode) return;
     clearReplay();
     mode = m;
+    leave3D();
     keys.clear();
     $("garage").hidden = m !== "garage";
     $("drive").hidden = nonDriving.has(m);
@@ -715,10 +802,13 @@ export function mountGame({
   $("downGear").onclick = () => shift(-1);
   $("fire").onclick = ignite;
   $("viewBox").onclick = () => flipView();
+  $("view3d").onclick = toggle3D;
   $("teach").onclick = () => configureSide(false);
   $("challenge").onclick = () => configureSide(true);
   $("reviewPath").onclick = () => {
+    if (scene3d || loading3d) leave3D();
     if (cockpit) flipView();
+    else draw();
   };
   $("handbrake").onclick = handbrake;
   const grades = [...document.querySelectorAll("[data-grade]")];
@@ -854,6 +944,7 @@ export function mountGame({
     isExamActive: () => Boolean(examRun()),
     dispose() {
       lifecycle.abort();
+      leave3D();
       replayPlayer.dispose();
       cancelAnimationFrame(animation);
       VehicleLab.visible(false);

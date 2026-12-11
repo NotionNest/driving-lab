@@ -234,3 +234,80 @@ test("考试回放不能重开当前考站，结算后可回放并进入单项�
     .click();
   await expect(page.locator("#examTitle")).toHaveText("考试结算 · 0 / 5 项通过");
 });
+
+test("侧方教学按需加载真实 3D，原车继续驾驶并可切回驾驶舱", async ({ page }) => {
+  const requested = [];
+  page.on("request", (request) => {
+    if (/\/side-scene-.*\.js$/.test(request.url())) requested.push(request.url());
+  });
+  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: /^侧方停车/ }).click();
+  const original = page.locator("#road");
+  await expect(original).toHaveAttribute("aria-label", /驾驶舱/);
+  expect(requested).toHaveLength(0);
+  await page.keyboard.press("e");
+  await expect(page.locator("#gear")).toHaveText("R");
+
+  const toggle = page.getByRole("button", { name: "3D 外部视角", exact: true });
+  const surface = page.getByRole("img", { name: /侧方停车 3D 外部视角/ });
+  await toggle.click();
+  await expect(surface).toBeVisible({ timeout: 15000 });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(original).toBeHidden();
+  await expect(page.locator("#gear")).toHaveText("R");
+  expect(requested).toHaveLength(1);
+  const before = await surface.screenshot({ timeout: 15000 });
+  await page.keyboard.down("w");
+  await expect(page.locator("#speed")).not.toHaveText("00");
+  await page.keyboard.up("w");
+  await page.keyboard.down("s");
+  await expect(page.locator("#speed")).toHaveText("00");
+  await page.keyboard.up("s");
+  const after = await surface.screenshot({ timeout: 15000 });
+  expect(after.equals(before)).toBe(false);
+  await page.getByRole("button", { name: "返回驾驶舱", exact: true }).click();
+  await expect(original).toBeVisible();
+  await expect(surface).toHaveCount(0);
+  await expect(page.locator("#gear")).toHaveText("R");
+  await expect(page.locator("#timer")).not.toHaveText("0.0");
+  await toggle.click();
+  await expect(surface).toBeVisible();
+  await surface.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
+  await expect(page.getByText(/3D 连接中断/)).toBeVisible();
+  await expect(original).toBeVisible();
+  await expect(page.locator("#gear")).toHaveText("R");
+  await toggle.click();
+  await expect(surface).toBeVisible();
+  await page.getByRole("button", { name: "挑战", exact: true }).click();
+  await expect(toggle).toBeHidden();
+  await expect(page.getByRole("button", { name: "挑战 · 驾驶舱" })).toBeDisabled();
+});
+
+test("窄屏无 WebGL 2 时保留原驾驶舱和挡位，考试不提供 3D", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    const native = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, options) {
+      return kind === "webgl2" ? null : native.call(this, kind, options);
+    };
+  });
+  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: /^侧方停车/ }).click();
+  await page.keyboard.press("e");
+  await expect(page.locator("#gear")).toHaveText("R");
+  const toggle = page.getByRole("button", { name: "3D 外部视角", exact: true });
+  await toggle.click();
+  await expect(page.getByText(/当前浏览器无法启用 3D/)).toBeVisible();
+  await expect(page.locator("#road")).toBeVisible();
+  await expect(page.locator("#gear")).toHaveText("R");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page
+    .getByRole("navigation", { name: "主导航" })
+    .getByRole("button", { name: "模拟考试", exact: true })
+    .click();
+  await page.getByRole("button", { name: "开始模拟考试" }).click();
+  await page.getByRole("button", { name: "结束本项（记未完成）" }).click();
+  await page.getByRole("button", { name: "下一项" }).click();
+  await expect(page.locator("#examProgress")).toHaveText(/2 \/ 5.*侧方停车/);
+  await expect(toggle).toBeHidden();
+});

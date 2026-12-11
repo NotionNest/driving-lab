@@ -11,6 +11,9 @@
       <div class="quick">
         <button id="modeBox" aria-pressed="false">切到手动挡</button
         ><button id="viewBox" aria-pressed="false">进驾驶舱</button>
+        <button id="view3d" type="button" aria-pressed="false" aria-controls="side3d" hidden>
+          3D 外部视角
+        </button>
       </div>
     </div>
     <canvas
@@ -19,6 +22,14 @@
       height="560"
       aria-label="俯视驾驶场地，绿色车辆与虚线标出的车位"
     ></canvas>
+    <p id="side3dStatus" class="side-3d-status" role="status" hidden></p>
+    <div id="side3d" class="side-3d" hidden>
+      <div id="side3dSurface" class="side-3d-surface"></div>
+      <div class="side-3d-caption">
+        <b>3D 外部视角</b>
+        <span>绿色是练习车。观察车尾、车位边线和路沿的距离。</span>
+      </div>
+    </div>
     <div class="stats">
       <div><strong id="speed">00</strong><small>km/h</small></div>
       <div><strong id="gear">D</strong><small>挡位</small></div>
