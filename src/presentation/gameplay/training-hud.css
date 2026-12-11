@@ -1,0 +1,272 @@
+.ui-shell.ui-shell-driving {
+  --hud-paper: #f7eac9;
+  --hud-ink: #142e3b;
+  --hud-deep: #101e26;
+  --hud-light: #f9edd2;
+  --hud-red: #a7351b;
+  display: block;
+  color: var(--hud-light);
+  background: #132a36;
+  padding: 0 clamp(8px, 2.2vw, 30px) 28px;
+}
+.ui-shell-driving main.ui-workspace {
+  max-width: 1280px;
+  padding: 0;
+}
+.driving-bar {
+  min-height: 54px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px 12px;
+  padding: 6px 0;
+}
+.driving-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+}
+.driving-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  border-radius: 5px;
+  border: 1px solid #6f8289;
+  background: #1a3441;
+  padding: 4px 11px;
+  font-size: 13px;
+}
+.driving-bar button:hover {
+  background: #2b4b58;
+}
+.driving-bar .driving-back {
+  border-color: transparent;
+  font-weight: 800;
+}
+.driving-more {
+  position: relative;
+  font-size: 13px;
+}
+.driving-more summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  border: 1px solid #6f8289;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: #1a3441;
+  cursor: pointer;
+}
+.driving-more summary::after {
+  content: "▾";
+  margin-left: 3px;
+}
+.driving-more > div {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 120px;
+  padding: 5px;
+  display: grid;
+  gap: 3px;
+  border: 1px solid #6f8289;
+  border-radius: 5px;
+  background: #101e26;
+}
+.ui-shell-driving #drive {
+  display: block;
+}
+.ui-shell-driving .board {
+  border: 1px solid #889593;
+  border-radius: 9px;
+  background: var(--hud-deep);
+}
+.ui-shell-driving .titlebar {
+  background: var(--hud-paper);
+  padding: 7px clamp(8px, 1.5vw, 21px);
+  color: var(--hud-ink);
+  gap: 5px 12px;
+}
+.ui-shell-driving .titlebar h1 {
+  font-size: clamp(15px, 1.8vw, 23px);
+  font-weight: 900;
+}
+.ui-shell-driving .titlebar button {
+  min-height: 37px;
+  padding: 3px 9px;
+  background: #fff0ce;
+  border: 1px solid #7a6c54;
+  color: var(--hud-ink);
+  border-radius: 4px;
+  font-weight: 700;
+}
+.ui-shell-driving .titlebar button:hover {
+  background: #e4d2a9;
+}
+.ui-shell-driving .titlebar button:focus-visible {
+  outline-color: var(--hud-ink);
+}
+.ui-shell-driving .drive-stage {
+  width: min(100%, calc(64svh * 11 / 7));
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ui-shell-driving .drive-picture {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.ui-shell-driving .stats {
+  grid-area: 2 / 1;
+  min-height: 46px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 5px clamp(8px, 1.4vw, 17px);
+  border-color: #3d535a;
+  background: var(--hud-ink);
+}
+.ui-shell-driving .drive-gauges,
+.ui-shell-driving .drive-detail-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px clamp(8px, 1.5vw, 20px);
+}
+.ui-shell-driving .stats strong {
+  color: #f9ecd0;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.ui-shell-driving .drive-gauges .drive-gear strong {
+  color: #ffba92;
+}
+.ui-shell-driving .drive-gauges small,
+.ui-shell-driving .drive-detail-stats small {
+  color: #d9e0d8;
+  font-size: 12px;
+}
+.ui-shell-driving #parkState {
+  color: #fff0cd;
+  font-weight: 760;
+}
+.ui-shell-driving .drive-hint-slot:empty,
+.ui-shell-driving .drive-hint-slot:not(:has(#hint:not([hidden]))) {
+  display: none;
+}
+.ui-shell-driving #hint {
+  min-height: 32px;
+  margin: 0;
+  border-radius: 0;
+  border-left: 4px solid #e29e62;
+  padding: 7px 12px;
+  background: #f8eacb;
+  color: var(--hud-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ui-shell-driving #hint.warn {
+  border-left-color: var(--hud-red);
+  background: #ffdfc3;
+  color: #741e0e;
+}
+.ui-shell-driving .instruments,
+.ui-shell-driving .hillPanel,
+.ui-shell-driving .controls,
+.ui-shell-driving .touch {
+  color: var(--hud-light);
+  background: #1c3642;
+  border-color: #5c7077;
+  padding-block: 7px;
+}
+.ui-shell-driving .controls button,
+.ui-shell-driving .touch button {
+  min-height: 37px;
+  border-color: #73848a;
+  border-radius: 5px;
+}
+.ui-shell-driving .controls .primary {
+  margin-left: auto;
+  background: var(--hud-red);
+  border-color: #ffc09a;
+  color: #fff4df;
+  font-weight: 900;
+}
+.ui-shell-driving .instruments strong,
+.ui-shell-driving .hillPanel b {
+  color: #ffe6b6;
+}
+.ui-shell-driving .instruments .off strong,
+.ui-shell-driving .hillPanel .roll-warn {
+  color: #ffab87;
+}
+.ui-shell-driving .side {
+  margin-top: 13px;
+  border: 1px solid #68818a;
+  border-radius: 7px;
+  background: #1c3642;
+}
+.ui-shell-driving .side .overline {
+  color: #f5c47f;
+}
+@media (min-width: 720px) and (min-height: 660px) {
+  .ui-shell-driving .drive-stage:has(#road[data-camera="cockpit"]:not([hidden])) .stats {
+    display: contents;
+  }
+  .ui-shell-driving .drive-stage:has(#road[data-camera="cockpit"]:not([hidden])) .drive-gauges {
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: end;
+    z-index: 1;
+    margin: 0 16% 3.75% 0;
+    min-width: 152px;
+    justify-content: space-evenly;
+    padding: 6px 13px;
+    border: 1px solid #879696;
+    border-radius: 7px;
+    background: #101b22;
+    pointer-events: none;
+  }
+  .ui-shell-driving
+    .drive-stage:has(#road[data-camera="cockpit"]:not([hidden]))
+    .drive-gauges
+    strong {
+    font-size: clamp(21px, 2.2vw, 31px);
+  }
+  .ui-shell-driving
+    .drive-stage:has(#road[data-camera="cockpit"]:not([hidden]))
+    .drive-detail-stats {
+    grid-area: 2 / 1;
+    background: var(--hud-ink);
+    min-height: 33px;
+    padding: 3px 11px;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 520px) {
+  .driving-bar {
+    min-height: 45px;
+  }
+  .driving-bar button {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .driving-links {
+    gap: 4px;
+  }
+  .ui-shell-driving .titlebar h1 {
+    width: 100%;
+  }
+  .ui-shell-driving .controls button,
+  .ui-shell-driving .touch button {
+    min-height: 44px;
+  }
+  .ui-shell-driving .instruments {
+    gap: 7px 14px;
+  }
+}

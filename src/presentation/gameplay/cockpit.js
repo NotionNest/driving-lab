@@ -2,6 +2,49 @@ import DriveCore from "../../domain/vehicle/simulation.js";
 import Hill from "../../domain/training/hill.js";
 import Side from "../../domain/training/side.js";
 import Roads from "../../domain/training/roads.js";
+// Decorative horizon only. It stays behind the scene geometry and out of the mirrors.
+const skyline = Array.from({ length: 64 }, (_, i) => ({
+  angle: (i * Math.PI) / 32,
+  width: 15 + ((i * 37) % 21),
+  height: 10 + ((i * 17) % 18),
+}));
+
+function drawTrainingHorizon(c, center, horizon, focal, heading) {
+  c.fillStyle = "#496c70";
+  for (const tree of skyline) {
+    const delta = tree.angle - heading;
+    if (Math.cos(delta) < 0.49) continue;
+    const x = center + focal * Math.tan(delta);
+    const y = horizon - tree.height * 0.55;
+    c.beginPath();
+    c.ellipse(x, y, tree.width, tree.height * 0.6, 0, Math.PI, 2 * Math.PI);
+    c.ellipse(
+      x + tree.width * 0.52,
+      y + 3,
+      tree.width * 0.72,
+      tree.height * 0.53,
+      0,
+      Math.PI,
+      2 * Math.PI,
+    );
+    c.lineTo(x + tree.width, horizon);
+    c.lineTo(x - tree.width, horizon);
+    c.closePath();
+    c.fill();
+  }
+}
+
+let dashboardDots;
+function getDashboardDots() {
+  if (dashboardDots) return dashboardDots;
+  const dots = new Path2D();
+  for (let y = 435; y < 560; y += 5) {
+    for (let x = 50; x < 830; x += 6) dots.rect(x + (y % 2) * 3, y, 1, 1);
+  }
+  dashboardDots = dots;
+  return dots;
+}
+
 function draw(c, s, mode, options = {}) {
   c.clearRect(0, 0, 880, 560);
   const practice = mode === "practice";
@@ -15,13 +58,16 @@ function draw(c, s, mode, options = {}) {
       focal = w * (flipped ? 0.42 : 0.46),
       cameraH = flipped ? 19 : 24;
     const sky = c.createLinearGradient(0, y, 0, horizon);
-    sky.addColorStop(0, "#233c47");
-    sky.addColorStop(1, "#647f81");
+    sky.addColorStop(0, options.trainingHud ? "#638695" : "#233c47");
+    sky.addColorStop(1, options.trainingHud ? "#ddd5aa" : "#647f81");
     c.fillStyle = sky;
     c.fillRect(x, y, w, h);
+    if (options.trainingHud && !flipped) {
+      drawTrainingHorizon(c, x + w / 2, horizon, focal, heading);
+    }
     const floor = c.createLinearGradient(0, horizon, 0, y + h);
-    floor.addColorStop(0, "#485958");
-    floor.addColorStop(1, "#202a2e");
+    floor.addColorStop(0, options.trainingHud ? "#596967" : "#485958");
+    floor.addColorStop(1, options.trainingHud ? "#33444a" : "#202a2e");
     c.fillStyle = floor;
     c.fillRect(x, horizon, w, h);
     const si = Math.sin(heading),
@@ -201,6 +247,14 @@ function draw(c, s, mode, options = {}) {
   c.lineTo(827, 560);
   c.closePath();
   c.fill();
+  if (options.trainingHud) {
+    // A restrained screen-print pattern on the dashboard, never on route markings.
+    c.save();
+    c.clip();
+    c.fillStyle = "#b6b7a013";
+    c.fill(getDashboardDots());
+    c.restore();
+  }
   c.strokeStyle = "#49636a";
   c.lineWidth = 2;
   c.beginPath();
@@ -239,33 +293,35 @@ function draw(c, s, mode, options = {}) {
   c.arc(0, 0, 23, 0, Math.PI * 2);
   c.fill();
   c.restore();
-  c.fillStyle = "#101c22";
-  c.fillRect(484, 454, 247, 70);
-  c.textAlign = "left";
-  c.font = "bold 15px ui-monospace,monospace";
-  c.fillStyle = "#c7f879";
-  c.fillText(
-    s.gear === "R" ? "R  /  REVERSE" : s.gear === "N" ? "N  /  NEUTRAL" : s.gear + "  /  DRIVE",
-    503,
-    478,
-  );
-  c.font = "13px system-ui";
-  c.fillStyle = "#b4c9c6";
-  c.fillText("回看后视镜，绿色线是目标车位", 503, 504);
-  if (s.road) {
+  if (!options.trainingHud) {
     c.fillStyle = "#101c22";
-    c.fillRect(497, 488, 221, 28);
-    c.fillStyle = "#b4c9c6";
-    c.fillText(s.road.type === "curve" ? "曲线行驶 · 通过绿线" : "直角转弯 · 通过绿线", 503, 504);
-  } else if (s.side) {
-    c.fillStyle = "#101c22";
-    c.fillRect(497, 488, 221, 28);
-    c.fillStyle = "#b4c9c6";
+    c.fillRect(484, 454, 247, 70);
+    c.textAlign = "left";
+    c.font = "bold 15px ui-monospace,monospace";
+    c.fillStyle = "#c7f879";
     c.fillText(
-      options.replay ? "侧方停车 · 后视镜回放" : "侧方停车 · 两侧后视镜实时更新",
+      s.gear === "R" ? "R  /  REVERSE" : s.gear === "N" ? "N  /  NEUTRAL" : s.gear + "  /  DRIVE",
       503,
-      504,
+      478,
     );
+    c.font = "13px system-ui";
+    c.fillStyle = "#b4c9c6";
+    const detail = s.road
+      ? s.road.type === "curve"
+        ? "曲线行驶 · 通过绿线"
+        : "直角转弯 · 通过绿线"
+      : s.side
+        ? options.replay
+          ? "侧方停车 · 后视镜回放"
+          : "侧方停车 · 两侧后视镜实时更新"
+        : s.hill
+          ? (s.hill.hand ? "手刹已拉起" : "手刹已松开") + " · 坡度 " + s.hill.grade + "%"
+          : practice
+            ? "回看后视镜，绿色线是目标车位"
+            : "练习车速和换挡";
+    c.fillText(detail, 503, 504);
+  }
+  if (s.side) {
     const sideMirror = (rect, turn, offset, label, active) => {
       c.fillStyle = "#121e23";
       c.beginPath();
@@ -297,19 +353,6 @@ function draw(c, s, mode, options = {}) {
       21,
       "右后视镜",
       options.teach && s.side.stage <= 2,
-    );
-  } else if (mode !== "practice") {
-    c.fillStyle = "#101c22";
-    c.fillRect(497, 488, 221, 28);
-    c.fillStyle = "#b4c9c6";
-    c.fillText(
-      s.hill
-        ? s.hill.hand
-          ? "手刹已拉起 · 坡度 " + s.hill.grade + "%"
-          : "手刹已松开 · 坡度 " + s.hill.grade + "%"
-        : "练习车速和换挡",
-      503,
-      504,
     );
   }
 }

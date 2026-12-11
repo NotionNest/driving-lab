@@ -177,6 +177,7 @@ export function mountGame({
       Cockpit.draw(c, state, mode, {
         teach: mode === "side" && !sideChallenge && !complete && !examRun(),
         roadGuide: !examRun(),
+        trainingHud: !examRun(),
       });
       return;
     }
@@ -256,6 +257,7 @@ export function mountGame({
     msg(err || "已点火。踩离合挂挡，再带油慢抬。", !!err);
   }
   function updateViewButton() {
+    canvas.dataset.camera = !scene3d && cockpit ? "cockpit" : "map";
     const locked = ((mode === "side" && sideChallenge) || examRun()) && !complete;
     const compare = $("view3d");
     compare.hidden = !mayShow3D();

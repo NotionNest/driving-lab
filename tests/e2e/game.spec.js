@@ -76,7 +76,8 @@ test("首页首层四个入口，训练分类及上次练习可恢复", async ({
   await page.getByRole("button", { name: "返回训练中心" }).click();
   await page.goBack();
   await expect(page.locator("#modeTitle")).toHaveText("场地 04 / 侧方停车");
-  await nav.getByRole("button", { name: "首页" }).click();
+  await nav.getByText("更多", { exact: true }).click();
+  await nav.getByRole("button", { name: "首页", exact: true }).click();
   await page.reload();
   await expect(page.getByRole("button", { name: "继续训练：侧方停车" })).toBeVisible();
 });
@@ -203,6 +204,36 @@ test("Xbox 在选关页可确认课程或取消返回", async ({ page }) => {
   await press(1, 1);
   await press(1, 0);
   await expect(page.getByRole("heading", { name: "驾研场", exact: true })).toBeVisible();
+});
+
+test("训练 HUD 提示靠近画面，挡位与速度在切换视角时保留", async ({ page }) => {
+  await page.getByRole("button", { name: "训练选关", exact: true }).click();
+  await page.getByRole("button", { name: "侧方停车", exact: true }).click();
+  await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
+  await expect(page.locator(".ui-sidebar")).toHaveCount(0);
+  const road = page.locator("#road");
+  const gauges = page.locator(".drive-gauges");
+  await expect(road).toHaveAttribute("data-camera", "cockpit");
+  const picture = await road.boundingBox();
+  const speedGear = await gauges.boundingBox();
+  expect(speedGear.y).toBeGreaterThan(picture.y + picture.height * 0.79);
+  expect(speedGear.y + speedGear.height).toBeLessThan(picture.y + picture.height);
+  await expect(page.locator(".board #hint")).toBeVisible();
+  await page.keyboard.press("e");
+  await expect(page.locator("#gear")).toHaveText("R");
+  await page.getByRole("button", { name: "回到俯视", exact: true }).click();
+  await expect(road).toHaveAttribute("data-camera", "map");
+  await expect(page.locator("#gear")).toHaveText("R");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
+  const narrowRoad = await road.boundingBox();
+  const narrowGauges = await gauges.boundingBox();
+  expect(narrowGauges.y).toBeGreaterThanOrEqual(narrowRoad.y + narrowRoad.height - 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.getByRole("button", { name: "挑战", exact: true }).click();
+  await expect(page.locator("#hint")).toBeHidden();
+  await expect(page.locator("#hitStat")).toBeHidden();
+  await expect(page.getByRole("button", { name: "挑战 · 驾驶舱" })).toBeDisabled();
 });
 
 test("车辆图解返回实操，链接与实际画面同步", async ({ page }) => {

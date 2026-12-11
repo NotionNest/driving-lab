@@ -11,6 +11,7 @@ import garage from "../layout/garage.html?raw";
 import lab from "../lab/lab.html?raw";
 import { CHANNELS, channelFor, lessonFor, routeFromHash } from "./routes.js";
 import { Icon } from "./Icon.jsx";
+import { DrivingBar, positionTrainingHint } from "../gameplay/DrivingBar.jsx";
 import { TrainingCatalog } from "../catalog/TrainingCatalog.jsx";
 import { HandbookHome } from "../home/HandbookHome.jsx";
 import { version } from "../../../package.json";
@@ -71,37 +72,26 @@ function Sidebar({ active, locked, onNavigate }) {
   );
 }
 
-function WorkspaceBar({ mode, examActive, onNavigate }) {
-  if (examActive) return null;
-  const lesson = lessonFor(mode);
-  if (!lesson && mode !== "lab" && mode !== "garage") return null;
+function WorkspaceBar({ mode, onNavigate }) {
+  if (mode !== "lab" && mode !== "garage") return null;
   return (
     <div className="ui-workspace-bar">
-      {lesson ? (
-        <button type="button" className="ui-text-action" onClick={() => onNavigate("catalog")}>
-          <Icon name="back" size={18} />
-          返回训练中心
+      <nav aria-label="车辆学习" className="ui-workspace-tabs">
+        <button
+          type="button"
+          aria-current={mode === "lab" ? "page" : undefined}
+          onClick={() => onNavigate("lab")}
+        >
+          <Icon name="lab" size={17} /> 互动实验
         </button>
-      ) : (
-        <nav aria-label="车辆学习" className="ui-workspace-tabs">
-          <button
-            type="button"
-            aria-current={mode === "lab" ? "page" : undefined}
-            onClick={() => onNavigate("lab")}
-          >
-            <Icon name="lab" size={17} />
-            互动实验
-          </button>
-          <button
-            type="button"
-            aria-current={mode === "garage" ? "page" : undefined}
-            onClick={() => onNavigate("garage")}
-          >
-            <Icon name="diagram" size={17} />
-            车辆图解
-          </button>
-        </nav>
-      )}
+        <button
+          type="button"
+          aria-current={mode === "garage" ? "page" : undefined}
+          onClick={() => onNavigate("garage")}
+        >
+          <Icon name="diagram" size={17} /> 车辆图解
+        </button>
+      </nav>
     </div>
   );
 }
@@ -191,8 +181,16 @@ export default function App() {
   const isHome = view.mode === "home";
   const isCatalog = view.mode === "catalog";
   const isHandbook = isHome || isCatalog;
+  const isTraining = Boolean(activeLesson);
+  useLayoutEffect(() => {
+    positionTrainingHint(host.current, isTraining);
+  }, [isTraining]);
   return (
-    <div className={isHandbook ? "ui-shell ui-shell-home" : "ui-shell"}>
+    <div
+      className={
+        "ui-shell" + (isHandbook ? " ui-shell-home" : isTraining ? " ui-shell-driving" : "")
+      }
+    >
       <a
         href="#workspace"
         className="ui-skip"
@@ -203,9 +201,11 @@ export default function App() {
       >
         跳到内容
       </a>
-      {!isHandbook && <Sidebar active={channel} locked={view.examActive} onNavigate={navigate} />}
+      {!isHandbook && !isTraining && (
+        <Sidebar active={channel} locked={view.examActive} onNavigate={navigate} />
+      )}
       <div className="ui-column">
-        {!isHandbook && (
+        {!isHandbook && !isTraining && (
           <header className="ui-topbar">
             <div className="ui-crumb">
               <span>{section}</span>
@@ -244,8 +244,9 @@ export default function App() {
               onDrive={() => navigate("free")}
             />
           )}
-          {!STATIC.has(view.mode) && (
-            <WorkspaceBar mode={view.mode} examActive={view.examActive} onNavigate={navigate} />
+          {isTraining && <DrivingBar device={device} onNavigate={navigate} />}
+          {!isTraining && !STATIC.has(view.mode) && (
+            <WorkspaceBar mode={view.mode} onNavigate={navigate} />
           )}
           <div className="ui-game-host" ref={host} hidden={STATIC.has(view.mode)} />
         </main>
