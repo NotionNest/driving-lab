@@ -1,3 +1,5 @@
+import { DEFAULT_PROFILE, type ControllerProfile } from "./calibration.ts";
+
 export interface GamepadSample {
   readonly axes?: ArrayLike<number>;
   readonly buttons?: ArrayLike<{ readonly value: number }>;
@@ -16,22 +18,25 @@ export interface GamepadControls {
   readonly clutch: number;
 }
 
-const DEAD_ZONE = 0.12;
+const CLUTCH_DEADZONE = 0.12;
 const clamp = (value: number, low: number, high: number): number =>
   Math.max(low, Math.min(high, value));
 const normalizedNumber = (value: number | undefined): number =>
   Number.isFinite(value) ? (value ?? 0) : 0;
 
 /** W3C standard mapping only. The browser adapter filters other mappings. */
-export function readPad(pad?: GamepadSample | null): GamepadControls {
+export function readPad(
+  pad?: GamepadSample | null,
+  profile: ControllerProfile = DEFAULT_PROFILE,
+): GamepadControls {
   const button = (index: number): number =>
     clamp(normalizedNumber(pad?.buttons?.[index]?.value), 0, 1);
   const axis = (index: number): number => clamp(normalizedNumber(pad?.axes?.[index]), -1, 1);
   const rawSteer = axis(0);
-  const steer =
-    Math.abs(rawSteer) < DEAD_ZONE
-      ? 0
-      : (Math.sign(rawSteer) * (Math.abs(rawSteer) - DEAD_ZONE)) / (1 - DEAD_ZONE);
+  const dz = profile.deadzone / 100;
+  const travel = clamp((Math.abs(rawSteer) - dz) / (1 - dz), 0, 1);
+  const steer = travel === 0 ? 0 : Math.sign(rawSteer) * travel ** (100 / profile.steering);
+  const stickClutch = clamp((axis(3) - CLUTCH_DEADZONE) / (1 - CLUTCH_DEADZONE), 0, 1);
 
   return {
     steer,
@@ -43,6 +48,6 @@ export function readPad(pad?: GamepadSample | null): GamepadControls {
     lower: button(1) > 0.5,
     view: button(5) > 0.5,
     hand: button(13) > 0.5,
-    clutch: Math.max(button(4), clamp((axis(3) - DEAD_ZONE) / (1 - DEAD_ZONE), 0, 1)),
+    clutch: Math.max(button(4), stickClutch ** (100 / profile.clutch)),
   };
 }

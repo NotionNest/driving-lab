@@ -1,0 +1,192 @@
+.pad-workspace .ui-catalog-head p {
+  margin: 10px 0 0;
+  color: var(--sub);
+}
+.pad-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.pad-panel {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--rounded);
+  padding: clamp(14px, 2vw, 24px);
+}
+.pad-panel h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+.pad-status,
+.pad-intro,
+.pad-notice,
+.pad-slider small {
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.pad-status {
+  background: var(--surface-deep);
+  border-radius: 9px;
+  padding: 12px;
+}
+.pad-status strong {
+  color: var(--text);
+}
+.pad-status[data-ready="true"] strong {
+  color: var(--accent);
+}
+.pad-status small {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.pad-status p {
+  margin: 4px 0 0;
+}
+.pad-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+.pad-table th,
+.pad-table td {
+  text-align: left;
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--edge);
+}
+.pad-table th {
+  font-weight: 600;
+  font-size: 13px;
+}
+.pad-table thead th {
+  color: var(--sub);
+}
+.pad-table small {
+  display: block;
+  font-size: 11px;
+  color: var(--sub);
+  margin-top: 3px;
+  font-weight: 400;
+}
+.pad-meter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.pad-meter > span:last-child {
+  width: 5ch;
+  flex: none;
+  text-align: right;
+}
+.pad-meter-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-deep);
+  height: 7px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.pad-meter-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #8ba5b1;
+}
+.pad-table td:last-child i {
+  background: var(--accent);
+}
+.pad-meter-track.is-signed::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  border-left: 1px solid var(--sub);
+}
+.pad-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+}
+.pad-keys li {
+  background: var(--surface-deep);
+  padding: 5px 7px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font-size: 11px;
+}
+.pad-keys kbd {
+  color: var(--sub);
+  margin-right: 3px;
+}
+.pad-keys li[data-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #182518;
+}
+.pad-keys li[data-pressed="true"] kbd {
+  color: inherit;
+}
+.pad-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.pad-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 12px 0;
+  gap: 6px;
+  border-bottom: 1px solid var(--edge);
+}
+.pad-slider label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.pad-slider output {
+  font-size: 13px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.pad-slider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 5px 0;
+  min-height: 22px;
+  accent-color: var(--accent);
+}
+.pad-slider input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.pad-slider small {
+  grid-column: 1 / -1;
+}
+.pad-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.pad-notice {
+  margin-bottom: 0;
+}
+.ui-device[aria-current="page"] {
+  border-color: var(--accent);
+}
+@media (max-width: 1040px) {
+  .pad-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
