@@ -261,7 +261,11 @@ function draw(c, s, mode, options = {}) {
     c.fillStyle = "#101c22";
     c.fillRect(497, 488, 221, 28);
     c.fillStyle = "#b4c9c6";
-    c.fillText("侧方停车 · 两侧后视镜实时更新", 503, 504);
+    c.fillText(
+      options.replay ? "侧方停车 · 后视镜回放" : "侧方停车 · 两侧后视镜实时更新",
+      503,
+      504,
+    );
     const sideMirror = (rect, turn, offset, label, active) => {
       c.fillStyle = "#121e23";
       c.beginPath();

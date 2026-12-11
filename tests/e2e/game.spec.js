@@ -311,3 +311,73 @@ test("窄屏无 WebGL 2 时保留原驾驶舱和挡位，考试不提供 3D", as
   await expect(page.locator("#examProgress")).toHaveText(/2 \/ 5.*侧方停车/);
   await expect(toggle).toBeHidden();
 });
+
+test("侧方失败时驾驶舱和真实 3D 同步回放，跳帧没有改变原训练", async ({ page }) => {
+  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: /^侧方停车/ }).click();
+  await page.keyboard.press("e");
+  await page.keyboard.down("d");
+  await page.keyboard.down("w");
+  await expect(page.locator("#hits")).toHaveText("1", { timeout: 12000 });
+  await page.keyboard.up("w");
+  await page.keyboard.up("d");
+  await page.getByRole("button", { name: "交卷", exact: true }).click();
+  await page.getByRole("button", { name: "看失败回放", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "失败回放" });
+  const cockpit = dialog.getByRole("img", { name: /驾驶舱回放/ });
+  const outside = dialog.getByRole("img", { name: /3D 外部回放/ });
+  await expect(cockpit).toBeVisible();
+  await expect(outside).toBeVisible({ timeout: 15000 });
+  await expect(dialog.getByText(/首个记录点：碰到前车/)).toBeVisible();
+  await expect(dialog.getByText(/右后视镜找前车后角/)).toBeVisible();
+  const [a, b] = await Promise.all([cockpit.boundingBox(), outside.boundingBox()]);
+  expect(Math.abs(a.y - b.y)).toBeLessThan(4);
+  expect(b.x).toBeGreaterThan(a.x + a.width - 1);
+  const slider = dialog.getByRole("slider", { name: "回放进度" });
+  const final = await slider.inputValue();
+  const endCab = await cockpit.screenshot();
+  const end3D = await outside.screenshot();
+  await dialog.getByRole("button", { name: "标记前 1 秒" }).click();
+  expect(Number(await slider.inputValue())).toBeLessThan(Number(final));
+  expect((await cockpit.screenshot()).equals(endCab)).toBe(false);
+  expect((await outside.screenshot()).equals(end3D)).toBe(false);
+  await dialog.getByRole("button", { name: "跳到标记" }).click();
+  await expect(slider).toHaveValue(final);
+  expect((await cockpit.screenshot()).equals(endCab)).toBe(true);
+  await outside.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
+  await expect(dialog.getByText(/已切到同一帧的俯视轨迹/)).toBeVisible();
+  await expect(slider).toHaveValue(final);
+  await dialog.getByRole("button", { name: "关闭", exact: true }).click();
+  await expect(outside).toHaveCount(0);
+  await expect(page.locator("#gear")).toHaveText("R");
+  await expect(page.locator("#hits")).toHaveText("1");
+});
+
+test("窄屏单键换同一帧，无 WebGL 时保持驾驶舱和俯视对照", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    const native = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, options) {
+      return kind === "webgl2" ? null : native.call(this, kind, options);
+    };
+  });
+  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: /^侧方停车/ }).click();
+  await page.getByRole("button", { name: "交卷", exact: true }).click();
+  await page.getByRole("button", { name: "看失败回放", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "失败回放" });
+  const cockpit = dialog.getByRole("img", { name: /驾驶舱回放/ });
+  await expect(cockpit).toBeVisible();
+  const slider = dialog.getByRole("slider", { name: "回放进度" });
+  const value = await slider.inputValue();
+  await dialog.getByRole("button", { name: "外部视角", exact: true }).click();
+  await expect(dialog.getByText(/已用俯视轨迹对照/)).toBeVisible();
+  await expect(dialog.locator("#replay-map")).toBeVisible();
+  await expect(cockpit).toBeHidden();
+  await expect(slider).toHaveValue(value);
+  await dialog.getByRole("button", { name: "驾驶舱", exact: true }).click();
+  await expect(cockpit).toBeVisible();
+  await expect(slider).toHaveValue(value);
+  const bounds = await dialog.boundingBox();
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+});

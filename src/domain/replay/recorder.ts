@@ -7,9 +7,11 @@ export interface VehiclePose {
   gear: string;
   contact: boolean;
   time: number;
+  side?: { readonly stage: number };
 }
-export interface ReplayFrame extends Readonly<VehiclePose> {
+export interface ReplayFrame extends Readonly<Omit<VehiclePose, "side">> {
   readonly at: number;
+  readonly sideStage: number | null;
 }
 export interface ReplayMarker {
   readonly label: string;
@@ -43,6 +45,7 @@ export function createReplayRecorder() {
       gear: pose.gear,
       contact: pose.contact,
       time: pose.time,
+      sideStage: pose.side?.stage ?? null,
     });
   }
 

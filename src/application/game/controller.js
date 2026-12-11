@@ -78,6 +78,7 @@ export function mountGame({
     trainingReplay = {
       mode,
       grade: state.hill?.grade ?? grade,
+      compareSide: mode === "side" && !sideChallenge && !examRun(),
       detail,
       clip: recorder.failure(state, detail),
     };

@@ -42,3 +42,20 @@ test("首个失误保留精确接触点且不会随车辆移动、再次失误�
   assert.equal(clip.marker.x, 9);
   assert.equal(r.failure(s, "未完成").marker.kind, "result");
 });
+
+test("侧方阶段和方向盘角度随位姿快照保存，不引用可变的训练状态", () => {
+  const s = { ...pose(), side: { stage: 1 } };
+  const recorder = createReplayRecorder();
+  recorder.start(s);
+  s.side.stage = 2;
+  s.steer = 0.42;
+  recorder.step(s, 1 / 120);
+  recorder.incident(s, "碰到前车");
+  s.side.stage = 4;
+  s.steer = 0;
+  const clip = recorder.failure(s, "未通过");
+  assert.equal(clip.frames[0].sideStage, 1);
+  assert.equal(clip.frames.at(-1).sideStage, 2);
+  assert.equal(clip.frames.at(-1).steer, 0.42);
+  assert.equal(Object.hasOwn(clip.frames.at(-1), "side"), false);
+});
