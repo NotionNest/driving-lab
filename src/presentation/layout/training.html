@@ -1,0 +1,119 @@
+<div class="examRibbon" id="examRibbon" hidden>
+  <strong id="examProgress"></strong>
+  <div class="quick">
+    <button id="endStation">结束本项（记未完成）</button><button id="exitExam">退出本轮</button>
+  </div>
+</div>
+<div class="grid" id="drive">
+  <section class="board" aria-label="驾驶场地">
+    <div class="titlebar">
+      <h1 id="modeTitle">场地 01 / 倒车入库</h1>
+      <div class="quick">
+        <button id="modeBox" aria-pressed="false">切到手动挡</button
+        ><button id="viewBox" aria-pressed="false">进驾驶舱</button>
+      </div>
+    </div>
+    <canvas
+      id="road"
+      width="880"
+      height="560"
+      aria-label="俯视驾驶场地，绿色车辆与虚线标出的车位"
+    ></canvas>
+    <div class="stats">
+      <div><strong id="speed">00</strong><small>km/h</small></div>
+      <div><strong id="gear">D</strong><small>挡位</small></div>
+      <div id="hitStat"><strong id="hits">0</strong><small>次碰线或越界</small></div>
+      <div><strong id="timer">0.0</strong><small>秒</small></div>
+      <small id="parkState">车位 01</small>
+    </div>
+    <div class="instruments" id="manualHud" hidden>
+      <div id="engineLed"><strong id="engine">运转</strong> 发动机</div>
+      <div>
+        <strong id="rpm">850</strong> rpm
+        <meter id="rpmMeter" aria-label="转速" min="0" max="7000" value="850"></meter>
+      </div>
+      <div>
+        <strong id="clutchVal">0%</strong> 离合踏板
+        <meter id="clutchMeter" aria-label="离合踏板深度" max="1" value="0"></meter>
+        <span id="bite"></span>
+      </div>
+    </div>
+    <div class="hillPanel" id="hillPanel" hidden>
+      <div><b id="hillBrake">已拉起</b><span>手刹</span></div>
+      <div id="rollbackStat"><b id="rollback">0.00 m</b><span>最大溜车</span></div>
+      <div id="hillReadyStat"><b id="hillReady">未就绪</b><span>当前起步条件</span></div>
+    </div>
+    <div class="controls">
+      <button id="reset">重开</button><button id="align">对正起步</button
+      ><button id="shift">切换 D / R</button><button id="downGear" hidden>降挡</button
+      ><button id="fire" hidden>点火</button
+      ><button id="handbrake" type="button" aria-pressed="true" hidden>松手刹</button
+      ><button class="primary" id="check">交卷</button>
+    </div>
+    <div class="touch">
+      <button data-hold="KeyA">左转</button><button data-hold="KeyD">右转</button
+      ><button data-hold="KeyW">油门</button><button data-hold="KeyS">刹车</button
+      ><button id="touchClutch" data-hold="KeyC" hidden>离合</button>
+    </div>
+  </section>
+  <aside class="side">
+    <div>
+      <div class="overline" id="briefNo">TRAINING / 01</div>
+      <h2 id="briefTitle">倒车入库</h2>
+      <p id="brief" class="muted">把车尾倒进 01 车位，车身全部进框、车头朝外，停车后交卷。</p>
+      <div id="sideTools" hidden>
+        <div class="sideChooser" aria-label="侧方停车模式">
+          <button id="teach" type="button" aria-pressed="true">教学</button
+          ><button id="challenge" type="button" aria-pressed="false">挑战</button>
+        </div>
+        <p class="sideRules" id="sideRules">试着只看驾驶舱和后视镜。也可切俯视校对位置。</p>
+      </div>
+      <div id="hint" class="notice" role="status">
+        先停车再切 R 挡。想先试油门和刹车，可点「对正起步」。
+      </div>
+      <div id="hillTools" hidden>
+        <div class="hillTools" aria-label="坡度">
+          <span>坡度</span><button type="button" data-grade="5" aria-pressed="false">5%</button
+          ><button type="button" data-grade="8" aria-pressed="true">8%</button
+          ><button type="button" data-grade="12" aria-pressed="false">12%</button>
+        </div>
+        <p class="hintnote">
+          训练判定：在「可松手刹」时松手刹，通过绿线，未熄火、未出车道，最大溜车不超过 0.35
+          m。此阈值仅用于游戏。
+        </p>
+      </div>
+      <ol class="steps" id="lessonSteps" hidden>
+        <li>踩离合，挂 1 挡</li>
+        <li>带油慢抬离合，平稳起步</li>
+        <li>加一点速，踩离合升 2 挡</li>
+        <li>踩离合和刹车，平稳停车</li>
+      </ol>
+      <div id="report" role="status" hidden></div>
+      <button id="nextStation" class="primary examNext" hidden>下一项</button>
+      <div class="reviewbar" id="sideReview" hidden>
+        <button id="reviewPath" type="button">看倒车轨迹</button>
+      </div>
+    </div>
+    <hr />
+    <div>
+      <h3>同一辆车，两套控制</h3>
+      <div class="line"><strong>转向</strong><span>左摇杆 / A、D</span></div>
+      <div class="line"><strong>油门 · 刹车</strong><span>RT、LT / W、S</span></div>
+      <div class="line">
+        <strong id="gearHelpLabel">前进 · 倒车</strong><span id="gearHelp">X / E</span>
+      </div>
+      <div class="line" id="clutchHelp" hidden><strong>离合</strong><span>LB（到底）/ C</span></div>
+      <div class="line" id="analogHelp" hidden>
+        <strong>精细控制</strong><span>右摇杆向下推</span>
+      </div>
+      <div class="line" id="handHelp" hidden>
+        <strong>拉起 · 松开手刹</strong><span>十字键 ↓ / H</span>
+      </div>
+      <div class="line" id="ignHelp" hidden><strong>熄火后点火</strong><span>A / F</span></div>
+      <div class="line" id="viewHelp"><strong>切视角</strong><span>RB / V</span></div>
+      <div class="line" id="submitKey"><strong>交卷</strong><span>A / 按钮</span></div>
+      <div class="line" id="resetHelp"><strong>重开</strong><span>Y / R</span></div>
+      <p class="muted">手柄配对后，点一下页面，再按任意键。</p>
+    </div>
+  </aside>
+</div>

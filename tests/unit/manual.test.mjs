@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import M from "../../src/domain/vehicle/manual.js";
+import E from "../../src/domain/vehicle/simulation.js";
+import { test } from "node:test";
+
+test("手动挡、熄火及重新点火", () => {
+  const tick = (s, secs, { gas = 0, brake = 0, clutch = 0 } = {}) => {
+    for (let i = 0; i < Math.round(secs * 60); i++)
+      E.step(s, { gas, brake, clutch, steer: 0 }, 1 / 60, false);
+  };
+  const s = M.init(E.start("free"));
+  assert.equal(s.gear, "N");
+  assert.match(M.shift(s, 1), /离合/);
+  tick(s, 0.25, { clutch: 1 });
+  assert.equal(s.manual.clutch, 1);
+  assert.equal(M.shift(s, 1), null);
+  assert.equal(s.gear, "1");
+  tick(s, 1.8);
+  assert.equal(s.manual.on, false);
+  assert.equal(s.manual.stalls, 1);
+  assert.match(M.ignition(s), /踩下离合/);
+  tick(s, 0.3, { clutch: 1 });
+  assert.equal(M.ignition(s), null);
+  tick(s, 1.45, { gas: 0.55 });
+  assert.equal(s.manual.stage, 2);
+  assert.ok(s.v > 13 && s.manual.on);
+  tick(s, 0.25, { gas: 0.2, clutch: 1 });
+  assert.equal(M.shift(s, 1), null);
+  assert.equal(s.gear, "2");
+  tick(s, 1.25, { gas: 0.55 });
+  assert.ok(s.v > 20);
+  assert.equal(s.manual.stage, 3);
+  tick(s, 0.35, { clutch: 1, brake: 1 });
+  assert.equal(s.v, 0);
+  assert.equal(s.manual.stage, 4);
+  assert.equal(s.manual.stalls, 1);
+  assert.equal(M.shift(s, -1), null);
+  assert.equal(M.shift(s, -1), null);
+  assert.equal(M.shift(s, -1), null);
+  assert.equal(s.gear, "R");
+  tick(s, 0.85, { gas: 0.55 });
+  assert.ok(s.v < 0);
+  assert.ok(E.readPad({ axes: [0, 0, 0, 0.6] }).clutch > 0.5);
+  const buttons = Array.from({ length: 17 }, () => ({ value: 0 }));
+  buttons[4].value = 1;
+  buttons[5].value = 1;
+  buttons[1].value = 1;
+  const pad = E.readPad({ axes: [0, 0, 0, 0], buttons });
+  assert.ok(pad.view && pad.lower && pad.clutch === 1);
+});

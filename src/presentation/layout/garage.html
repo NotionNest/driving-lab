@@ -1,0 +1,66 @@
+<section class="garage" id="garage" hidden aria-label="车辆图解">
+  <div>
+    <div class="overline">GARAGE / 01</div>
+    <h2>一辆车怎么转、怎么停？</h2>
+    <svg
+      viewBox="0 0 560 390"
+      role="img"
+      aria-label="前置动力、前轮转向的车辆示意图"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1" fill="#405451" />
+        </pattern>
+      </defs>
+      <rect width="560" height="390" rx="15" fill="#19272a" />
+      <rect width="560" height="390" rx="15" fill="url(#dots)" />
+      <path d="M280 40 l-9 12h18z" fill="#c7f879" />
+      <text x="280" y="28" fill="#c2d0cd" text-anchor="middle" font-size="14">车头</text>
+      <rect
+        x="205"
+        y="62"
+        width="150"
+        height="273"
+        rx="42"
+        fill="#324746"
+        stroke="#80ad84"
+        stroke-width="2"
+      />
+      <rect x="220" y="136" width="120" height="127" rx="20" fill="#18272a" stroke="#5c7b72" />
+      <path d="M225 157h110M225 245h110" stroke="#647c7b" stroke-width="4" />
+      <g id="svg-drive">
+        <rect x="242" y="82" width="76" height="46" rx="7" fill="#587c64" />
+        <path d="M280 128v90m-34 0h68" stroke="#8bc298" stroke-width="5" />
+      </g>
+      <g id="svg-steer" fill="#597977">
+        <rect x="181" y="104" width="25" height="49" rx="7" transform="rotate(14 192 126)" />
+        <rect x="354" y="104" width="25" height="49" rx="7" transform="rotate(14 366 126)" />
+      </g>
+      <g id="svg-brake" fill="#657f85">
+        <rect x="184" y="254" width="25" height="47" rx="7" />
+        <rect x="351" y="254" width="25" height="47" rx="7" />
+      </g>
+      <g id="svg-gear"><rect x="265" y="220" width="30" height="33" rx="6" fill="#729784" /></g>
+      <g id="svg-clutch" stroke="#d3f29d" fill="#3d6350" stroke-width="3">
+        <circle cx="280" cy="151" r="15" />
+        <path d="M274 145v12m6-12v12m6-12v12" />
+      </g>
+    </svg>
+  </div>
+  <div>
+    <div class="parts" aria-label="选择车辆部件">
+      <button data-part="steer" aria-pressed="true">方向盘与前轮</button
+      ><button data-part="drive" aria-pressed="false">油门与动力</button
+      ><button data-part="brake" aria-pressed="false">刹车系统</button
+      ><button data-part="gear" aria-pressed="false">自动挡</button
+      ><button data-part="clutch" aria-pressed="false">离合与半联动</button>
+    </div>
+    <div class="partread">
+      <h3 id="partTitle"></h3>
+      <p id="partCopy"></p>
+    </div>
+    <button id="tryPart" class="primary" style="margin-top: 14px">回训练场试试</button>
+    <p>图中布置仅用于理解基本功能，不代表所有车辆。</p>
+  </div>
+</section>

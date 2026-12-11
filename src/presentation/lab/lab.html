@@ -1,0 +1,51 @@
+<section id="lab" hidden aria-label="车辆实验室">
+  <header class="labHead">
+    <div>
+      <div class="overline">VEHICLE LAB / V0.6</div>
+      <h1>车辆实验室</h1>
+    </div>
+    <div class="labTabs" aria-label="选择实验">
+      <button type="button" data-lab="turn" aria-pressed="true">转弯轨迹</button
+      ><button type="button" data-lab="brake" aria-pressed="false">刹车距离</button
+      ><button type="button" data-lab="clutch" aria-pressed="false">离合起步</button>
+    </div>
+  </header>
+  <div class="labWrap">
+    <section class="labPanel">
+      <div class="labBar">
+        <h2 id="labQuestion"></h2>
+        <p class="labCopy" id="labDescription"></p>
+      </div>
+      <div class="labGraphics" id="labGraphics"></div>
+      <div class="labLegend" id="labLegend"></div>
+      <div class="labTime">
+        <button class="primary" type="button" id="labPlay">播放</button
+        ><button type="button" id="labReset">复位</button
+        ><label for="labSeek"
+          ><span id="labTimeText">0.0 秒</span
+          ><input
+            type="range"
+            id="labSeek"
+            min="0"
+            max="5"
+            step=".01"
+            value="0"
+            aria-label="实验时间"
+        /></label>
+      </div>
+      <div class="labResult" id="labResult"></div>
+    </section>
+    <aside class="labPanel labControls">
+      <h2>改变条件</h2>
+      <div class="labPicks" id="labPicks"></div>
+      <div id="labSettings"></div>
+      <details class="labFormula">
+        <summary>模型怎么算？</summary>
+        <div id="labFormula"></div>
+      </details>
+    </aside>
+  </div>
+  <p class="labFooter">
+    这里用的是简化模型，适合对照原理，不用于预测真实车距、判断操控极限或代替实车训练。
+  </p>
+</section>

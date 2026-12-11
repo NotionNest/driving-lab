@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import E from "../../src/domain/vehicle/simulation.js";
+import { test } from "node:test";
+
+test("倒车入库、碰线和手柄映射", () => {
+  const dt = 1 / 60;
+  const steps = (s, n, u, p = true) => {
+    for (let i = 0; i < n; i++) E.step(s, { gas: 0, steer: 0, brake: 0, ...u }, dt, p);
+    return s;
+  };
+  let s = E.start("practice", true);
+  assert.equal(E.score(s).inside, false);
+  s.gear = "R";
+  steps(s, 140, { gas: 1 });
+  steps(s, 20, { brake: 1 });
+  assert.deepEqual(E.score(s), { inside: true, facing: true, stopped: true, clean: true });
+  assert.ok(s.time > 2);
+  let turn = E.start("practice", true);
+  turn.gear = "R";
+  steps(turn, 35, { gas: 0.7, steer: 1 });
+  assert.ok(turn.x > 486 && turn.a < 0);
+  let hit = E.start("practice", true);
+  hit.x = 455;
+  hit.gear = "R";
+  steps(hit, 95, { gas: 1 });
+  assert.equal(hit.hits, 1);
+  steps(hit, 15, { brake: 1 });
+  assert.equal(hit.hits, 1);
+  let free = E.start("free");
+  steps(free, 700, { gas: 1 }, false);
+  assert.ok(free.hits >= 1);
+  assert.ok(E.shape(free).every(([x]) => x <= 850.01));
+  const buttons = Array.from({ length: 17 }, () => ({ value: 0 }));
+  buttons[7].value = 0.5;
+  buttons[6].value = 0.25;
+  buttons[2].value = 1;
+  buttons[0].value = 1;
+  buttons[3].value = 1;
+  const pad = E.readPad({ axes: [0.56], buttons });
+  assert.ok(Math.abs(pad.steer - 0.5) < 1e-8);
+  assert.equal(pad.gas, 0.5);
+  assert.equal(pad.brake, 0.25);
+  assert.deepEqual([pad.shift, pad.reset, pad.submit], [true, true, true]);
+  assert.equal(E.readPad({ axes: [0.08] }).steer, 0);
+});
