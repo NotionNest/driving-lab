@@ -9,8 +9,9 @@ import exam from "../layout/exam.html?raw";
 import training from "../layout/training.html?raw";
 import garage from "../layout/garage.html?raw";
 import lab from "../lab/lab.html?raw";
-import { CHANNELS, LESSONS, channelFor, lessonFor, routeFromHash } from "./routes.js";
+import { CHANNELS, channelFor, lessonFor, routeFromHash } from "./routes.js";
 import { Icon } from "./Icon.jsx";
+import { TrainingCatalog } from "../catalog/TrainingCatalog.jsx";
 import { HandbookHome } from "../home/HandbookHome.jsx";
 import { version } from "../../../package.json";
 
@@ -67,54 +68,6 @@ function Sidebar({ active, locked, onNavigate }) {
       </nav>
       <span className="ui-version">V{version}</span>
     </aside>
-  );
-}
-
-function EntryCard({ label, description, icon, onClick }) {
-  return (
-    <button type="button" className="ui-entry" onClick={onClick}>
-      <span className="ui-entry-icon">
-        <Icon name={icon} size={23} />
-      </span>
-      <span className="ui-entry-copy">
-        <b>{label}</b>
-        <small>{description}</small>
-      </span>
-      <Icon name="arrow" size={18} className="ui-entry-arrow" />
-    </button>
-  );
-}
-
-function TrainingCatalog({ last, onNavigate }) {
-  return (
-    <section className="ui-catalog" aria-labelledby="catalog-title">
-      <header className="ui-catalog-head">
-        <div>
-          <div className="ui-eyebrow">
-            <span /> 单项练习
-          </div>
-          <h1 id="catalog-title">训练中心</h1>
-        </div>
-        {lessonFor(last) && (
-          <button className="ui-outline" type="button" onClick={() => onNavigate(last)}>
-            继续{lessonFor(last).label}
-            <Icon name="arrow" size={17} />
-          </button>
-        )}
-      </header>
-      {["基础控制", "场地项目"].map((group) => (
-        <section key={group} className="ui-section" aria-label={group}>
-          <div className="ui-section-head">
-            <h2>{group}</h2>
-          </div>
-          <div className="ui-entry-grid">
-            {LESSONS.filter((item) => item.group === group).map((item) => (
-              <EntryCard key={item.id} {...item} onClick={() => onNavigate(item.id)} />
-            ))}
-          </div>
-        </section>
-      ))}
-    </section>
   );
 }
 
@@ -236,8 +189,10 @@ export default function App() {
       : CHANNELS.find((item) => item.id === channel)?.label;
   const activeLesson = !view.examActive ? lessonFor(view.mode) : null;
   const isHome = view.mode === "home";
+  const isCatalog = view.mode === "catalog";
+  const isHandbook = isHome || isCatalog;
   return (
-    <div className={isHome ? "ui-shell ui-shell-home" : "ui-shell"}>
+    <div className={isHandbook ? "ui-shell ui-shell-home" : "ui-shell"}>
       <a
         href="#workspace"
         className="ui-skip"
@@ -248,9 +203,9 @@ export default function App() {
       >
         跳到内容
       </a>
-      {!isHome && <Sidebar active={channel} locked={view.examActive} onNavigate={navigate} />}
+      {!isHandbook && <Sidebar active={channel} locked={view.examActive} onNavigate={navigate} />}
       <div className="ui-column">
-        {!isHome && (
+        {!isHandbook && (
           <header className="ui-topbar">
             <div className="ui-crumb">
               <span>{section}</span>
@@ -281,7 +236,7 @@ export default function App() {
           className={"ui-workspace ui-view-" + view.mode}
         >
           {isHome && <HandbookHome last={last} device={device} onNavigate={navigate} />}
-          {view.mode === "catalog" && <TrainingCatalog last={last} onNavigate={navigate} />}
+          {isCatalog && <TrainingCatalog last={last} device={device} onNavigate={navigate} />}
           {view.mode === "controller" && (
             <ControllerSettings
               profile={profile}
