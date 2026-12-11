@@ -61,7 +61,9 @@ export const lessonFor = (mode) => LESSONS.find((lesson) => lesson.id === mode);
 
 export function routeFromHash(hash) {
   const key = hash.replace(/^#\/?/, "");
-  return CHANNELS.some((entry) => entry.id === key) || lessonFor(key) || key === "garage"
+  return CHANNELS.some((entry) => entry.id === key) ||
+    lessonFor(key) ||
+    ["garage", "controller"].includes(key)
     ? key
     : "home";
 }

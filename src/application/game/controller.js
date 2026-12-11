@@ -14,6 +14,7 @@ export function mountGame({
   initialMode = "home",
   onModeChange = () => {},
   onControllerChange = () => {},
+  getControllerProfile = () => undefined,
 } = {}) {
   const $ = (id) => document.getElementById(id),
     E = DriveCore;
@@ -37,7 +38,7 @@ export function mountGame({
     previous = performance.now(),
     flashUntil = 0,
     part = "steer";
-  const nonDriving = new Set(["home", "catalog", "garage", "lab", "exam"]);
+  const nonDriving = new Set(["home", "catalog", "garage", "lab", "exam", "controller"]);
   const isRoad = (m) => m === "curve" || m === "corner";
   const examRun = () => attempt?.screen === "station";
   const drawMap = createMapRenderer(canvas);
@@ -514,7 +515,7 @@ export function mountGame({
     $("examScreen").hidden = m !== "exam";
     VehicleLab.visible(m === "lab");
     onModeChange({ mode: m, examActive: Boolean(examRun()) });
-    if (m === "home" || m === "catalog") {
+    if (m === "home" || m === "catalog" || m === "controller") {
       state.v = 0;
       examChrome();
       return;
@@ -702,7 +703,7 @@ export function mountGame({
   });
   let lastPadLabel = "";
   function frame(now) {
-    const { pad, label } = pollController(navigator);
+    const { pad, label } = pollController(navigator, getControllerProfile());
     if (label !== lastPadLabel) {
       lastPadLabel = label;
       onControllerChange(label);

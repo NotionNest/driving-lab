@@ -52,6 +52,7 @@ test("模拟考试记录五项的未完成结果，考试时不能切走", async
   await expect(page.locator("#examProgress")).toHaveText(/1 \/ 5/);
   await expect(page.getByRole("button", { name: "车辆实验室", exact: true })).toBeDisabled();
   await expect(page.locator("#hint")).toBeHidden();
+  await expect(page.getByRole("button", { name: /^手柄设置/ })).toBeDisabled();
   for (let n = 0; n < 5; n++) {
     await page.getByRole("button", { name: "结束本项（记未完成）" }).click();
     await expect(page.locator("#report")).toHaveText("本项未完成。");
@@ -103,4 +104,74 @@ test("390px 窄屏各主要入口没有横向溢出", async ({ page }) => {
       390,
     );
   }
+});
+
+test("手柄校准实时预览，保存后进入驾驶并可刷新恢复", async ({ page }) => {
+  await page.evaluate(() => {
+    const pad = {
+      id: "Xbox Test Controller",
+      connected: true,
+      mapping: "standard",
+      axes: [0.2, 0, 0, 0.56],
+      buttons: Array.from({ length: 17 }, () => ({ value: 0 })),
+    };
+    Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [pad] });
+  });
+  await page.getByRole("button", { name: /^手柄设置/ }).click();
+  await expect(page.getByRole("heading", { name: "手柄校准" })).toBeVisible();
+  await expect(page.getByText("Xbox Test Controller")).toBeVisible();
+  const steer = page.getByRole("row", { name: /^转向/ });
+  const clutch = page.getByRole("row", { name: /^离合/ });
+  await expect(steer.getByRole("cell").nth(0)).toHaveText("20%");
+  await expect(steer.getByRole("cell").nth(1)).toHaveText("9%");
+  await page.getByRole("slider", { name: "转向死区" }).press("End");
+  await expect(steer.getByRole("cell").nth(1)).toHaveText("0%");
+  await page.getByRole("slider", { name: "离合响应" }).press("Home");
+  await expect(clutch.getByRole("cell").nth(1)).toHaveText("25%");
+
+  // Leaving without saving must not alter the controller input used by the simulation.
+  await page.getByRole("button", { name: "去自由驾驶" }).click();
+  await page.getByRole("button", { name: /^手柄设置/ }).click();
+  await expect(clutch.getByRole("cell").nth(1)).toHaveText("50%");
+  await page.getByRole("slider", { name: "离合响应" }).press("Home");
+  await page.getByRole("button", { name: "保存校准" }).click();
+  await expect(page.getByText(/已保存。训练/)).toBeVisible();
+
+  await page
+    .getByRole("navigation", { name: "主导航" })
+    .getByRole("button", { name: "训练中心" })
+    .click();
+  await page.getByRole("button", { name: /^手动挡起步/ }).click();
+  await expect(page.locator("#clutchVal")).toHaveText("25%");
+
+  await page.getByRole("button", { name: /^手柄设置/ }).click();
+  await page.reload();
+  await expect(page.getByRole("slider", { name: "离合响应" })).toHaveValue("50");
+  await page.getByRole("button", { name: "恢复默认值" }).click();
+  await page.getByRole("button", { name: "保存校准" }).click();
+  await page.reload();
+  await expect(page.getByRole("slider", { name: "离合响应" })).toHaveValue("100");
+});
+
+test("窄屏显示非标准映射与断开状态，键盘仍可驾驶", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: /^手柄设置/ }).click();
+  await expect(page.getByText("等待连接", { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    window.testPad = { id: "Test Controller", mapping: "", connected: true };
+    Object.defineProperty(navigator, "getGamepads", {
+      configurable: true,
+      value: () => [window.testPad],
+    });
+  });
+  await expect(page.getByText("已识别，映射不兼容")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.evaluate(() => {
+    window.testPad.connected = false;
+  });
+  await expect(page.getByText("等待连接", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "去自由驾驶" }).click();
+  await page.keyboard.down("w");
+  await expect(page.locator("#speed")).not.toHaveText("00");
+  await page.keyboard.up("w");
 });

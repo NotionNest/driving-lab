@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { mountGame } from "../../application/game/controller.js";
+import { ControllerSettings } from "../controller/ControllerSettings.jsx";
+import {
+  loadControllerProfile,
+  saveControllerProfile,
+} from "../../platform/browser/controller-profile.ts";
 import exam from "../layout/exam.html?raw";
 import training from "../layout/training.html?raw";
 import garage from "../layout/garage.html?raw";
@@ -10,7 +15,7 @@ import { TrackArtwork } from "./TrackArtwork.jsx";
 import { version } from "../../../package.json";
 
 const LAST_KEY = "driving-lab:last-lesson:v1";
-const STATIC = new Set(["home", "catalog"]);
+const STATIC = new Set(["home", "catalog", "controller"]);
 const deviceInitial = "手柄未连接 · 键盘可用";
 const readLast = () => {
   try {
@@ -211,6 +216,13 @@ export default function App() {
   }));
   const [device, setDevice] = useState(deviceInitial);
   const [last, setLast] = useState(readLast);
+  const [profile, setProfile] = useState(loadControllerProfile);
+  const activeProfile = useRef(profile);
+  const applyProfile = useCallback((next) => {
+    activeProfile.current = next;
+    setProfile(next);
+    return saveControllerProfile(next);
+  }, []);
   const host = useRef(null);
   const controller = useRef(null);
   const content = useRef(null);
@@ -238,6 +250,7 @@ export default function App() {
     const instance = mountGame({
       initialMode: routeFromHash(window.location.hash),
       onControllerChange: setDevice,
+      getControllerProfile: () => activeProfile.current,
       onModeChange: (next) => {
         if (
           !next.examActive &&
@@ -273,7 +286,10 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [view.mode]);
   const channel = channelFor(view.mode, view.examActive);
-  const section = CHANNELS.find((item) => item.id === channel)?.label;
+  const section =
+    view.mode === "controller"
+      ? "设置 / 手柄"
+      : CHANNELS.find((item) => item.id === channel)?.label;
   const activeLesson = !view.examActive ? lessonFor(view.mode) : null;
   return (
     <div className="ui-shell">
@@ -299,13 +315,17 @@ export default function App() {
               </>
             )}
           </div>
-          <span
+          <button
+            type="button"
             className={"ui-device" + (device.includes("已连接") ? " is-connected" : "")}
-            role="status"
+            disabled={view.examActive}
+            aria-current={view.mode === "controller" ? "page" : undefined}
+            aria-label={"手柄设置 · " + device}
+            onClick={() => navigate("controller")}
           >
             <Icon name="pad" size={19} />
-            {device}
-          </span>
+            <span>{device}</span>
+          </button>
         </header>
         <main
           id="workspace"
@@ -315,6 +335,13 @@ export default function App() {
         >
           {view.mode === "home" && <Home last={last} onNavigate={navigate} />}
           {view.mode === "catalog" && <TrainingCatalog last={last} onNavigate={navigate} />}
+          {view.mode === "controller" && (
+            <ControllerSettings
+              profile={profile}
+              onApply={applyProfile}
+              onDrive={() => navigate("free")}
+            />
+          )}
           {!STATIC.has(view.mode) && (
             <WorkspaceBar mode={view.mode} examActive={view.examActive} onNavigate={navigate} />
           )}
