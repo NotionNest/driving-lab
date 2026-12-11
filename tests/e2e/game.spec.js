@@ -175,3 +175,62 @@ test("窄屏显示非标准映射与断开状态，键盘仍可驾驶", async ({
   await expect(page.locator("#speed")).not.toHaveText("00");
   await page.keyboard.up("w");
 });
+
+test("失败回放定位首次接触，可拖动，重练回到原起点", async ({ page }) => {
+  await page.getByRole("button", { name: "开始倒车入库", exact: true }).click();
+  await page.getByRole("button", { name: "对正起步" }).click();
+  await page.keyboard.down("w");
+  await expect(page.locator("#hits")).not.toHaveText("0", { timeout: 10000 });
+  await page.keyboard.up("w");
+  await page.keyboard.down("s");
+  await expect(page.locator("#speed")).toHaveText("00");
+  await page.keyboard.up("s");
+  await page.getByRole("button", { name: "交卷", exact: true }).click();
+  await page.getByRole("button", { name: "看失败回放", exact: true }).click();
+  const replay = page.getByRole("dialog", { name: "失败回放" });
+  await expect(replay.getByText(/首个记录点：碰线或越界/)).toBeVisible();
+  const slider = replay.getByRole("slider", { name: "回放进度" });
+  await expect(slider).not.toHaveValue("0");
+  await slider.press("Home");
+  await expect(slider).toHaveValue("0");
+  await slider.press("ArrowRight");
+  await expect(slider).toHaveValue("1");
+  await replay.getByRole("button", { name: "跳到标记" }).click();
+  await expect(slider).not.toHaveValue("0");
+  await page.keyboard.press("e");
+  await expect(page.locator("#gear")).toHaveText("D");
+  await replay.getByRole("button", { name: "重练本项" }).click();
+  await expect(replay).toBeHidden();
+  await expect(page.locator("#report")).toBeHidden();
+  await expect(page.locator("#hits")).toHaveText("0");
+  await expect(page.locator("#hint")).toHaveText(/车头已朝外对正/);
+});
+
+test("考试回放不能重开当前考站，结算后可回放并进入单项训练", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "模拟考试", exact: true }).click();
+  await page.getByRole("button", { name: "开始模拟考试" }).click();
+  await page.getByRole("button", { name: "结束本项（记未完成）" }).click();
+  await page.getByRole("button", { name: "看失败回放", exact: true }).click();
+  const replay = page.getByRole("dialog", { name: "失败回放" });
+  await expect(replay.getByText(/圆圈标记结算位置/)).toBeVisible();
+  await expect(replay.getByRole("button", { name: "重练本项" })).toBeHidden();
+  const bounds = await replay.boundingBox();
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+  await page.keyboard.press("Escape");
+  await expect(replay).toBeHidden();
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole("button", { name: i === 4 ? "查看总成绩" : "下一项" }).click();
+    if (i < 4) await page.getByRole("button", { name: "结束本项（记未完成）" }).click();
+  }
+  await expect(page.locator("#examTitle")).toHaveText("考试结算 · 0 / 5 项通过");
+  await page.getByRole("button", { name: "看倒车入库失败回放" }).click();
+  await replay.getByRole("button", { name: "重练本项" }).click();
+  await expect(page).toHaveURL(/#practice$/);
+  await expect(page.locator("#examRibbon")).toBeHidden();
+  await page
+    .getByRole("navigation", { name: "主导航" })
+    .getByRole("button", { name: "模拟考试" })
+    .click();
+  await expect(page.locator("#examTitle")).toHaveText("考试结算 · 0 / 5 项通过");
+});

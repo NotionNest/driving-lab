@@ -5,6 +5,8 @@ import Side from "../../domain/training/side.js";
 import Roads from "../../domain/training/roads.js";
 import * as Exam from "../../domain/training/exam.ts";
 import Cockpit from "../../presentation/gameplay/cockpit.js";
+import { createReplayRecorder } from "../../domain/replay/recorder.ts";
+import { createReplayPlayer } from "../../presentation/replay/player.js";
 import { createMapRenderer } from "../../presentation/gameplay/map.js";
 import VehicleLab from "../../presentation/lab/lab-ui.js";
 import { pollController } from "../../platform/browser/gamepad.ts";
@@ -43,6 +45,56 @@ export function mountGame({
   const examRun = () => attempt?.screen === "station";
   const drawMap = createMapRenderer(canvas);
   const clock = createSimulationClock();
+  const recorder = createReplayRecorder();
+  const replayPlayer = createReplayPlayer();
+  const examReplays = new Map();
+  let trainingReplay = null;
+  let startAligned = false;
+  const replayModes = new Set(Exam.courses.map(({ id }) => id));
+  const recordsReplay = () => replayModes.has(mode);
+
+  function clearReplay() {
+    replayPlayer.close();
+    trainingReplay = null;
+    $("failureReview").hidden = true;
+  }
+  function captureIncident() {
+    if (state.road?.first) {
+      recorder.incident(state, "压线或越界 · " + state.road.first.phase, state.road.first);
+    } else if (state.side?.events.length) {
+      const first = state.side.events[0];
+      recorder.incident(state, first.reason, first);
+    } else if (state.hill?.leftLane) {
+      recorder.incident(state, "驶出坡道车道");
+    } else if (state.hill?.rollback > Hill.limit) {
+      recorder.incident(state, "溜车超过本关限值");
+    } else if (state.hill && state.manual.stalls) {
+      recorder.incident(state, "坡道熄火");
+    } else if (state.hits) recorder.incident(state, "碰线或越界");
+  }
+  function showFailure(detail) {
+    if (!recordsReplay()) return null;
+    trainingReplay = {
+      mode,
+      grade: state.hill?.grade ?? grade,
+      detail,
+      clip: recorder.failure(state, detail),
+    };
+    $("failureReview").hidden = false;
+    $("retryTraining").hidden = Boolean(examRun());
+    return trainingReplay;
+  }
+  function retryTraining() {
+    if (!examRun() && trainingReplay) {
+      restart(startAligned);
+      canvas.tabIndex = -1;
+      canvas.focus({ preventScroll: true });
+    }
+  }
+  function openReplay(entry, retry) {
+    keys.clear();
+    replayPlayer.open(entry, retry);
+  }
   function draw() {
     if (cockpit) {
       Cockpit.draw(c, state, mode, {
@@ -62,6 +114,8 @@ export function mountGame({
   function restart(align = false) {
     if (nonDriving.has(mode)) return;
     clock.reset();
+    clearReplay();
+    startAligned = align;
     state = E.start(mode, align || (examRun() && mode === "practice"));
     if (mode === "manual") {
       state.x = 156;
@@ -71,6 +125,7 @@ export function mountGame({
     if (mode === "hill") Hill.init(state, examRun() ? 8 : grade);
     if (mode === "side") Side.init(state);
     if (isRoad(mode)) Roads.init(state, mode);
+    if (recordsReplay()) recorder.start(state);
     complete = false;
     $("report").hidden = true;
     $("report").textContent = "";
@@ -193,7 +248,10 @@ export function mountGame({
     updateViewButton();
   }
   function recordStation(pass, detail) {
-    if (examRun()) Exam.record(attempt, mode, pass, detail, state.time);
+    if (pass) clearReplay();
+    const replay = pass ? null : showFailure(detail);
+    if (examRun() && Exam.record(attempt, mode, pass, detail, state.time) && replay)
+      examReplays.set(mode, replay);
     examChrome();
     sideControls();
     $("nextStation").textContent =
@@ -223,6 +281,24 @@ export function mountGame({
         const small = document.createElement("small");
         small.textContent = row.detail;
         li.append(small);
+        const entry = examReplays.get(row.id);
+        if (!row.pass && entry) {
+          const actions = document.createElement("div");
+          actions.className = "reviewbar replay-actions";
+          const review = document.createElement("button");
+          review.type = "button";
+          review.textContent = "看失败回放";
+          review.setAttribute("aria-label", "看" + row.name + "失败回放");
+          const retry = document.createElement("button");
+          retry.type = "button";
+          retry.textContent = "去单项重练";
+          retry.setAttribute("aria-label", "重练" + row.name);
+          const go = () => select(row.id);
+          review.onclick = () => openReplay(entry, go);
+          retry.onclick = go;
+          actions.append(review, retry);
+          li.append(actions);
+        }
       }
       list.append(li);
     }
@@ -239,6 +315,7 @@ export function mountGame({
   }
   function startExam() {
     examPriorManual = manual;
+    examReplays.clear();
     attempt = Exam.create();
     startStation();
   }
@@ -323,6 +400,7 @@ export function mountGame({
       ? "通过 · " + state.time.toFixed(1) + " 秒 · 无碰线或越界"
       : "未通过：" + errors.join("；") + "。";
     if (complete) recordStation(passed, passed ? "车身入框、车头朝外、未压线" : errors.join("；"));
+    else if (a.stopped && !examRun()) showFailure(errors.join("；"));
     if (passed && !examRun()) msg("入库完成。可以重开，试试从默认位置自己调整。");
   }
   function stats() {
@@ -508,6 +586,7 @@ export function mountGame({
   }
   function select(m) {
     if (m === mode) return;
+    clearReplay();
     mode = m;
     keys.clear();
     $("garage").hidden = m !== "garage";
@@ -619,6 +698,10 @@ export function mountGame({
     .querySelectorAll("[data-part]")
     .forEach((x) => (x.onclick = () => showPart(x.dataset.part)));
   $("tryPart").onclick = () => select("practice");
+  $("openReplay").onclick = () => {
+    if (trainingReplay) openReplay(trainingReplay, examRun() ? null : retryTraining);
+  };
+  $("retryTraining").onclick = retryTraining;
   $("reset").onclick = () => restart();
   $("align").onclick = () => restart(true);
   $("shift").onclick = () => shift();
@@ -670,7 +753,14 @@ export function mountGame({
   addEventListener(
     "keydown",
     (e) => {
-      if (nonDriving.has(mode) || !drivingKeys.has(e.code) || e.metaKey || e.ctrlKey || e.altKey)
+      if (
+        replayPlayer.isOpen() ||
+        nonDriving.has(mode) ||
+        !drivingKeys.has(e.code) ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey
+      )
         return;
       e.preventDefault();
       if (!e.repeat) {
@@ -710,7 +800,7 @@ export function mountGame({
     }
     const dt = (now - previous) / 1000;
     previous = now;
-    if (!nonDriving.has(mode) && !document.hidden) {
+    if (!replayPlayer.isOpen() && !nonDriving.has(mode) && !document.hidden) {
       if (pad.reset && !prevPad.reset && !examRun()) restart();
       if (pad.shift && !prevPad.shift) shift();
       if (manual && pad.lower && !prevPad.lower) shift(-1);
@@ -737,6 +827,10 @@ export function mountGame({
               stepSeconds,
               mode === "practice",
             );
+            if (recordsReplay()) {
+              recorder.step(state, stepSeconds);
+              captureIncident();
+            }
           }
         });
       }
@@ -760,6 +854,7 @@ export function mountGame({
     isExamActive: () => Boolean(examRun()),
     dispose() {
       lifecycle.abort();
+      replayPlayer.dispose();
       cancelAnimationFrame(animation);
       VehicleLab.visible(false);
     },

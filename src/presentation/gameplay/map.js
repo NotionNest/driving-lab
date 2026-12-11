@@ -66,7 +66,7 @@ export function createMapRenderer(canvas) {
     text(b, "MANEUVER ZONE", 63, 360, "#78948c", "700 12px ui-monospace,monospace");
   }
   base();
-  return function draw({ state, mode, sideChallenge, complete, grade, examRunning }) {
+  return function draw({ state, mode, sideChallenge, complete, grade, examRunning, replay }) {
     c.drawImage(mapBackground, 0, 0);
     if (state.road) {
       const [a, b] = Roads.edges(mode);
@@ -82,7 +82,7 @@ export function createMapRenderer(canvas) {
         line(c, 371, 179, 371, 260, "#ffcb8c", 2, [6, 5]);
         text(c, "准备转向", 371, 155, "#f4c994", "bold 14px system-ui", "center");
       }
-      if (!examRunning || complete) {
+      if (!replay && (!examRunning || complete)) {
         c.beginPath();
         state.road.path.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
         c.strokeStyle = "#70e8df";
@@ -113,7 +113,7 @@ export function createMapRenderer(canvas) {
         text(c, o.label, o.x + o.w / 2, o.y + o.h + 18, "#b7c9c4", "bold 12px system-ui", "center");
       }
       text(c, "侧方车位", x + w / 2, y + h - 13, "#e1f6c6", "bold 15px system-ui", "center");
-      if (!sideChallenge || complete) {
+      if (!replay && (!sideChallenge || complete)) {
         const tr = state.side.trail;
         c.beginPath();
         tr.forEach(([a, b], i) => (i ? c.lineTo(a, b) : c.moveTo(a, b)));
@@ -189,6 +189,13 @@ export function createMapRenderer(canvas) {
       }
       text(c, "自由练习区", 435, 500, "#a7bbab", "bold 16px system-ui", "center");
     }
+    if (replay) {
+      c.beginPath();
+      replay.trail.forEach(({ x, y }, i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.strokeStyle = "#79ece3";
+      c.lineWidth = 3;
+      c.stroke();
+    }
     c.save();
     c.translate(state.x, state.y);
     c.rotate(state.a);
@@ -234,6 +241,14 @@ export function createMapRenderer(canvas) {
     c.lineTo(5, -43);
     c.fill();
     c.restore();
+    if (replay) {
+      const { x, y } = replay.marker;
+      c.beginPath();
+      c.arc(x, y, 15, 0, 2 * Math.PI);
+      c.strokeStyle = "#ffb484";
+      c.lineWidth = 4;
+      c.stroke();
+    }
     if (state.road?.first && (!examRunning || complete)) {
       const r = state.road.first;
       c.beginPath();
