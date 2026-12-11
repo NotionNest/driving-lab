@@ -1,0 +1,155 @@
+import DriveCore from "../../domain/vehicle/simulation.js";
+import Hill from "../../domain/training/hill.js";
+import Side from "../../domain/training/side.js";
+import Roads from "../../domain/training/roads.js";
+import { createMapRenderer } from "../gameplay/map.js";
+import "./replay.css";
+
+export function createReplayPlayer() {
+  const dialog = document.createElement("dialog");
+  dialog.className = "replay-dialog";
+  dialog.setAttribute("aria-labelledby", "replay-title");
+  dialog.innerHTML = `
+    <header class="replay-header">
+      <div><div class="overline">REPLAY / 复盘</div><h2 id="replay-title">失败回放</h2></div>
+      <button type="button" data-replay="close">关闭</button>
+    </header>
+    <p class="replay-detail"></p>
+    <canvas width="880" height="560" aria-label="俯视回放：青色是轨迹，橙色圆圈是标记位置"></canvas>
+    <div class="replay-scrubber">
+      <label id="replay-position" for="replay-timeline">回放进度</label>
+      <output id="replay-elapsed" for="replay-timeline"></output>
+      <input id="replay-timeline" type="range" min="0" value="0" step="1" />
+    </div>
+    <p class="replay-telemetry"></p>
+    <div class="replay-actions">
+      <button type="button" data-replay="play">从头播放</button>
+      <button type="button" data-replay="jump">跳到标记</button>
+      <button type="button" class="primary" data-replay="retry" hidden>重练本项</button>
+    </div>`;
+  document.body.append(dialog);
+  const $ = (selector) => dialog.querySelector(selector);
+  const canvas = $("canvas");
+  const renderer = createMapRenderer(canvas);
+  const slider = $("#replay-timeline");
+  const play = $('[data-replay="play"]');
+  const jump = $('[data-replay="jump"]');
+  const retry = $('[data-replay="retry"]');
+  let item,
+    staged,
+    retryAction,
+    index = 0,
+    timer = 0,
+    request = 0;
+
+  function render(i) {
+    index = i;
+    slider.value = String(i);
+    const { frames, marker } = item.clip;
+    const frame = frames[i];
+    const relative = frame.at - frames[0].at;
+    slider.setAttribute("aria-valuetext", relative.toFixed(2) + " 秒");
+    $("#replay-elapsed").textContent =
+      relative.toFixed(2) + " / " + (frames.at(-1).at - frames[0].at).toFixed(2) + " 秒";
+    $(".replay-telemetry").textContent =
+      "车速 " +
+      Math.round(Math.abs(frame.v) * 0.24) +
+      " km/h · " +
+      frame.gear +
+      " 挡" +
+      " · " +
+      (frame.steer > 0.03 ? "向右转" : frame.steer < -0.03 ? "向左转" : "方向接近回正");
+    Object.assign(staged, frame);
+    renderer({
+      state: staged,
+      mode: item.mode,
+      sideChallenge: false,
+      complete: true,
+      grade: item.grade,
+      examRunning: false,
+      replay: { trail: frames.slice(0, i + 1), marker },
+    });
+  }
+
+  function stop() {
+    cancelAnimationFrame(request);
+    request = 0;
+    play.textContent = !item || index >= item.clip.frames.length - 1 ? "从头播放" : "播放";
+  }
+
+  function advance(now) {
+    const { frames } = item.clip;
+    const at = (now - timer) / 1000;
+    let i = index;
+    while (i + 1 < frames.length && frames[i + 1].at <= at) i++;
+    if (i !== index) render(i);
+    if (i === frames.length - 1) stop();
+    else request = requestAnimationFrame(advance);
+  }
+  play.onclick = () => {
+    if (request) return stop();
+    const { frames } = item.clip;
+    if (index === frames.length - 1) render(0);
+    timer = performance.now() - frames[index].at * 1000;
+    play.textContent = "暂停";
+    request = requestAnimationFrame(advance);
+  };
+  jump.onclick = () => {
+    render(item.clip.frames.length - 1);
+    stop();
+  };
+  slider.oninput = () => {
+    render(Number(slider.value));
+    stop();
+  };
+  function close() {
+    stop();
+    if (dialog.open) dialog.close();
+  }
+  $('[data-replay="close"]').onclick = close;
+  dialog.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    close();
+  });
+  retry.onclick = () => {
+    const action = retryAction;
+    close();
+    action?.();
+  };
+
+  return {
+    open(entry, onRetry) {
+      stop();
+      item = entry;
+      retryAction = onRetry;
+      const { mode, grade, clip, detail } = item;
+      staged = DriveCore.start(mode);
+      if (mode === "side") Side.init(staged);
+      else if (mode === "hill") Hill.init(staged, grade);
+      else if (mode === "curve" || mode === "corner") Roads.init(staged, mode);
+      const last = clip.frames.length - 1;
+      const marker = clip.marker;
+      $(".replay-detail").textContent =
+        marker.kind === "incident"
+          ? "首个记录点：" +
+            marker.label +
+            "（驾驶计时 " +
+            clip.frames[last].time.toFixed(1) +
+            " 秒）。结算：" +
+            detail
+          : "结算：" + detail + "。圆圈标记结算位置。";
+      slider.max = String(last);
+      slider.disabled = play.disabled = jump.disabled = last === 0;
+      retry.hidden = !onRetry;
+      render(last);
+      stop();
+      if (!dialog.open) dialog.showModal();
+    },
+    isOpen: () => dialog.open,
+    close,
+    dispose() {
+      close();
+      dialog.remove();
+    },
+  };
+}
