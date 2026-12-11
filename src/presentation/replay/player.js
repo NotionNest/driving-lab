@@ -26,10 +26,16 @@ export function createReplayPlayer() {
       <input id="replay-timeline" type="range" min="0" value="0" step="1" />
     </div>
     <p class="replay-telemetry"></p>
+    <section class="replay-drill" aria-labelledby="replay-drill-title" hidden>
+      <div class="overline">下一次只练这一点</div>
+      <h3 id="replay-drill-title"></h3>
+      <p data-replay-drill-hint></p>
+    </section>
     <div class="replay-actions">
       <button type="button" data-replay="play">从头播放</button>
       <button type="button" data-replay="before" hidden>标记前 1 秒</button>
       <button type="button" data-replay="jump">跳到标记</button>
+      <button type="button" class="primary" data-replay="target" hidden>开始目标重练</button>
       <button type="button" class="primary" data-replay="retry" hidden>重练本项</button>
     </div>`;
   document.body.append(dialog);
@@ -42,10 +48,12 @@ export function createReplayPlayer() {
   const play = $('[data-replay="play"]');
   const before = $('[data-replay="before"]');
   const jump = $('[data-replay="jump"]');
+  const target = $('[data-replay="target"]');
   const retry = $('[data-replay="retry"]');
   let item,
     staged,
     retryAction,
+    targetAction,
     index = 0,
     timer = 0,
     request = 0;
@@ -146,12 +154,26 @@ export function createReplayPlayer() {
     action?.();
   };
 
+  target.onclick = () => {
+    const action = targetAction;
+    close();
+    action?.();
+  };
+
   return {
-    open(entry, onRetry) {
+    open(entry, onRetry, onTarget = null) {
       stop();
       comparison.close();
       item = entry;
       retryAction = onRetry;
+      targetAction = onTarget;
+      const hasDrill = Boolean(onTarget && entry.drill);
+      $(".replay-drill").hidden = target.hidden = !hasDrill;
+      retry.classList.toggle("primary", !hasDrill);
+      if (hasDrill) {
+        $("#replay-drill-title").textContent = entry.drill.title;
+        $("[data-replay-drill-hint]").textContent = entry.drill.hint;
+      }
       const { mode, grade, clip, detail } = item;
       staged = DriveCore.start(mode);
       if (mode === "side") Side.init(staged);
