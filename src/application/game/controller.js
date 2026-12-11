@@ -1,6 +1,8 @@
 import DriveCore from "../../domain/vehicle/simulation.js";
 import Manual from "../../domain/vehicle/manual.js";
 import Hill from "../../domain/training/hill.js";
+import { recommendSideDrill } from "../../domain/training/side-drill.js";
+import { createSideDrillPanel } from "../../presentation/drills/side-panel.js";
 import Side from "../../domain/training/side.js";
 import Roads from "../../domain/training/roads.js";
 import * as Exam from "../../domain/training/exam.ts";
@@ -48,6 +50,19 @@ export function mountGame({
   const clock = createSimulationClock();
   const recorder = createReplayRecorder();
   const replayPlayer = createReplayPlayer();
+  const drillPanel = createSideDrillPanel($("sideDrill"), $("sideDrillStrip"));
+  let activeDrill = null;
+  const inSideTeaching = () => mode === "side" && !sideChallenge && !examRun();
+  function setDrill(goal) {
+    activeDrill = goal;
+    drillPanel.reset(goal);
+  }
+  function focusDrive() {
+    const title = $("modeTitle");
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+    title.scrollIntoView({ block: "nearest" });
+  }
   const examReplays = new Map();
   let trainingReplay = null;
   let startAligned = false;
@@ -78,7 +93,8 @@ export function mountGame({
     trainingReplay = {
       mode,
       grade: state.hill?.grade ?? grade,
-      compareSide: mode === "side" && !sideChallenge && !examRun(),
+      compareSide: inSideTeaching(),
+      drill: inSideTeaching() ? recommendSideDrill(Side.score(state, E.shape(state))) : null,
       detail,
       clip: recorder.failure(state, detail),
     };
@@ -86,21 +102,21 @@ export function mountGame({
     $("retryTraining").hidden = Boolean(examRun());
     return trainingReplay;
   }
-  function retryTraining() {
+  function retryTraining(goal = null) {
     if (!examRun() && trainingReplay) {
-      restart(startAligned);
-      canvas.tabIndex = -1;
-      canvas.focus({ preventScroll: true });
+      keys.clear();
+      restart(startAligned, goal);
+      focusDrive();
     }
   }
   function openReplay(entry, retry) {
     keys.clear();
-    replayPlayer.open(entry, retry);
+    replayPlayer.open(entry, retry, entry.drill && retry ? () => retryTraining(entry.drill) : null);
   }
   let scene3d = null;
   let loading3d = false;
   let viewRequest = 0;
-  const mayShow3D = () => mode === "side" && !sideChallenge && !examRun();
+  const mayShow3D = inSideTeaching;
   function viewNote(text = "") {
     $("side3dStatus").textContent = text;
     $("side3dStatus").hidden = !text;
@@ -172,7 +188,7 @@ export function mountGame({
     $("hint").classList.toggle("warn", warn);
     flashUntil = performance.now() + 2400;
   }
-  function restart(align = false) {
+  function restart(align = false, goal = activeDrill) {
     if (nonDriving.has(mode)) return;
     clock.reset();
     clearReplay();
@@ -186,6 +202,7 @@ export function mountGame({
     if (mode === "hill") Hill.init(state, examRun() ? 8 : grade);
     if (mode === "side") Side.init(state);
     if (isRoad(mode)) Roads.init(state, mode);
+    setDrill(inSideTeaching() ? goal : null);
     if (recordsReplay()) recorder.start(state);
     complete = false;
     $("report").hidden = true;
@@ -483,6 +500,7 @@ export function mountGame({
     if (passed && !examRun()) msg("入库完成。可以重开，试试从默认位置自己调整。");
   }
   function stats() {
+    if (activeDrill) drillPanel.draw(state, complete);
     $("speed").textContent = String(Math.round(Math.abs(state.v) * 0.24)).padStart(2, "0");
     $("gear").textContent = state.gear;
     $("hits").textContent = state.hits;
@@ -674,6 +692,7 @@ export function mountGame({
   function select(m) {
     if (m === mode) return;
     clearReplay();
+    setDrill(null);
     mode = m;
     leave3D();
     keys.clear();
@@ -787,9 +806,19 @@ export function mountGame({
     .forEach((x) => (x.onclick = () => showPart(x.dataset.part)));
   $("tryPart").onclick = () => select("practice");
   $("openReplay").onclick = () => {
-    if (trainingReplay) openReplay(trainingReplay, examRun() ? null : retryTraining);
+    if (trainingReplay) openReplay(trainingReplay, examRun() ? null : () => retryTraining());
   };
-  $("retryTraining").onclick = retryTraining;
+  $("retryTraining").onclick = () => retryTraining();
+  $("restartDrill").onclick = () => {
+    if (!activeDrill) return;
+    keys.clear();
+    restart(startAligned);
+    focusDrive();
+  };
+  $("exitDrill").onclick = () => {
+    setDrill(null);
+    focusDrive();
+  };
   $("reset").onclick = () => restart();
   $("align").onclick = () => restart(true);
   $("shift").onclick = () => shift();

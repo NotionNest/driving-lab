@@ -16,6 +16,9 @@
         </button>
       </div>
     </div>
+    <div id="sideDrillStrip" class="side-drill-strip" aria-hidden="true" hidden>
+      <span>本次目标</span><b data-drill-name></b><small data-drill-short></small>
+    </div>
     <canvas
       id="road"
       width="880"
@@ -99,6 +102,17 @@
         <li>加一点速，踩离合升 2 挡</li>
         <li>踩离合和刹车，平稳停车</li>
       </ol>
+      <section class="side-drill" id="sideDrill" aria-labelledby="side-drill-title" hidden>
+        <div class="overline">目标重练</div>
+        <h3 id="side-drill-title">本次目标</h3>
+        <p data-drill-hint></p>
+        <ul data-drill-checks aria-label="练习达成条件"></ul>
+        <p data-drill-status role="status"></p>
+        <div class="quick">
+          <button id="restartDrill" type="button">重来这段</button>
+          <button id="exitDrill" type="button">退出目标</button>
+        </div>
+      </section>
       <div id="report" role="status" hidden></div>
       <div class="reviewbar" id="failureReview" hidden>
         <button id="openReplay" type="button">看失败回放</button>

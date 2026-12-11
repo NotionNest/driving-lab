@@ -381,3 +381,95 @@ test("窄屏单键换同一帧，无 WebGL 时保持驾驶舱和俯视对照", a
   const bounds = await dialog.boundingBox();
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
 });
+
+test("从侧方失败进入目标重练，用同一套驾驶输入达成目标", async ({ page }) => {
+  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: /^侧方停车/ }).click();
+  await page.keyboard.press("e");
+  await page.keyboard.down("d");
+  await page.keyboard.down("w");
+  await expect(page.locator("#hits")).toHaveText("1", { timeout: 12000 });
+  await page.keyboard.up("w");
+  await page.keyboard.up("d");
+  await page.getByRole("button", { name: "交卷", exact: true }).click();
+  await page.getByRole("button", { name: "看失败回放", exact: true }).click();
+  const replay = page.getByRole("dialog", { name: "失败回放" });
+  await expect(replay.getByRole("heading", { name: "绕开前车后角" })).toBeVisible();
+  await replay.getByRole("button", { name: "开始目标重练" }).click();
+  const goal = page.getByRole("region", { name: "绕开前车后角" });
+  const status = goal.getByRole("status");
+  await expect(goal).toBeVisible();
+  await expect(page.locator("#hits")).toHaveText("0");
+  await expect(page.locator("#report")).toBeHidden();
+  await expect(status).toHaveText(/开始练习/);
+
+  // The real simulation consumes a standard Xbox-style input sample here.
+  await page.evaluate(() => {
+    window.drillTestPad = {
+      id: "Xbox Test Controller",
+      connected: true,
+      mapping: "standard",
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ value: 0 })),
+    };
+    Object.defineProperty(navigator, "getGamepads", {
+      configurable: true,
+      value: () => [window.drillTestPad],
+    });
+  });
+  await page.keyboard.press("e");
+  await page.evaluate(() => {
+    window.drillTestPad.axes[0] = 0.648;
+    window.drillTestPad.buttons[7].value = 0.7;
+  });
+  await expect(goal.getByRole("listitem").filter({ hasText: "倒出了入位斜角" })).toHaveText(
+    /倒出了入位斜角已达成/,
+    { timeout: 12000 },
+  );
+  await expect(status).toHaveText(/开始练习/);
+  await page.evaluate(() => {
+    window.drillTestPad.axes[0] = 0;
+    window.drillTestPad.buttons[7].value = 0;
+    window.drillTestPad.buttons[6].value = 1;
+  });
+  await expect(status).toHaveText(/本次目标已达成/);
+  await expect(page.locator("#report")).toBeHidden();
+  await goal.getByRole("button", { name: "重来这段" }).click();
+  await expect(status).toHaveText(/开始练习/);
+  await expect(page.locator("#gear")).toHaveText("D");
+  await expect(goal.getByRole("listitem").filter({ hasText: "倒出了入位斜角" })).toHaveText(
+    /倒出了入位斜角待完成/,
+  );
+  await page.evaluate(() => {
+    window.drillTestPad.buttons[6].value = 0;
+  });
+  await page.keyboard.press("e");
+  await page.keyboard.down("d");
+  await page.keyboard.down("w");
+  await expect(status).toHaveText(/碰到前车。本次目标未达成/, { timeout: 12000 });
+  await page.keyboard.up("w");
+  await page.keyboard.up("d");
+  await goal.getByRole("button", { name: "退出目标" }).click();
+  await expect(goal).toBeHidden();
+  await expect(page.locator("#gear")).toHaveText("R");
+  await expect(page.locator("#hits")).toHaveText("1");
+});
+
+test("窄屏保留普通重练，挑战不显示目标重练推荐", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: /^侧方停车/ }).click();
+  const replay = page.getByRole("dialog", { name: "失败回放" });
+  const submit = page.getByRole("button", { name: "交卷", exact: true });
+  const view = page.getByRole("button", { name: "看失败回放", exact: true });
+  await submit.click();
+  await view.click();
+  await expect(replay.getByRole("heading", { name: "让车尾入框" })).toBeVisible();
+  await replay.getByRole("button", { name: "重练本项", exact: true }).click();
+  await expect(page.locator("#sideDrillStrip")).toBeHidden();
+  await page.getByRole("button", { name: "挑战", exact: true }).click();
+  await submit.click();
+  await view.click();
+  await expect(replay.getByRole("button", { name: "开始目标重练" })).toBeHidden();
+  await expect(replay.locator("#replay-map")).toBeVisible();
+});
