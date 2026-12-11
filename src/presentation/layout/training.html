@@ -4,6 +4,18 @@
     <button id="endStation">结束本项（记未完成）</button><button id="exitExam">退出本轮</button>
   </div>
 </div>
+<div class="exam-review-return" id="examReviewReturn" hidden>
+  <p>这是单项重练，不会改动刚才的考试成绩。</p>
+  <button id="returnExam" type="button">返回本轮成绩</button>
+</div>
+<section id="padRecovery" class="pad-recovery" aria-labelledby="pad-recovery-title" hidden>
+  <h2 id="pad-recovery-title" tabindex="-1">手柄中断，当前驾驶已暂停</h2>
+  <p id="padRecoveryText" role="status"></p>
+  <div class="quick">
+    <button id="resumePad" class="primary" type="button" disabled>用手柄继续</button>
+    <button id="resumeKeys" type="button">用键盘继续</button>
+  </div>
+</section>
 <div class="grid" id="drive">
   <section class="board" aria-label="驾驶场地">
     <div class="titlebar">

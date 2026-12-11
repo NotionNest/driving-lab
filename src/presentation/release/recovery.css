@@ -1,0 +1,41 @@
+.pad-recovery,
+.exam-review-return {
+  margin-bottom: 12px;
+  padding: 12px 15px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.pad-recovery {
+  border-color: #876749;
+  background: #2b2720;
+}
+.pad-recovery h2 {
+  margin: 0;
+  font-size: 17px;
+  color: #ffd9aa;
+}
+.pad-recovery p {
+  margin: 4px 0 9px;
+  font-size: 13px;
+  color: #efded1;
+}
+.pad-recovery .quick,
+.exam-review-return {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.exam-review-return {
+  justify-content: space-between;
+}
+.exam-review-return p {
+  margin: 0;
+  color: var(--sub);
+  font-size: 13px;
+}
+.pad-recovery button,
+.exam-review-return button {
+  font-size: 13px;
+}

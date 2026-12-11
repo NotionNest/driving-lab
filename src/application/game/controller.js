@@ -11,6 +11,9 @@ import { createReplayRecorder } from "../../domain/replay/recorder.ts";
 import { createReplayPlayer } from "../../presentation/replay/player.js";
 import { createMapRenderer } from "../../presentation/gameplay/map.js";
 import VehicleLab from "../../presentation/lab/lab-ui.js";
+import { createPadRecovery } from "../../domain/input/pad-recovery.ts";
+import { readPad } from "../../domain/input/gamepad.ts";
+import "../../presentation/release/recovery.css";
 import { pollController } from "../../platform/browser/gamepad.ts";
 import "../../presentation/three/side-view.css";
 import { createSimulationClock } from "./clock.ts";
@@ -48,6 +51,54 @@ export function mountGame({
   const examRun = () => attempt?.screen === "station";
   const drawMap = createMapRenderer(canvas);
   const clock = createSimulationClock();
+  const padRecovery = createPadRecovery();
+  const neutralPad = readPad();
+  const deviceKey = (device) => JSON.stringify([device.index, device.id]);
+  let examReviewMode = null;
+  function clearInputs() {
+    keys.clear();
+    document
+      .querySelectorAll("[data-hold].isdown")
+      .forEach((key) => key.classList.remove("isdown"));
+  }
+  function refreshPadRecovery() {
+    const paused = padRecovery.isPaused();
+    const panel = $("padRecovery");
+    const changed = panel.hidden === paused;
+    if (changed) {
+      panel.hidden = !paused;
+      $("drive").inert = paused;
+    }
+    if (!paused) return;
+    const ready = padRecovery.canResumeWithPad();
+    $("resumePad").disabled = !ready;
+    const message = ready
+      ? "手柄已回中，可以继续。挡位、车况和计时都已保留。"
+      : padRecovery.hasPad()
+        ? "请松开扳机和所有按键，并让摇杆回中。也可以用键盘继续。"
+        : "重新连接手柄，或用键盘继续。挡位、车况和计时都已保留。";
+    if ($("padRecoveryText").textContent !== message) $("padRecoveryText").textContent = message;
+    if (changed) {
+      clearInputs();
+      $("pad-recovery-title").focus({ preventScroll: true });
+      panel.scrollIntoView({ block: "nearest" });
+    }
+  }
+  function resetPadRecovery() {
+    padRecovery.reset();
+    refreshPadRecovery();
+  }
+  function resumeDrive(withPad) {
+    // Re-check the most recent hardware sample before the clicked action is applied.
+    const { pad, device, status } = pollController(navigator, getControllerProfile());
+    padRecovery.observe(status === "ready" ? deviceKey(device) : null, pad);
+    if (!(withPad ? padRecovery.resumeWithPad() : padRecovery.resumeWithKeyboard())) return;
+    clearInputs();
+    prevPad = neutralPad;
+    clock.reset();
+    refreshPadRecovery();
+    focusDrive();
+  }
   const recorder = createReplayRecorder();
   const replayPlayer = createReplayPlayer();
   const drillPanel = createSideDrillPanel($("sideDrill"), $("sideDrillStrip"));
@@ -191,6 +242,7 @@ export function mountGame({
   function restart(align = false, goal = activeDrill) {
     if (nonDriving.has(mode)) return;
     clock.reset();
+    resetPadRecovery();
     clearReplay();
     startAligned = align;
     state = E.start(mode, align || (examRun() && mode === "practice"));
@@ -389,7 +441,10 @@ export function mountGame({
           retry.type = "button";
           retry.textContent = "去单项重练";
           retry.setAttribute("aria-label", "重练" + row.name);
-          const go = () => select(row.id);
+          const go = () => {
+            examReviewMode = row.id;
+            select(row.id);
+          };
           review.onclick = () => openReplay(entry, go);
           retry.onclick = go;
           actions.append(review, retry);
@@ -426,6 +481,7 @@ export function mountGame({
   function endStation() {
     if (!examRun() || complete) return;
     complete = true;
+    resetPadRecovery();
     state.v = 0;
     $("report").hidden = false;
     $("report").classList.add("fail");
@@ -693,7 +749,10 @@ export function mountGame({
     if (m === mode) return;
     clearReplay();
     setDrill(null);
+    resetPadRecovery();
     mode = m;
+    if (m !== examReviewMode) examReviewMode = null;
+    $("examReviewReturn").hidden = !examReviewMode || attempt?.screen !== "summary";
     leave3D();
     keys.clear();
     $("garage").hidden = m !== "garage";
@@ -792,6 +851,13 @@ export function mountGame({
     restart();
   }
   $("startExam").onclick = startExam;
+  $("resumePad").onclick = () => resumeDrive(true);
+  $("resumeKeys").onclick = () => resumeDrive(false);
+  $("returnExam").onclick = () => {
+    if (attempt?.screen !== "summary") return;
+    select("exam");
+    $("examTitle").focus({ preventScroll: true });
+  };
   $("nextStation").onclick = nextStation;
   $("endStation").onclick = endStation;
   $("exitExam").onclick = () => {
@@ -875,6 +941,7 @@ export function mountGame({
     (e) => {
       if (
         replayPlayer.isOpen() ||
+        padRecovery.isPaused() ||
         nonDriving.has(mode) ||
         !drivingKeys.has(e.code) ||
         e.metaKey ||
@@ -883,6 +950,7 @@ export function mountGame({
       )
         return;
       e.preventDefault();
+      if (e.repeat && !keys.has(e.code)) return;
       if (!e.repeat) {
         if (e.code === "KeyE") shift();
         if (e.code === "KeyQ" && manual) shift(-1);
@@ -898,6 +966,13 @@ export function mountGame({
   addEventListener("keyup", (e) => keys.delete(e.code), { signal });
   addEventListener("blur", () => keys.clear(), { signal });
   document.addEventListener("visibilitychange", () => keys.clear(), { signal });
+  addEventListener(
+    "gamepaddisconnected",
+    (event) => {
+      if (!complete && !nonDriving.has(mode)) padRecovery.deviceLost(deviceKey(event.gamepad));
+    },
+    { signal },
+  );
   document.querySelectorAll("[data-hold]").forEach((el) => {
     const down = (e) => {
       el.setPointerCapture(e.pointerId);
@@ -913,14 +988,26 @@ export function mountGame({
   });
   let lastPadLabel = "";
   function frame(now) {
-    const { pad, label } = pollController(navigator, getControllerProfile());
+    const {
+      pad: sample,
+      label,
+      device,
+      status,
+    } = pollController(navigator, getControllerProfile());
     if (label !== lastPadLabel) {
       lastPadLabel = label;
       onControllerChange(label);
     }
     const dt = (now - previous) / 1000;
     previous = now;
-    if (!replayPlayer.isOpen() && !nonDriving.has(mode) && !document.hidden) {
+    const visibleDrive = !replayPlayer.isOpen() && !nonDriving.has(mode) && !document.hidden;
+    let pad = sample;
+    if (visibleDrive) {
+      const id = status === "ready" ? deviceKey(device) : null;
+      if (!padRecovery.observe(id, sample, !complete)) pad = neutralPad;
+      refreshPadRecovery();
+    }
+    if (visibleDrive && !padRecovery.isPaused()) {
       if (pad.reset && !prevPad.reset && !examRun()) restart();
       if (pad.shift && !prevPad.shift) shift();
       if (manual && pad.lower && !prevPad.lower) shift(-1);
