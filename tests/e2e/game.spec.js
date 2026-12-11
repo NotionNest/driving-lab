@@ -473,3 +473,99 @@ test("窄屏保留普通重练，挑战不显示目标重练推荐", async ({ pa
   await expect(replay.getByRole("button", { name: "开始目标重练" })).toBeHidden();
   await expect(replay.locator("#replay-map")).toBeVisible();
 });
+
+test("使用中的手柄断连暂停，重连须回中且不重置本轮", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "开始倒车入库", exact: true }).click();
+  await page.evaluate(() => {
+    const pad = {
+      id: "Xbox Test Controller",
+      index: 0,
+      connected: true,
+      mapping: "standard",
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ value: 0 })),
+    };
+    window.releasePad = pad;
+    Object.defineProperty(navigator, "getGamepads", {
+      configurable: true,
+      value: () => (pad.connected ? [pad] : [null]),
+    });
+  });
+  await page.keyboard.press("e");
+  await expect(page.locator("#gear")).toHaveText("R");
+  await page.evaluate(() => {
+    window.releasePad.buttons[7].value = 0.75;
+  });
+  await expect(page.locator("#speed")).not.toHaveText("00");
+  await page.evaluate(() => {
+    window.releasePad.connected = false;
+  });
+  const recovery = page.getByRole("region", { name: "手柄中断，当前驾驶已暂停" });
+  const resume = recovery.getByRole("button", { name: "用手柄继续" });
+  await expect(recovery).toBeVisible();
+  const time = await page.locator("#timer").textContent();
+  const speed = await page.locator("#speed").textContent();
+  await page.keyboard.press("e");
+  await expect(page.locator("#gear")).toHaveText("R");
+  await expect(resume).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.evaluate(() => {
+    window.releasePad.connected = true;
+  });
+  await expect(recovery.getByText(/请松开扳机/)).toBeVisible();
+  await expect(resume).toBeDisabled();
+  await expect(page.locator("#timer")).toHaveText(time);
+  await expect(page.locator("#speed")).toHaveText(speed);
+  await page.evaluate(() => {
+    window.releasePad.buttons[7].value = 0;
+  });
+  await expect(resume).toBeEnabled();
+  await resume.click();
+  await expect(recovery).toBeHidden();
+  await expect(page.locator("#gear")).toHaveText("R");
+  await page.evaluate(() => {
+    window.releasePad.connected = false;
+  });
+  await expect(recovery).toBeVisible();
+  await page.evaluate(() => {
+    window.releasePad.connected = true;
+    window.releasePad.buttons[2].value = 1;
+  });
+  await recovery.getByRole("button", { name: "用键盘继续" }).click();
+  await expect(recovery).toBeHidden();
+  await page.keyboard.down("s");
+  await expect(page.locator("#speed")).toHaveText("00");
+  await page.keyboard.up("s");
+  await expect(page.locator("#gear")).toHaveText("R");
+  await page.evaluate(() => {
+    window.releasePad.buttons[2].value = 0;
+  });
+  await page.keyboard.press("e");
+  await expect(page.locator("#gear")).toHaveText("D");
+});
+
+test("发布验收主流程：训练、考试、复盘、重练后可直接回同一份成绩", async ({ page }) => {
+  const nav = page.getByRole("navigation", { name: "主导航" });
+  await page.getByRole("button", { name: "开始倒车入库", exact: true }).click();
+  await page.getByRole("button", { name: "交卷", exact: true }).click();
+  await page.getByRole("button", { name: "看失败回放", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "重练本项" }).click();
+  await expect(page.locator("#report")).toBeHidden();
+  await nav.getByRole("button", { name: "模拟考试", exact: true }).click();
+  await page.getByRole("button", { name: "开始模拟考试" }).click();
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole("button", { name: "结束本项（记未完成）" }).click();
+    await page.getByRole("button", { name: i === 4 ? "查看总成绩" : "下一项" }).click();
+  }
+  const scores = await page.locator("#examList").innerText();
+  await page.getByRole("button", { name: "看侧方停车失败回放" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "重练本项" }).click();
+  await expect(page).toHaveURL(/#side$/);
+  await expect(page.getByText(/不会改动刚才的考试成绩/)).toBeVisible();
+  await expect(page.locator("#examRibbon")).toBeHidden();
+  await page.getByRole("button", { name: "返回本轮成绩" }).click();
+  await expect(page).toHaveURL(/#exam$/);
+  expect(await page.locator("#examList").innerText()).toBe(scores);
+  await expect(page.getByRole("button", { name: "返回本轮成绩" })).toBeHidden();
+});
