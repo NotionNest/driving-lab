@@ -32,7 +32,7 @@ test("车辆实验能切换对照、更新图表并播放", async ({ page }) => 
 });
 
 test("自动挡完成一次倒车入库", async ({ page }) => {
-  await page.getByRole("button", { name: "开始倒车入库", exact: true }).click();
+  await page.getByRole("button", { name: "开始训练：倒车入库", exact: true }).click();
   await page.getByRole("button", { name: "对正起步" }).click();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
@@ -65,8 +65,8 @@ test("模拟考试记录五项的未完成结果，考试时不能切走", async
 test("首页首层四个入口，训练分类及上次练习可恢复", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: "主导航" });
   await expect(nav.getByRole("button")).toHaveCount(4);
-  await expect(page.getByRole("heading", { name: "训练基地" })).toBeVisible();
-  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await expect(page.getByRole("heading", { name: "驾研场", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await expect(page.getByRole("region", { name: "基础控制" }).getByRole("button")).toHaveCount(2);
   await expect(page.getByRole("region", { name: "场地项目" }).getByRole("button")).toHaveCount(5);
   await page.getByRole("button", { name: /^侧方停车/ }).click();
@@ -77,7 +77,66 @@ test("首页首层四个入口，训练分类及上次练习可恢复", async ({
   await expect(page.locator("#modeTitle")).toHaveText("场地 04 / 侧方停车");
   await nav.getByRole("button", { name: "首页" }).click();
   await page.reload();
-  await expect(page.getByRole("button", { name: "继续侧方停车" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "继续训练：侧方停车" })).toBeVisible();
+});
+
+test("手册首页不显示工作台侧栏，键盘可选关并打开手柄设置", async ({ page }) => {
+  await expect(page.locator(".ui-sidebar")).toHaveCount(0);
+  const first = page.getByRole("button", { name: "开始训练：倒车入库", exact: true });
+  await page.keyboard.press("ArrowDown");
+  await expect(first).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("button", { name: "训练选关", exact: true })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#catalog$/);
+  await expect(page.locator(".ui-sidebar")).toBeVisible();
+  await page.goBack();
+  await expect(first).toBeVisible();
+  await first.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByRole("button", { name: /^手柄设置/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "手柄校准" })).toBeVisible();
+});
+
+test("手册首页 Xbox 十字键可移动，A 松开只进入训练、不交卷", async ({ page }) => {
+  await page.evaluate(() => {
+    window.homePad = {
+      id: "Xbox Test Controller",
+      index: 0,
+      connected: true,
+      mapping: "standard",
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ value: 0 })),
+    };
+    Object.defineProperty(navigator, "getGamepads", {
+      configurable: true,
+      value: () => [window.homePad],
+    });
+  });
+  const press = (index, value) =>
+    page.evaluate(
+      ([i, v]) => {
+        window.homePad.buttons[i].value = v;
+      },
+      [index, value],
+    );
+  await expect(page.getByRole("button", { name: /手柄设置 · 手柄已连接/ })).toBeVisible();
+  await press(13, 1);
+  await expect(page.getByRole("button", { name: "训练选关", exact: true })).toBeFocused();
+  await press(13, 0);
+  await press(12, 1);
+  await expect(page.getByRole("button", { name: "开始训练：倒车入库", exact: true })).toBeFocused();
+  await press(12, 0);
+  await press(0, 1);
+  // Give the held button time to be sampled before release.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  await expect(page.getByRole("heading", { name: "驾研场", exact: true })).toBeVisible();
+  await press(0, 0);
+  await expect(page).toHaveURL(/#practice$/);
+  await expect(page.getByRole("button", { name: "交卷", exact: true })).toBeEnabled();
 });
 
 test("车辆图解返回实操，链接与实际画面同步", async ({ page }) => {
@@ -98,8 +157,8 @@ test("车辆图解返回实操，链接与实际画面同步", async ({ page }) 
 test("390px 窄屏各主要入口没有横向溢出", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const nav = page.getByRole("navigation", { name: "主导航" });
-  for (const label of ["首页", "训练中心", "模拟考试", "车辆实验室"]) {
-    await nav.getByRole("button", { name: label, exact: true }).click();
+  for (const label of [null, "训练选关", "模拟考试", "车辆实验室"]) {
+    if (label) await nav.getByRole("button", { name: label, exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
     );
@@ -177,7 +236,7 @@ test("窄屏显示非标准映射与断开状态，键盘仍可驾驶", async ({
 });
 
 test("失败回放定位首次接触，可拖动，重练回到原起点", async ({ page }) => {
-  await page.getByRole("button", { name: "开始倒车入库", exact: true }).click();
+  await page.getByRole("button", { name: "开始训练：倒车入库", exact: true }).click();
   await page.getByRole("button", { name: "对正起步" }).click();
   await page.keyboard.down("w");
   await expect(page.locator("#hits")).not.toHaveText("0", { timeout: 10000 });
@@ -240,7 +299,7 @@ test("侧方教学按需加载真实 3D，原车继续驾驶并可切回驾驶�
   page.on("request", (request) => {
     if (/\/side-scene-.*\.js$/.test(request.url())) requested.push(request.url());
   });
-  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: /^侧方停车/ }).click();
   const original = page.locator("#road");
   await expect(original).toHaveAttribute("aria-label", /驾驶舱/);
@@ -291,7 +350,7 @@ test("窄屏无 WebGL 2 时保留原驾驶舱和挡位，考试不提供 3D", as
       return kind === "webgl2" ? null : native.call(this, kind, options);
     };
   });
-  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: /^侧方停车/ }).click();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
@@ -313,7 +372,7 @@ test("窄屏无 WebGL 2 时保留原驾驶舱和挡位，考试不提供 3D", as
 });
 
 test("侧方失败时驾驶舱和真实 3D 同步回放，跳帧没有改变原训练", async ({ page }) => {
-  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: /^侧方停车/ }).click();
   await page.keyboard.press("e");
   await page.keyboard.down("d");
@@ -361,7 +420,7 @@ test("窄屏单键换同一帧，无 WebGL 时保持驾驶舱和俯视对照", a
       return kind === "webgl2" ? null : native.call(this, kind, options);
     };
   });
-  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: /^侧方停车/ }).click();
   await page.getByRole("button", { name: "交卷", exact: true }).click();
   await page.getByRole("button", { name: "看失败回放", exact: true }).click();
@@ -383,7 +442,7 @@ test("窄屏单键换同一帧，无 WebGL 时保持驾驶舱和俯视对照", a
 });
 
 test("从侧方失败进入目标重练，用同一套驾驶输入达成目标", async ({ page }) => {
-  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: /^侧方停车/ }).click();
   await page.keyboard.press("e");
   await page.keyboard.down("d");
@@ -457,7 +516,7 @@ test("从侧方失败进入目标重练，用同一套驾驶输入达成目标",
 
 test("窄屏保留普通重练，挑战不显示目标重练推荐", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "查看训练项目" }).click();
+  await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: /^侧方停车/ }).click();
   const replay = page.getByRole("dialog", { name: "失败回放" });
   const submit = page.getByRole("button", { name: "交卷", exact: true });
