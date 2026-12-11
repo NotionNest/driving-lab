@@ -7,6 +7,7 @@ import { readPad } from "../input/gamepad.ts";
 const bay = { x: 445, y: 333, w: 82, h: 143 },
   boundary = { x: 30, y: 45, w: 820, h: 483 },
   PI = Math.PI;
+const footprint = Object.freeze({ halfWidth: 18, halfLength: 36 });
 const clamp = (n, l, h) => Math.max(l, Math.min(h, n));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const approach = (a, b, d) => a + Math.sign(b - a) * Math.min(Math.abs(b - a), d);
@@ -27,11 +28,12 @@ function start(mode, align = false) {
 function shape(s) {
   const si = Math.sin(s.a),
     co = Math.cos(s.a);
+  const { halfWidth: w, halfLength: l } = footprint;
   return [
-    [-18, -36],
-    [18, -36],
-    [18, 36],
-    [-18, 36],
+    [-w, -l],
+    [w, -l],
+    [w, l],
+    [-w, l],
   ].map(([x, y]) => [s.x + x * co - y * si, s.y + x * si + y * co]);
 }
 function segment(a, b, c, d) {
@@ -133,4 +135,4 @@ function step(s, u, dt, practice) {
   if (s.road) RoadDrive.advance(s);
   return s;
 }
-export default Object.freeze({ bay, boundary, start, step, shape, score, readPad });
+export default Object.freeze({ bay, boundary, footprint, start, step, shape, score, readPad });
