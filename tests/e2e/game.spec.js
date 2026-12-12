@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { resolve, sep } from "node:path";
+import { panoramaMirrors } from "../../src/presentation/gameplay/panorama-cabin.js";
 
 const dist = resolve("dist");
 test.beforeEach(async ({ page }) => {
@@ -76,7 +77,8 @@ test("首页首层四个入口，训练分类及上次练习可恢复", async ({
   await page.getByRole("button", { name: "返回训练中心" }).click();
   await page.goBack();
   await expect(page.locator("#modeTitle")).toHaveText("场地 04 / 侧方停车");
-  await nav.getByRole("button", { name: "首页" }).click();
+  await nav.getByText("更多", { exact: true }).click();
+  await nav.getByRole("button", { name: "首页", exact: true }).click();
   await page.reload();
   await expect(page.getByRole("button", { name: "继续训练：侧方停车" })).toBeVisible();
 });
@@ -203,6 +205,196 @@ test("Xbox 在选关页可确认课程或取消返回", async ({ page }) => {
   await press(1, 1);
   await press(1, 0);
   await expect(page.getByRole("heading", { name: "驾研场", exact: true })).toBeVisible();
+});
+
+test("训练 HUD 提示靠近画面，挡位与速度在切换视角时保留", async ({ page }) => {
+  await page.getByRole("button", { name: "训练选关", exact: true }).click();
+  await page.getByRole("button", { name: "侧方停车", exact: true }).click();
+  await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
+  await expect(page.locator(".ui-sidebar")).toHaveCount(0);
+  const road = page.locator("#road");
+  const gauges = page.locator(".drive-gauges");
+  await expect(road).toHaveAttribute("data-camera", "cockpit");
+  const picture = await road.boundingBox();
+  const speedGear = await gauges.boundingBox();
+  expect(speedGear.y).toBeGreaterThan(picture.y + picture.height * 0.79);
+  expect(speedGear.y + speedGear.height).toBeLessThan(picture.y + picture.height);
+  await expect(page.locator(".board #hint")).toBeVisible();
+  await page.keyboard.press("e");
+  await expect(page.locator("#gear")).toHaveText("R");
+  await page.getByRole("button", { name: "回到俯视", exact: true }).click();
+  await expect(road).toHaveAttribute("data-camera", "map");
+  await expect(page.locator("#gear")).toHaveText("R");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
+  const narrowRoad = await road.boundingBox();
+  const narrowGauges = await gauges.boundingBox();
+  expect(narrowGauges.y).toBeGreaterThan(narrowRoad.y + narrowRoad.height * 0.79);
+  expect(narrowGauges.y + narrowGauges.height).toBeLessThanOrEqual(
+    narrowRoad.y + narrowRoad.height,
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.getByRole("button", { name: "挑战", exact: true }).click();
+  await expect(page.locator("#hint")).toBeHidden();
+  await expect(page.locator("#hitStat")).toBeHidden();
+  await expect(page.getByRole("button", { name: "挑战 · 驾驶舱" })).toBeDisabled();
+});
+
+test("驾驶页占满可视区，手册在原位打开并暂停计时", async ({ page }) => {
+  await page.setViewportSize({ width: 1898, height: 930 });
+  await page.goto("http://localhost/#manual");
+  const road = page.locator("#road");
+  const shell = page.locator(".ui-shell-driving");
+  const action = page.getByRole("button", { name: "升挡", exact: true });
+  const inspectViewport = async (width, height) => {
+    const outer = await shell.boundingBox();
+    expect(outer.x).toBe(0);
+    expect(outer.y).toBe(0);
+    expect(outer.width).toBe(width);
+    expect(outer.height).toBe(height);
+    expect((await road.boundingBox()).width).toBeGreaterThanOrEqual(width - 1);
+    const controls = await action.boundingBox();
+    expect(controls.y + controls.height).toBeLessThanOrEqual(height);
+    const [w, h, y] = await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.scrollHeight,
+      window.scrollY,
+    ]);
+    expect([w, h, y]).toEqual([width, height, 0]);
+  };
+  await inspectViewport(1898, 930);
+  await expect.poll(() => road.evaluate((el) => el.width / el.height)).toBeGreaterThan(2);
+  await page.mouse.wheel(0, 1200);
+  await inspectViewport(1898, 930);
+
+  const sheet = page.getByRole("region", { name: "训练任务手册" });
+  await page.keyboard.press("i");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByText("踩离合，挂 1 挡")).toBeVisible();
+  const time = await page.locator("#timer").innerText();
+  await page.clock.install();
+  await page.keyboard.down("w");
+  await page.clock.runFor(500);
+  await page.keyboard.up("w");
+  await expect(page.locator("#timer")).toHaveText(time);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await inspectViewport(390, 844);
+  await page.setViewportSize({ width: 740, height: 390 });
+  await inspectViewport(740, 390);
+  await page.getByRole("button", { name: "回到俯视", exact: true }).click();
+  await expect(road).toHaveAttribute("data-camera", "map");
+  await inspectViewport(740, 390);
+});
+
+test("Xbox 菜单键可在驾驶中开关任务手册", async ({ page }) => {
+  await page.goto("http://localhost/#manual");
+  await page.evaluate(() => {
+    window.trainingMenu = Array.from({ length: 17 }, () => ({ value: 0 }));
+    Object.defineProperty(navigator, "getGamepads", {
+      configurable: true,
+      value: () => [
+        {
+          id: "Xbox Test Controller",
+          connected: true,
+          index: 0,
+          mapping: "standard",
+          axes: [0, 0, 0, 0],
+          buttons: window.trainingMenu,
+        },
+      ],
+    });
+  });
+  const pressMenu = async (value) => {
+    await page.evaluate((v) => {
+      window.trainingMenu[9].value = v;
+      return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, value);
+  };
+  const book = page.getByRole("region", { name: "训练任务手册" });
+  await pressMenu(1);
+  await expect(book).toBeVisible();
+  await pressMenu(0);
+  await expect(book).toBeVisible();
+  await pressMenu(1);
+  await expect(book).toBeHidden();
+});
+
+test("自由驾驶倒车时三面镜都能追踪边线，窄屏不滚动", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const start = new Date("2026-01-01T00:00:00Z");
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 1000));
+  await page.goto("http://localhost/#free");
+  await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
+  await page.clock.runFor(100);
+  const road = page.locator("#road");
+  await expect(road).toHaveAttribute("aria-label", /三面实时后视镜/);
+  await expect.poll(() => road.evaluate((el) => el.width)).toBeGreaterThan(1200);
+
+  const { width, height } = await road.evaluate((canvas) => ({
+    width: canvas.width,
+    height: canvas.height,
+  }));
+  const scale = height / 560;
+  const mirrors = panoramaMirrors(width / scale);
+  const boundaryRow = (rect) =>
+    road.evaluate(
+      (canvas, { rect, scale }) => {
+        // Read the ground inside the glass: ignore the artwork, housing and car edge.
+        const left = Math.ceil((rect.x + rect.w * 0.18) * scale);
+        const top = Math.ceil((rect.y + rect.h * 0.39) * scale);
+        const w = Math.floor(rect.w * 0.64 * scale);
+        const h = Math.floor(rect.h * 0.54 * scale);
+        const { data } = canvas.getContext("2d").getImageData(left, top, w, h);
+        const rows = [];
+        for (let i = 0; i < data.length; i += 4) {
+          // Pale green boundary paint (#afc9b9); other lane stripes have different colors.
+          if (data[i] === 175 && data[i + 1] === 201 && data[i + 2] === 185) {
+            rows.push(top + Math.floor(i / (4 * w)));
+          }
+        }
+        return rows.length > 8 ? rows[Math.floor(rows.length / 2)] : null;
+      },
+      { rect, scale },
+    );
+
+  await page.keyboard.press("e");
+  await page.clock.runFor(34);
+  await expect(page.locator("#gear")).toHaveText("R");
+  const before = {};
+  for (const [name, rect] of Object.entries(mirrors)) {
+    before[name] = await boundaryRow(rect);
+    expect(before[name], `${name}: boundary visible before reversing`).not.toBeNull();
+  }
+
+  // Reverse straight toward the same known line. Simulate a fixed interval rather than
+  // sampling a steering maneuver at whichever frame happens to arrive on CI.
+  await page.keyboard.down("w");
+  try {
+    await page.clock.runFor(1300);
+    await expect(page.locator("#speed")).not.toHaveText("00");
+    for (const [name, rect] of Object.entries(mirrors)) {
+      const after = await boundaryRow(rect);
+      expect(after, `${name}: boundary visible after reversing`).not.toBeNull();
+      expect(
+        after - before[name],
+        `${name}: boundary moves down as it gets closer`,
+      ).toBeGreaterThan(2 * scale);
+    }
+  } finally {
+    await page.keyboard.up("w");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(road).toHaveAttribute("aria-label", /三面实时后视镜/);
+  expect(
+    await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.scrollHeight,
+    ]),
+  ).toEqual([390, 844]);
 });
 
 test("车辆图解返回实操，链接与实际画面同步", async ({ page }) => {

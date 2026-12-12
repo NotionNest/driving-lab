@@ -8,38 +8,57 @@
   <section class="board" aria-label="驾驶场地">
     <div class="titlebar">
       <h1 id="modeTitle">场地 01 / 倒车入库</h1>
-      <div class="quick">
+      <div class="quick drive-view-actions">
+        <div id="driveScenarioSlot"></div>
         <button id="modeBox" aria-pressed="false">切到手动挡</button
         ><button id="viewBox" aria-pressed="false">进驾驶舱</button>
         <button id="view3d" type="button" aria-pressed="false" aria-controls="side3d" hidden>
           3D 外部视角
+        </button>
+        <button
+          id="driveManualButton"
+          type="button"
+          popovertarget="driveManualSheet"
+          aria-keyshortcuts="I"
+        >
+          任务手册
         </button>
       </div>
     </div>
     <div id="sideDrillStrip" class="side-drill-strip" aria-hidden="true" hidden>
       <span>本次目标</span><b data-drill-name></b><small data-drill-short></small>
     </div>
-    <canvas
-      id="road"
-      width="880"
-      height="560"
-      aria-label="俯视驾驶场地，绿色车辆与虚线标出的车位"
-    ></canvas>
-    <p id="side3dStatus" class="side-3d-status" role="status" hidden></p>
-    <div id="side3d" class="side-3d" hidden>
-      <div id="side3dSurface" class="side-3d-surface"></div>
-      <div class="side-3d-caption">
-        <b>3D 外部视角</b>
-        <span>绿色是练习车。观察车尾、车位边线和路沿的距离。</span>
+    <div class="drive-stage">
+      <div class="drive-picture">
+        <canvas
+          id="road"
+          width="880"
+          height="560"
+          aria-label="俯视驾驶场地，绿色车辆与虚线标出的车位"
+        ></canvas>
+        <div id="side3d" class="side-3d" hidden>
+          <div id="side3dSurface" class="side-3d-surface"></div>
+          <div class="side-3d-caption">
+            <b>3D 外部视角</b>
+            <span>绿色是练习车。观察车尾、车位边线和路沿的距离。</span>
+          </div>
+        </div>
+      </div>
+      <div id="driveFeedbackSlot" aria-label="训练结果与目标"></div>
+      <div class="stats">
+        <div class="drive-gauges" role="group" aria-label="驾驶仪表">
+          <div class="drive-gear"><strong id="gear">D</strong><small>挡位</small></div>
+          <div class="drive-speed"><strong id="speed">00</strong><small>km/h</small></div>
+        </div>
+        <div class="drive-detail-stats">
+          <div id="hitStat"><strong id="hits">0</strong><small>次碰线或越界</small></div>
+          <div><strong id="timer">0.0</strong><small>秒</small></div>
+          <small id="parkState">车位 01</small>
+        </div>
       </div>
     </div>
-    <div class="stats">
-      <div><strong id="speed">00</strong><small>km/h</small></div>
-      <div><strong id="gear">D</strong><small>挡位</small></div>
-      <div id="hitStat"><strong id="hits">0</strong><small>次碰线或越界</small></div>
-      <div><strong id="timer">0.0</strong><small>秒</small></div>
-      <small id="parkState">车位 01</small>
-    </div>
+    <p id="side3dStatus" class="side-3d-status" role="status" hidden></p>
+    <div id="driveHintSlot" class="drive-hint-slot"></div>
     <div class="instruments" id="manualHud" hidden>
       <div id="engineLed"><strong id="engine">运转</strong> 发动机</div>
       <div>
@@ -70,7 +89,16 @@
       ><button id="touchClutch" data-hold="KeyC" hidden>离合</button>
     </div>
   </section>
-  <aside class="side">
+  <section id="driveManualSheet" popover aria-label="训练任务手册">
+    <header>
+      <strong>驾校任务手册 <small>I / 手柄菜单键</small></strong
+      ><button type="button" popovertarget="driveManualSheet" popovertargetaction="hide">
+        关闭
+      </button>
+    </header>
+    <div id="driveManualBody"></div>
+  </section>
+  <aside id="driveBriefing" class="side">
     <div>
       <div class="overline" id="briefNo">TRAINING / 01</div>
       <h2 id="briefTitle">倒车入库</h2>
@@ -82,8 +110,10 @@
         </div>
         <p class="sideRules" id="sideRules">试着只看驾驶舱和后视镜。也可切俯视校对位置。</p>
       </div>
-      <div id="hint" class="notice" role="status">
-        先停车再切 R 挡。想先试油门和刹车，可点「对正起步」。
+      <div id="driveHintAnchor">
+        <div id="hint" class="notice" role="status">
+          先停车再切 R 挡。想先试油门和刹车，可点「对正起步」。
+        </div>
       </div>
       <div id="hillTools" hidden>
         <div class="hillTools" aria-label="坡度">
@@ -126,22 +156,26 @@
     <hr />
     <details class="drive-help" open>
       <summary>操作方式</summary>
-      <div class="line"><strong>转向</strong><span>左摇杆 / A、D</span></div>
-      <div class="line"><strong>油门 · 刹车</strong><span>RT、LT / W、S</span></div>
-      <div class="line">
-        <strong id="gearHelpLabel">前进 · 倒车</strong><span id="gearHelp">X / E</span>
+      <div class="drive-help-lines">
+        <div class="line"><strong>转向</strong><span>左摇杆 / A、D</span></div>
+        <div class="line"><strong>油门 · 刹车</strong><span>RT、LT / W、S</span></div>
+        <div class="line">
+          <strong id="gearHelpLabel">前进 · 倒车</strong><span id="gearHelp">X / E</span>
+        </div>
+        <div class="line" id="clutchHelp" hidden>
+          <strong>离合</strong><span>LB（到底）/ C</span>
+        </div>
+        <div class="line" id="analogHelp" hidden>
+          <strong>精细控制</strong><span>右摇杆向下推</span>
+        </div>
+        <div class="line" id="handHelp" hidden>
+          <strong>拉起 · 松开手刹</strong><span>十字键 ↓ / H</span>
+        </div>
+        <div class="line" id="ignHelp" hidden><strong>熄火后点火</strong><span>A / F</span></div>
+        <div class="line" id="viewHelp"><strong>切视角</strong><span>RB / V</span></div>
+        <div class="line" id="submitKey"><strong>交卷</strong><span>A / 按钮</span></div>
+        <div class="line" id="resetHelp"><strong>重开</strong><span>Y / R</span></div>
       </div>
-      <div class="line" id="clutchHelp" hidden><strong>离合</strong><span>LB（到底）/ C</span></div>
-      <div class="line" id="analogHelp" hidden>
-        <strong>精细控制</strong><span>右摇杆向下推</span>
-      </div>
-      <div class="line" id="handHelp" hidden>
-        <strong>拉起 · 松开手刹</strong><span>十字键 ↓ / H</span>
-      </div>
-      <div class="line" id="ignHelp" hidden><strong>熄火后点火</strong><span>A / F</span></div>
-      <div class="line" id="viewHelp"><strong>切视角</strong><span>RB / V</span></div>
-      <div class="line" id="submitKey"><strong>交卷</strong><span>A / 按钮</span></div>
-      <div class="line" id="resetHelp"><strong>重开</strong><span>Y / R</span></div>
       <p class="muted">手柄配对后，点一下页面，再按任意键。</p>
     </details>
   </aside>

@@ -467,3 +467,9 @@ canvas {
 .examNext {
   margin-top: 9px;
 }
+
+/* These wrappers also host the instrument placement in the training HUD. */
+.drive-gauges,
+.drive-detail-stats {
+  display: contents;
+}

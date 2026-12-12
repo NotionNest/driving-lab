@@ -1,0 +1,591 @@
+.ui-shell.ui-shell-driving {
+  --hud-paper: #f7eac9;
+  --hud-ink: #142e3b;
+  --hud-deep: #101e26;
+  --hud-light: #f9edd2;
+  --hud-red: #a7351b;
+  display: block;
+  color: var(--hud-light);
+  background: #132a36;
+  height: 100dvh;
+  min-height: 0;
+  overflow: clip;
+}
+.ui-shell-driving .ui-column,
+.ui-shell-driving .ui-game-host,
+.ui-shell-driving #drive,
+.ui-shell-driving .board {
+  height: 100%;
+  min-height: 0;
+}
+.ui-shell-driving main.ui-workspace {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.driving-bar {
+  min-height: 42px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px 12px;
+  padding: 4px clamp(7px, 1.5vw, 22px);
+}
+.driving-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+}
+.driving-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  border-radius: 5px;
+  border: 1px solid #6f8289;
+  background: #1a3441;
+  padding: 4px 11px;
+  font-size: 13px;
+}
+.driving-bar button:hover {
+  background: #2b4b58;
+}
+.driving-bar .driving-back {
+  border-color: transparent;
+  font-weight: 800;
+}
+.driving-more {
+  position: relative;
+  font-size: 13px;
+}
+.driving-more summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  border: 1px solid #6f8289;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: #1a3441;
+  cursor: pointer;
+}
+.driving-more summary::after {
+  content: "▾";
+  margin-left: 3px;
+}
+.driving-more > div {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 120px;
+  padding: 5px;
+  display: grid;
+  gap: 3px;
+  border: 1px solid #6f8289;
+  border-radius: 5px;
+  background: #101e26;
+}
+.ui-shell-driving #drive {
+  display: block;
+}
+.ui-shell-driving .board {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  background: var(--hud-deep);
+}
+.ui-shell-driving .titlebar {
+  background: var(--hud-paper);
+  padding: 7px clamp(8px, 1.5vw, 21px);
+  color: var(--hud-ink);
+  gap: 5px 12px;
+}
+.ui-shell-driving .titlebar h1 {
+  font-size: clamp(15px, 1.8vw, 23px);
+  font-weight: 900;
+}
+.ui-shell-driving .titlebar button {
+  min-height: 37px;
+  padding: 3px 9px;
+  background: #fff0ce;
+  border: 1px solid #7a6c54;
+  color: var(--hud-ink);
+  border-radius: 4px;
+  font-weight: 700;
+}
+.ui-shell-driving .titlebar button:hover {
+  background: #e4d2a9;
+}
+.ui-shell-driving .titlebar button:focus-visible {
+  outline-color: var(--hud-ink);
+}
+.ui-shell-driving .drive-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.ui-shell-driving .drive-picture {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #182527;
+}
+.ui-shell-driving .stats {
+  grid-area: 2 / 1;
+  min-height: 46px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 5px clamp(8px, 1.4vw, 17px);
+  border-color: #3d535a;
+  background: var(--hud-ink);
+}
+.ui-shell-driving .drive-gauges,
+.ui-shell-driving .drive-detail-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px clamp(8px, 1.5vw, 20px);
+}
+.ui-shell-driving .stats strong {
+  color: #f9ecd0;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.ui-shell-driving .drive-gauges .drive-gear strong {
+  color: #ffba92;
+}
+.ui-shell-driving .drive-gauges small,
+.ui-shell-driving .drive-detail-stats small {
+  color: #d9e0d8;
+  font-size: 12px;
+}
+.ui-shell-driving #parkState {
+  color: #fff0cd;
+  font-weight: 760;
+}
+.ui-shell-driving .drive-hint-slot:empty,
+.ui-shell-driving .drive-hint-slot:not(:has(#hint:not([hidden]))) {
+  display: none;
+}
+.ui-shell-driving #hint {
+  min-height: 32px;
+  margin: 0;
+  border-radius: 0;
+  border-left: 4px solid #e29e62;
+  padding: 7px 12px;
+  background: #f8eacb;
+  color: var(--hud-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ui-shell-driving #hint.warn {
+  border-left-color: var(--hud-red);
+  background: #ffdfc3;
+  color: #741e0e;
+}
+.ui-shell-driving .instruments,
+.ui-shell-driving .hillPanel,
+.ui-shell-driving .controls,
+.ui-shell-driving .touch {
+  color: var(--hud-light);
+  background: #1c3642;
+  border-color: #5c7077;
+  padding-block: 7px;
+}
+.ui-shell-driving .controls button,
+.ui-shell-driving .touch button {
+  min-height: 37px;
+  border-color: #73848a;
+  border-radius: 5px;
+}
+.ui-shell-driving .controls .primary {
+  margin-left: auto;
+  background: var(--hud-red);
+  border-color: #ffc09a;
+  color: #fff4df;
+  font-weight: 900;
+}
+.ui-shell-driving .instruments strong,
+.ui-shell-driving .hillPanel b {
+  color: #ffe6b6;
+}
+.ui-shell-driving .instruments .off strong,
+.ui-shell-driving .hillPanel .roll-warn {
+  color: #ffab87;
+}
+.ui-shell-driving .side {
+  margin-top: 0;
+  border: 1px solid #68818a;
+  border-radius: 7px;
+  background: #1c3642;
+}
+.ui-shell-driving .side .overline {
+  color: #f5c47f;
+}
+
+.drive-view-actions {
+  align-items: center;
+}
+#driveManualButton {
+  display: none;
+}
+.ui-shell-driving #driveManualButton {
+  display: inline-flex;
+  align-items: center;
+  background: var(--hud-ink);
+  color: var(--hud-light);
+  border-color: var(--hud-ink);
+}
+.ui-shell-driving #driveManualButton:hover {
+  background: #2b4b58;
+}
+#driveScenarioSlot,
+#driveScenarioSlot .sideChooser,
+#driveScenarioSlot .hillTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  align-items: center;
+}
+#driveScenarioSlot:empty,
+#driveScenarioSlot:not(:has(> :not([hidden]))) {
+  display: none;
+}
+#driveScenarioSlot [aria-pressed="true"] {
+  background: #f0d3a7;
+  color: #5c2314;
+  border-color: #a7351b;
+}
+.ui-shell-driving .drive-picture #road,
+.ui-shell-driving #side3d,
+.ui-shell-driving #side3dSurface {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.ui-shell-driving .side-3d-caption {
+  position: absolute;
+  inset: auto auto 7px 7px;
+  max-width: calc(100% - 14px);
+}
+.ui-shell-driving #side3dStatus {
+  margin: 0;
+  padding-block: 4px;
+}
+#driveFeedbackSlot:empty,
+#driveFeedbackSlot:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.ui-shell-driving #driveFeedbackSlot {
+  position: absolute;
+  left: clamp(7px, 2vw, 24px);
+  top: 8px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  max-width: min(510px, calc(100% - 14px));
+  pointer-events: none;
+}
+.ui-shell-driving #driveFeedbackSlot > * {
+  margin: 0;
+  pointer-events: auto;
+}
+.ui-shell-driving #driveFeedbackSlot .reviewbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ui-shell-driving #driveFeedbackSlot #report {
+  padding: 6px 9px;
+  font-size: 13px;
+}
+.ui-shell-driving #driveFeedbackSlot .side-drill {
+  margin: 0;
+  padding: 6px 10px;
+  background: #122630ed;
+  font-size: 12px;
+  max-width: 340px;
+}
+.ui-shell-driving #driveFeedbackSlot .side-drill h3,
+.ui-shell-driving #driveFeedbackSlot .side-drill p,
+.ui-shell-driving #driveFeedbackSlot .side-drill ul {
+  margin: 3px 0;
+}
+.ui-shell-driving #driveFeedbackSlot .side-drill .overline {
+  display: none;
+}
+#driveManualSheet {
+  color: #f9edd2;
+  background: #152c38;
+  box-sizing: border-box;
+  width: min(540px, calc(100% - 16px));
+  max-height: calc(100dvh - 16px);
+  max-width: 100%;
+  padding: 0;
+  border: 1px solid #889593;
+  border-radius: 8px;
+  overflow: auto;
+}
+#driveManualSheet::backdrop {
+  background: #05101b8c;
+}
+#driveManualSheet header {
+  background: #f7eac9;
+  color: #142e3b;
+  padding: 8px 12px;
+}
+#driveManualSheet header small {
+  margin-inline-start: 6px;
+  font-weight: 600;
+}
+#driveManualSheet header button {
+  padding: 4px 9px;
+  color: #f9edd2;
+}
+#driveManualSheet .side {
+  display: block;
+  border: 0;
+  padding: 10px 13px;
+}
+#driveManualSheet .line {
+  padding-block: 2px;
+}
+#driveManualSheet .steps {
+  margin-block: 5px;
+}
+@media (min-width: 320px) and (min-height: 460px) {
+  .ui-shell-driving .drive-stage:has(#road[data-camera="cockpit"]:not([hidden])) .stats {
+    display: contents;
+  }
+  .ui-shell-driving .drive-stage:has(#road[data-camera="cockpit"]:not([hidden])) .drive-gauges {
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: center;
+    z-index: 1;
+    margin: 0 0 clamp(6px, 2.4dvh, 25px);
+    min-width: min(152px, 28vw);
+    justify-content: space-evenly;
+    padding: 3px clamp(4px, 0.8vw, 14px);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+  .ui-shell-driving
+    .drive-stage:has(#road[data-camera="cockpit"]:not([hidden]))
+    .drive-gauges
+    strong {
+    font-size: clamp(17px, 2vw, 34px);
+  }
+  .ui-shell-driving
+    .drive-stage:has(#road[data-camera="cockpit"]:not([hidden]))
+    .drive-detail-stats {
+    grid-area: 2 / 1;
+    background: var(--hud-ink);
+    min-height: 29px;
+    padding: 2px 10px;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 620px), (max-height: 530px) {
+  .driving-bar {
+    min-height: 35px;
+    gap: 3px;
+  }
+  .driving-bar button,
+  .driving-more summary {
+    min-height: 31px;
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  .driving-links {
+    gap: 4px;
+  }
+  .ui-shell-driving .titlebar {
+    padding: 3px 7px;
+  }
+  .ui-shell-driving .titlebar button {
+    min-height: 29px;
+    font-size: 11px;
+    padding: 2px 5px;
+  }
+  .ui-shell-driving .titlebar h1 {
+    font-size: 14px;
+  }
+  .ui-shell-driving .stats {
+    min-height: 32px;
+    padding-block: 2px;
+  }
+  .ui-shell-driving .stats strong {
+    font-size: 16px;
+  }
+  .ui-shell-driving .stats small {
+    font-size: 10px;
+  }
+  .ui-shell-driving #hint {
+    min-height: 0;
+    padding: 3px 7px;
+    font-size: 12px;
+  }
+  .ui-shell-driving .controls,
+  .ui-shell-driving .instruments,
+  .ui-shell-driving .hillPanel,
+  .ui-shell-driving .touch {
+    gap: 3px 8px;
+    padding: 3px 7px;
+  }
+  .ui-shell-driving .controls button,
+  .ui-shell-driving .touch button {
+    min-height: 36px;
+    padding: 3px 7px;
+  }
+  .ui-shell-driving .touch button {
+    min-height: 42px;
+  }
+  .ui-shell-driving .instruments {
+    font-size: 11px;
+    align-items: center;
+  }
+  .ui-shell-driving .instruments strong {
+    font-size: 13px;
+  }
+  .ui-shell-driving .instruments meter {
+    width: clamp(20px, 9vw, 70px);
+  }
+  .ui-shell-driving .hillPanel b {
+    font-size: 15px;
+  }
+  .ui-shell-driving .hillPanel span {
+    font-size: 11px;
+  }
+}
+@media (max-height: 440px) {
+  .ui-shell-driving .stats strong {
+    font-size: 14px;
+  }
+  .ui-shell-driving #driveFeedbackSlot .side-drill {
+    max-width: min(310px, 88vw);
+  }
+}
+body:has(.ui-shell-driving) {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (min-width: 580px) and (max-height: 550px) {
+  #driveManualSheet {
+    width: min(660px, calc(100% - 16px));
+  }
+  #driveManualSheet .drive-help-lines {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+  #driveManualSheet .steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 22px;
+  }
+  #driveManualSheet .side {
+    padding-block: 6px;
+  }
+  #driveManualSheet .side hr {
+    margin-block: 5px;
+  }
+  #driveManualSheet .side p {
+    margin-block: 5px;
+  }
+}
+
+/* Control chrome shares the cabin ink. Only the course label and coaching note
+   carry the handbook paper, rather than a second full-width header. */
+.ui-shell-driving .titlebar {
+  background: #142d3c;
+  color: var(--hud-light);
+  border-bottom-color: #56707a;
+}
+.ui-shell-driving .titlebar h1 {
+  padding: 2px 10px 3px;
+  background: #f0dfb5;
+  color: #172f3a;
+  border-radius: 3px;
+  width: fit-content;
+}
+.ui-shell-driving .titlebar button:not(#driveManualButton) {
+  background: #233d49;
+  color: #f7eac9;
+  border-color: #657982;
+}
+.ui-shell-driving .titlebar button:not(#driveManualButton):hover {
+  background: #37515c;
+}
+.ui-shell-driving .titlebar button:focus-visible {
+  outline-color: #fff0b8;
+}
+.ui-shell-driving #driveManualButton {
+  border-color: #a18b64;
+  color: #ffe5b5;
+}
+.ui-shell-driving #driveScenarioSlot [aria-pressed="true"] {
+  background: #eed7a7;
+  color: #622411;
+}
+.ui-shell-driving .drive-hint-slot {
+  background: #1b3643;
+}
+.ui-shell-driving #hint {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 0 6px 6px 0;
+  background: #e9dbb9;
+}
+@media (min-width: 1180px) {
+  .ui-shell-driving main.ui-workspace {
+    position: relative;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .ui-shell-driving .driving-bar {
+    position: absolute;
+    z-index: 3;
+    inset: 0 0 auto;
+    pointer-events: none;
+    min-height: 52px;
+  }
+  .ui-shell-driving .driving-bar button,
+  .ui-shell-driving .driving-more summary {
+    pointer-events: auto;
+  }
+  .ui-shell-driving .titlebar {
+    min-height: 52px;
+    padding-inline: clamp(156px, 13vw, 240px) clamp(258px, 21vw, 350px);
+  }
+}
+@media (max-width: 620px) {
+  .ui-shell-driving .drive-gear small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .ui-shell-driving .drive-gauges {
+    flex-wrap: nowrap;
+  }
+}

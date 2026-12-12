@@ -184,17 +184,33 @@ export function createSideScene(host, onLost, { replay = false } = {}) {
     pin.visible = false;
   }
   let lastWidth = 0;
+  let lastHeight = 0;
   let disposed = false;
 
   screen.addEventListener("webglcontextlost", onLost);
   host.append(screen);
   return {
-    draw({ x, y, a, steer, contact }, marker = null) {
+    draw({ x, y, a, steer, contact }, marker = null, immersive = false) {
       if (disposed) return;
-      const width = Math.max(1, Math.min(1100, host.clientWidth));
-      if (lastWidth !== width) {
-        renderer.setSize(width, Math.round(width / ratio), false);
+      const width = Math.max(1, Math.min(immersive ? 1920 : 1100, host.clientWidth));
+      const height = immersive
+        ? Math.max(1, Math.round((host.clientHeight * width) / Math.max(1, host.clientWidth)))
+        : Math.round(width / ratio);
+      if (lastWidth !== width || lastHeight !== height) {
+        renderer.setSize(width, height, false);
+        camera.aspect = width / Math.max(1, height);
+        camera.fov =
+          immersive && camera.aspect < ratio
+            ? Math.min(
+                105,
+                THREE.MathUtils.radToDeg(
+                  2 * Math.atan((Math.tan(Math.PI / 8) * ratio) / camera.aspect),
+                ),
+              )
+            : 45;
+        camera.updateProjectionMatrix();
         lastWidth = width;
+        lastHeight = height;
       }
       car.root.position.set(plane.x(x), 0, plane.z(y));
       car.root.rotation.y = plane.heading(a);
