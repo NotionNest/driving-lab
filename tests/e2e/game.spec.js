@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { resolve, sep } from "node:path";
+import { panoramaMirrors } from "../../src/presentation/gameplay/panorama-cabin.js";
 
 const dist = resolve("dist");
 test.beforeEach(async ({ page }) => {
@@ -321,44 +322,71 @@ test("Xbox 菜单键可在驾驶中开关任务手册", async ({ page }) => {
   await expect(book).toBeHidden();
 });
 
-test("自由驾驶三面镜都随车辆位置变化，宽屏和窄屏均保留", async ({ page }) => {
+test("自由驾驶倒车时三面镜都能追踪边线，窄屏不滚动", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  const start = new Date("2026-01-01T00:00:00Z");
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 1000));
   await page.goto("http://localhost/#free");
   await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
+  await page.clock.runFor(100);
   const road = page.locator("#road");
   await expect(road).toHaveAttribute("aria-label", /三面实时后视镜/);
   await expect.poll(() => road.evaluate((el) => el.width)).toBeGreaterThan(1200);
-  const readMirrors = () =>
-    road.evaluate((canvas) => {
-      const { width, height } = canvas;
-      const ctx = canvas.getContext("2d");
-      const points = [
-        [0.12, 0.69],
-        [0.5, 0.17],
-        [0.88, 0.69],
-      ];
-      return points.map(([x, y]) =>
-        Array.from(
-          ctx.getImageData(Math.round(width * x) - 18, Math.round(height * y) - 13, 36, 26).data,
-        ),
-      );
-    });
-  await page.waitForFunction(() =>
-    performance.getEntriesByType("resource").some((entry) => entry.name.includes("yard-horizon-")),
-  );
-  const before = await readMirrors();
-  // Move down the practice lane while steering, so each live view must redraw.
+
+  const { width, height } = await road.evaluate((canvas) => ({
+    width: canvas.width,
+    height: canvas.height,
+  }));
+  const scale = height / 560;
+  const mirrors = panoramaMirrors(width / scale);
+  const boundaryRow = (rect) =>
+    road.evaluate(
+      (canvas, { rect, scale }) => {
+        // Read the ground inside the glass: ignore the artwork, housing and car edge.
+        const left = Math.ceil((rect.x + rect.w * 0.18) * scale);
+        const top = Math.ceil((rect.y + rect.h * 0.39) * scale);
+        const w = Math.floor(rect.w * 0.64 * scale);
+        const h = Math.floor(rect.h * 0.54 * scale);
+        const { data } = canvas.getContext("2d").getImageData(left, top, w, h);
+        const rows = [];
+        for (let i = 0; i < data.length; i += 4) {
+          // Pale green boundary paint (#afc9b9); other lane stripes have different colors.
+          if (data[i] === 175 && data[i + 1] === 201 && data[i + 2] === 185) {
+            rows.push(top + Math.floor(i / (4 * w)));
+          }
+        }
+        return rows.length > 8 ? rows[Math.floor(rows.length / 2)] : null;
+      },
+      { rect, scale },
+    );
+
+  await page.keyboard.press("e");
+  await page.clock.runFor(34);
+  await expect(page.locator("#gear")).toHaveText("R");
+  const before = {};
+  for (const [name, rect] of Object.entries(mirrors)) {
+    before[name] = await boundaryRow(rect);
+    expect(before[name], `${name}: boundary visible before reversing`).not.toBeNull();
+  }
+
+  // Reverse straight toward the same known line. Simulate a fixed interval rather than
+  // sampling a steering maneuver at whichever frame happens to arrive on CI.
   await page.keyboard.down("w");
-  await page.keyboard.down("d");
-  await expect(page.locator("#speed")).not.toHaveText("00");
-  await expect
-    .poll(async () => {
-      const after = await readMirrors();
-      return after.filter((bytes, i) => bytes.some((v, j) => v !== before[i][j])).length;
-    })
-    .toBe(3);
-  await page.keyboard.up("d");
-  await page.keyboard.up("w");
+  try {
+    await page.clock.runFor(1300);
+    await expect(page.locator("#speed")).not.toHaveText("00");
+    for (const [name, rect] of Object.entries(mirrors)) {
+      const after = await boundaryRow(rect);
+      expect(after, `${name}: boundary visible after reversing`).not.toBeNull();
+      expect(
+        after - before[name],
+        `${name}: boundary moves down as it gets closer`,
+      ).toBeGreaterThan(2 * scale);
+    }
+  } finally {
+    await page.keyboard.up("w");
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(road).toHaveAttribute("aria-label", /三面实时后视镜/);
   expect(
