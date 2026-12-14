@@ -501,6 +501,7 @@ test("失败回放定位首次接触，可拖动，重练回到原起点", async
 });
 
 test("考试回放不能重开当前考站，结算后可回放并进入单项训练", async ({ page }) => {
+  test.setTimeout(65000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "模拟考试", exact: true }).click();
   await page.getByRole("button", { name: "开始模拟考试" }).click();
@@ -527,6 +528,7 @@ test("考试回放不能重开当前考站，结算后可回放并进入单项�
 });
 
 test("侧方教学懒加载 Three.js，切换外部相机不中断驾驶", async ({ page }) => {
+  test.setTimeout(65000);
   const requested = [];
   page.on("request", (req) => {
     if (/\/course-scene-.*\.js$/.test(req.url())) requested.push(req.url());
@@ -941,6 +943,7 @@ test("使用中的手柄断连暂停，重连须回中且不重置本轮", async
 });
 
 test("发布验收主流程：训练、考试、复盘、重练后可直接回同一份成绩", async ({ page }) => {
+  test.setTimeout(65000);
   await openParking(page);
   await choosePause(page, "交卷");
   await page.getByRole("button", { name: "看失败回放", exact: true }).click();

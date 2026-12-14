@@ -2,8 +2,9 @@
 .ui-shell.ui-shell-game-hud main.ui-workspace {
   display: block;
   position: relative;
+  height: 100dvh;
 }
-.ui-shell-game-hud .ui-column {
+.ui-shell.ui-shell-game-hud .ui-column {
   display: block;
 }
 .ui-shell-game-hud main.ui-workspace > .ui-game-host {
