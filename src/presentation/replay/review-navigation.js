@@ -53,7 +53,12 @@ export function installReviewNavigation(dialog, close, replayShoulder) {
         actions: byIds("retryScene", "exitScene"),
       };
     const paper = node("examScreen");
-    if (visible(paper)) return { key: paper, actions: actionsIn(paper), back: options.examBack };
+    if (visible(paper)) {
+      // Keep the home control last for directional navigation, regardless of its visual position.
+      const home = node("examBackHome");
+      const actions = actionsIn(paper).filter((action) => action !== home);
+      return { key: paper, actions: [...actions, home], back: options.examBack };
+    }
     if (options.examDone)
       return {
         key: "exam-result",
@@ -206,11 +211,7 @@ export function installReviewNavigation(dialog, close, replayShoulder) {
       if (scope.canArm === false) return true;
       const actions = enabled(scope);
       if (scope.key === "exam-quick" || scope.key === "retrain-quick") quick = null;
-      const fallback =
-        scope.key === node("examScreen")
-          ? (actions.find((action) => action.id !== "examBackHome") ?? actions[0])
-          : actions[0];
-      (actions.includes(document.activeElement) ? document.activeElement : fallback)?.click();
+      (actions.includes(document.activeElement) ? document.activeElement : actions[0])?.click();
     }
     return true;
   }
