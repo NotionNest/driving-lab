@@ -116,7 +116,7 @@ export function createCourseScene(
     const frontWheels = [];
     for (const sign of [-1, 1]) {
       box(root, width * 0.26, 0.105, 0.055, lamps, sign * width * 0.3, 0.78, -length * 0.5 + 0.03);
-      box(root, width * 0.22, 0.1, 0.055, tail, sign * width * 0.32, 0.74, length * 0.5 - 0.03);
+      box(root, width * 0.22, 0.1, 0.055, tail, sign * width * 0.32, 0.74, length * 0.5 + 0.02);
       for (const front of [true, false]) {
         const pivot = new THREE.Group();
         root.add(pivot);

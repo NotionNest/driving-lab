@@ -27,10 +27,10 @@ export function createDrivingCamera(carHalfLength, carLayer) {
     } else {
       // Follow body heading, not gear or direction of travel. Keep the horizon level.
       camera.position
-        .set(0, 4.1, carHalfLength + 4.7)
+        .set(0, 4.1, carHalfLength + 5.5)
         .applyAxisAngle(up, car.rotation.y)
         .add(car.position);
-      target.set(0, 0.8, -3.8).applyAxisAngle(up, car.rotation.y).add(car.position);
+      target.set(0, 0.8, -2.2).applyAxisAngle(up, car.rotation.y).add(car.position);
     }
     camera.lookAt(target);
     return camera;
