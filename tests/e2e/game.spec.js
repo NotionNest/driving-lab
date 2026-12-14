@@ -709,7 +709,8 @@ test("侧方失败时驾驶舱和真实 3D 同步回放，跳帧没有改变原�
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
-  await expect(page.locator("#road")).toBeVisible();
+  // Generate the collision through the lighter Three.js overview before reopening cockpit replay.
+  await sideAction(page, "切换俯视");
   await page.keyboard.press("e");
   await page.keyboard.down("d");
   await page.keyboard.down("w");
@@ -791,7 +792,8 @@ test("从侧方失败进入目标重练，用同一套驾驶输入达成目标",
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
-  await expect(page.locator("#road")).toBeVisible();
+  // Generate the collision through the lighter Three.js overview before reopening cockpit replay.
+  await sideAction(page, "切换俯视");
   await page.keyboard.press("e");
   await page.keyboard.down("d");
   await page.keyboard.down("w");

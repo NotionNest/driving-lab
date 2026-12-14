@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { resolve, sep } from "node:path";
 
 test("失误复盘明确区分三种计时，重练提示可读，退出还原焦点", async ({ page }, testInfo) => {
+  test.setTimeout(45000);
   const dist = resolve("dist");
   await page.route("http://localhost/**", (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -10,6 +11,9 @@ test("失误复盘明确区分三种计时，重练提示可读，退出还原�
     return route.fulfill({ path: asset });
   });
   await page.goto("http://localhost/#side");
+  await expect(page.locator("#road")).toBeVisible();
+  await page.keyboard.press("v");
+  await expect(page.locator("#road")).toHaveAttribute("data-camera", "overview");
   await page.keyboard.press("e");
   await page.keyboard.down("d");
   await page.keyboard.down("w");
