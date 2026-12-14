@@ -1,0 +1,164 @@
+.ui-game-station .ui-workspace {
+  position: relative;
+}
+.game-station-menu {
+  position: absolute;
+  right: clamp(10px, 2vw, 30px);
+  top: clamp(9px, 2vw, 28px);
+  z-index: 2;
+  display: flex;
+  gap: 3px;
+  max-width: calc(100% - 20px);
+}
+.game-station-menu button,
+#examBackHome {
+  color: #ffecd0;
+  background: #142732ef;
+  border: 1px solid #66818b;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.game-station-menu button[aria-current="page"] {
+  color: #172228;
+  background: #f2d2a1;
+  border-color: #fff0d0;
+}
+.game-station-menu button:focus,
+#examBackHome:focus {
+  outline: 2px solid #ffd399;
+  outline-offset: 2px;
+}
+@media (max-width: 660px) {
+  .ui-shell-workshop.ui-game-station main.ui-workspace {
+    padding-top: 45px;
+  }
+}
+.ui-shell.ui-exam-game-screen {
+  background: #152b36;
+  color: #faeacf;
+  min-height: 100dvh;
+}
+.ui-shell.ui-shell-exam.ui-exam-game-screen main.ui-workspace {
+  max-width: none;
+  width: 100%;
+  min-height: 100dvh;
+  padding: 0;
+}
+.ui-exam-game-screen .ui-game-host .examScreen:not([hidden]) {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  margin: 0;
+  padding: clamp(43px, 8vh, 84px) clamp(14px, 6vw, 96px) clamp(12px, 3vh, 30px);
+  border: none;
+  border-radius: 0;
+  color: #f6e8cb;
+  background:
+    linear-gradient(90deg, #11242ef7, #142834d9 57%, #172d37a0),
+    url("../catalog/yard-map.webp") center / cover;
+  box-shadow: none;
+}
+.ui-exam-game-screen .exam-docket {
+  width: min(1100px, 100%);
+  padding: 0;
+  background: none;
+}
+.ui-exam-game-screen .exam-letterhead {
+  border-color: #879d9d;
+  padding-block: 0 10px;
+}
+.ui-exam-game-screen .examScreen :is(#examIntro, .examList small) {
+  color: #dfdfc8;
+}
+.ui-exam-game-screen .exam-edition {
+  color: #ffcd93;
+}
+.ui-exam-game-screen .ui-game-host .examScreen .examList li {
+  color: #fff0d6;
+  border-color: #7b969f7a;
+  min-width: 0;
+}
+.ui-exam-game-screen .ui-game-host .examScreen .examList li.ok {
+  color: #d9f4c9;
+}
+.ui-exam-game-screen .ui-game-host .examScreen .examList li.bad {
+  color: #ffceaf;
+}
+.ui-exam-game-screen .examScreen .examList li::before {
+  color: #ffd399;
+  border-color: #bc936b;
+}
+#examBackHome {
+  position: absolute;
+  top: clamp(10px, 2vh, 26px);
+  right: clamp(14px, 6vw, 96px);
+}
+.ui-exam-game-screen .examScreen .examList .reviewbar button {
+  border-color: #9cb0b6;
+  background: #1e3945;
+  color: #ffedcf;
+}
+.ui-exam-game-screen .examScreen #startExam {
+  background: #f0cc97;
+  color: #152630;
+  border-color: #ffead2;
+}
+.ui-exam-game-screen .examScreen button:focus,
+#sidePause .pilot-pause-destinations button:focus {
+  outline: 2px solid #ffd399;
+  outline-offset: 2px;
+}
+#sidePause .pilot-pause-destinations {
+  margin-top: 10px;
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+#sidePause .pilot-pause-destinations #sidePauseExit {
+  margin: 0;
+}
+@media (min-width: 860px) {
+  .ui-exam-game-screen .examScreen[data-exam-summary] .examList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 18px;
+  }
+}
+@media (max-height: 500px) and (min-width: 530px) {
+  .ui-exam-game-screen .ui-game-host .examScreen:not([hidden]) {
+    padding-top: 43px;
+  }
+  .ui-exam-game-screen .examScreen h2 {
+    font-size: clamp(23px, 5vh, 35px);
+  }
+  .ui-exam-game-screen .examScreen[data-exam-summary] .examList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 8px;
+  }
+  .ui-exam-game-screen .ui-game-host .examScreen .examList li {
+    padding-block: 5px;
+    font-size: 12px;
+  }
+  .ui-exam-game-screen .examScreen .examList .reviewbar button {
+    min-height: 26px;
+    font-size: 11px;
+  }
+}
+/* Keep guided first-drive messages above the pinned gameplay surface. */
+.ui-shell-game-hud .first-drive {
+  z-index: 6;
+  top: max(55px, 12%);
+  right: var(--pilot-safe, 12px);
+  max-width: min(345px, 43vw);
+}
+.ui-shell-game-hud .first-drive-copy {
+  min-width: 0;
+}
+
+.ui-exam-game-screen .exam-footer small {
+  color: #e3e8d3;
+}

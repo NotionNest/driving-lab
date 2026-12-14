@@ -1,5 +1,5 @@
 <div class="examRibbon" id="examRibbon" hidden>
-  <strong id="examProgress"></strong>
+  <strong id="examProgress" role="heading" aria-level="1"></strong>
   <div class="quick">
     <button id="endStation">结束本项（记未完成）</button><button id="exitExam">退出本轮</button>
   </div>
@@ -39,8 +39,9 @@
     </div>
     <div id="sidePilotEdge" hidden>
       <div class="pilot-mission">
-        <span>练习场 04</span>
-        <h1>侧方停车</h1>
+        <span id="driveMissionIndex">训练</span>
+        <h1 id="driveMissionTitle">驾驶场地</h1>
+        <div id="driveExamBadge"></div>
       </div>
       <button id="sideOpenPause" type="button" aria-haspopup="dialog" aria-controls="sidePause">
         <span class="pilot-key" aria-hidden="true">☰</span> 暂停
@@ -214,7 +215,7 @@
 <dialog id="sidePause" aria-labelledby="sidePauseTitle">
   <div class="pilot-pause-head">
     <div>
-      <span>练习场 04 / 侧方停车</span>
+      <span id="drivePauseCourse">驾驶场地</span>
       <h2 id="sidePauseTitle">已暂停</h2>
     </div>
     <small><kbd>A</kbd> 确认 <kbd>B</kbd> 返回</small>
@@ -224,6 +225,8 @@
       <h3>当前一轮</h3>
       <div id="sidePauseRound" class="pilot-pause-options">
         <button id="sideResume" type="button" autofocus>继续驾驶</button>
+        <button id="pauseRestartDrill" type="button" hidden>重来目标</button>
+        <button id="pauseExitDrill" type="button" hidden>放弃目标</button>
       </div>
     </section>
     <section aria-label="驾驶选项">
@@ -231,5 +234,21 @@
       <div id="sidePauseOptions" class="pilot-pause-options"></div>
     </section>
   </div>
-  <button id="sidePauseExit" type="button">返回训练中心</button>
+  <div id="pauseDestinations" class="pilot-pause-destinations" aria-label="离开训练">
+    <button id="sidePauseExit" type="button">返回训练中心</button>
+    <button type="button" data-pause-route="home">首页</button>
+    <button type="button" data-pause-route="exam">模拟考试</button>
+    <button type="button" data-pause-route="lab">车辆实验室</button>
+    <button type="button" data-pause-route="controller">手柄设置</button>
+  </div>
+  <button id="exitExamRequest" type="button" hidden>退出本轮</button>
+</dialog>
+
+<dialog id="examExitConfirm" aria-labelledby="examExitTitle">
+  <div class="pilot-pause-head"><h2 id="examExitTitle">结束本轮考试？</h2></div>
+  <p>退出后，这一轮未结束的成绩不会保留。</p>
+  <div class="quick">
+    <button id="cancelExamExit" type="button" autofocus>保留本轮</button>
+    <button id="confirmExamExit" type="button">确认退出</button>
+  </div>
 </dialog>

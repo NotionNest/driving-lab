@@ -29,11 +29,13 @@ export function useMenuGamepad(onAction, enableBack = false) {
         }
         const up = (device.buttons?.[12]?.value ?? 0) > 0.5;
         const down = (device.buttons?.[13]?.value ?? 0) > 0.5;
-        const direction = Number(down) - Number(up);
+        const stick = device.axes?.[1] ?? 0;
+        const direction =
+          Number(down) - Number(up) || (Math.abs(stick) > 0.6 ? Math.sign(stick) : 0);
         const back = enableBack && pad.lower;
         if (!armed) {
           // Ignore the button that woke up the browser's controller API.
-          armed = !pad.submit && !back && !up && !down;
+          armed = !pad.submit && !back && !direction;
         } else {
           if (direction && direction !== previousDirection) dispatch(direction);
           if (!back && pad.submit) confirming = true;

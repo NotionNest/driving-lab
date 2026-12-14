@@ -1,5 +1,6 @@
-<section class="garage" id="garage" hidden aria-label="车辆图解">
+<section class="garage" id="garage" data-workshop-station="garage" hidden aria-label="车辆图解">
   <header class="garageHeading">
+    <span class="workshop-kicker">驾研场 · 拆解台 02</span>
     <h1>车辆图解</h1>
     <p>选一个部件，看看它在哪、怎么工作。</p>
   </header>
@@ -60,7 +61,7 @@
       ><button data-part="gear" aria-pressed="false">自动挡</button
       ><button data-part="clutch" aria-pressed="false">离合与半联动</button>
     </div>
-    <div class="partread">
+    <div class="partread" aria-live="polite">
       <h3 id="partTitle"></h3>
       <p id="partCopy"></p>
     </div>

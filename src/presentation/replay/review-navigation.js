@@ -37,6 +37,8 @@ export function installReviewNavigation(dialog, close, replayShoulder) {
   function scopeFor() {
     if (dialog.open)
       return { key: dialog, actions: actionsIn(dialog), back: close, shoulder: replayShoulder };
+    const exit = node("examExitConfirm");
+    if (exit?.open) return { key: exit, actions: actionsIn(exit), back: options.cancelExamExit };
     const pause = node("sidePause");
     if (pause?.open) return { key: pause, actions: actionsIn(pause), back: options.closePause };
     const handbook = node("driveManualSheet");
@@ -51,7 +53,7 @@ export function installReviewNavigation(dialog, close, replayShoulder) {
         actions: byIds("retryScene", "exitScene"),
       };
     const paper = node("examScreen");
-    if (visible(paper)) return { key: paper, actions: actionsIn(paper) };
+    if (visible(paper)) return { key: paper, actions: actionsIn(paper), back: options.examBack };
     if (options.examDone)
       return {
         key: "exam-result",
@@ -145,7 +147,7 @@ export function installReviewNavigation(dialog, close, replayShoulder) {
     backBefore = b;
     if (!scope && up && !upBefore && options.parked) {
       if (visible(node("returnExam"))) quick = "retrain";
-      else if (options.examActive && visible(node("endStation"))) quick = "exam";
+      else if (options.examActive && !node("endStation").hidden) options.openExamActions?.();
       scope = scopeFor();
     }
     upBefore = up;
@@ -167,12 +169,13 @@ export function installReviewNavigation(dialog, close, replayShoulder) {
         enabled(scope)[0]?.focus({ preventScroll: true });
       }
     }
-    const pilotInputs =
+    const hudInputs =
       scope.key === node("sidePause") ||
-      (options.sidePilot && !dialog.open) ||
-      (scope.key === dialog && dialog.classList.contains("side-pilot-replay"));
-    const direction = padDirection(pressed, pilotInputs ? device.axes : null);
-    const shoulder = pilotInputs ? Number(pressed(5)) - Number(pressed(4)) : 0;
+      (options.gameHud && !dialog.open) ||
+      scope.key === node("examScreen") ||
+      (scope.key === dialog && dialog.classList.contains("game-hud-replay"));
+    const direction = padDirection(pressed, hudInputs ? device.axes : null);
+    const shoulder = hudInputs ? Number(pressed(5)) - Number(pressed(4)) : 0;
     const a = pressed(0);
     if (!armed) {
       armed = !direction && !a && !b && !shoulder && scope.canArm !== false;

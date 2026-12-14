@@ -1,28 +1,33 @@
-/* The side-parking pilot treats WebGL as the screen, not a panel inside it. */
-.ui-shell.ui-shell-side-pilot main.ui-workspace {
+/* The game HUD treats WebGL as the screen, not a panel inside it. */
+.ui-shell.ui-shell-game-hud main.ui-workspace {
   display: block;
   position: relative;
+  height: 100dvh;
 }
-.ui-shell-side-pilot main.ui-workspace > .ui-game-host {
+.ui-shell.ui-shell-game-hud .ui-column {
+  display: block;
+}
+.ui-shell-game-hud main.ui-workspace > .ui-game-host {
+  display: block;
   position: absolute;
   inset: 0;
 }
-#drive[data-side-pilot] {
+#drive[data-game-hud] {
   --pilot-safe: clamp(10px, 2vw, 30px);
 }
-#drive[data-side-pilot] .board {
+#drive[data-game-hud] .board {
   position: relative;
 }
-#drive[data-side-pilot] :is(.titlebar, .controls, .hillPanel, .side-drill-strip) {
+#drive[data-game-hud] :is(.titlebar, .controls, .side-drill-strip) {
   display: none;
 }
-#drive[data-side-pilot] .drive-stage {
+#drive[data-game-hud] .drive-stage {
   grid-template-rows: minmax(0, 1fr);
 }
-#drive[data-side-pilot] .drive-picture {
+#drive[data-game-hud] .drive-picture {
   grid-area: 1 / 1;
 }
-#drive[data-side-pilot] .side-3d-caption {
+#drive[data-game-hud] .side-3d-caption {
   display: none;
 }
 #sidePilotEdge:not([hidden]) {
@@ -69,8 +74,8 @@
   display: flex;
   gap: 9px;
 }
-#drive[data-side-pilot][data-camera-locked] .pilot-shortcuts span:nth-child(2),
-#drive[data-side-pilot]:not([data-scene="ready"]) .pilot-shortcuts {
+#drive[data-game-hud][data-camera-locked] .pilot-shortcuts span:nth-child(2),
+#drive[data-game-hud]:not([data-scene="ready"]) .pilot-shortcuts {
   display: none;
 }
 .pilot-shortcuts kbd,
@@ -82,10 +87,10 @@
   font-size: 11px;
   font-weight: 750;
 }
-#drive[data-side-pilot] .stats {
+#drive[data-game-hud] .stats {
   display: contents;
 }
-#drive[data-side-pilot] .drive-gauges {
+#drive[data-game-hud] .drive-gauges {
   position: absolute;
   z-index: 2;
   bottom: clamp(9px, 3.5dvh, 32px);
@@ -105,16 +110,16 @@
   white-space: nowrap;
   pointer-events: none;
 }
-#drive[data-side-pilot] .drive-gauges strong {
+#drive[data-game-hud] .drive-gauges strong {
   font-size: clamp(17px, 2.2vw, 31px);
 }
-#drive[data-side-pilot]:has(#road:not([data-camera="cockpit"])) .drive-gauges {
+#drive[data-game-hud]:has(#road:not([data-camera="cockpit"])) .drive-gauges {
   left: auto;
   right: var(--pilot-safe);
   bottom: var(--pilot-safe);
   transform: none;
 }
-#drive[data-side-pilot] .drive-detail-stats {
+#drive[data-game-hud] .drive-detail-stats {
   position: absolute;
   right: var(--pilot-safe);
   bottom: var(--pilot-safe);
@@ -127,17 +132,17 @@
   color: #f2e8c9;
   pointer-events: none;
 }
-#drive[data-side-pilot]:has(#road:not([data-camera="cockpit"])) .drive-detail-stats {
+#drive[data-game-hud]:has(#road:not([data-camera="cockpit"])) .drive-detail-stats {
   bottom: calc(var(--pilot-safe) + 43px);
 }
-#drive[data-side-pilot] .drive-detail-stats strong {
+#drive[data-game-hud] .drive-detail-stats strong {
   font-size: 13px;
 }
-#drive[data-side-pilot] #hitStat,
-#drive[data-side-pilot] #parkState {
+#drive[data-game-hud] #hitStat,
+#drive[data-game-hud] #parkState {
   display: none;
 }
-#drive[data-side-pilot] #manualHud:not([hidden]) {
+#drive[data-game-hud] #manualHud:not([hidden]) {
   position: absolute;
   z-index: 2;
   left: 50%;
@@ -156,13 +161,13 @@
   font-size: 11px;
   pointer-events: none;
 }
-#drive[data-side-pilot] #manualHud strong {
+#drive[data-game-hud] #manualHud strong {
   font-size: 12px;
 }
-#drive[data-side-pilot] #manualHud meter {
+#drive[data-game-hud] #manualHud meter {
   width: 36px;
 }
-#drive[data-side-pilot] .drive-hint-slot {
+#drive[data-game-hud] .drive-hint-slot {
   position: absolute;
   z-index: 2;
   top: max(66px, 15%);
@@ -170,7 +175,7 @@
   width: min(27vw, 260px);
   pointer-events: none;
 }
-#drive[data-side-pilot] #hint {
+#drive[data-game-hud] #hint {
   width: fit-content;
   min-height: 0;
   border-radius: 4px;
@@ -179,29 +184,29 @@
   background: #132129e8;
   color: #fff0d0;
 }
-#drive[data-side-pilot] #hint.warn {
+#drive[data-game-hud] #hint.warn {
   background: #552820f7;
   color: #fff1d6;
   border-color: #ff9b72;
 }
-#drive[data-side-pilot] #hint:not(.warn)[data-faded] {
+#drive[data-game-hud] #hint:not(.warn)[data-faded] {
   opacity: 0;
 }
-#drive[data-side-pilot] #driveFeedbackSlot {
+#drive[data-game-hud] #driveFeedbackSlot {
   top: max(66px, 14%);
   left: auto;
   right: var(--pilot-safe);
   max-width: min(345px, 43vw);
   justify-content: flex-end;
 }
-#drive[data-side-pilot] #driveFeedbackSlot:has(#failureReview:not([hidden])) {
+#drive[data-game-hud] #driveFeedbackSlot:has(#failureReview:not([hidden])) {
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
   width: min(380px, 90%);
   max-width: none;
   justify-content: stretch;
 }
-#drive[data-side-pilot] #failureReview:not([hidden]) {
+#drive[data-game-hud] #failureReview:not([hidden]) {
   width: 100%;
   background: #15252ff5;
   border: 1px solid #9f9c85;
@@ -209,11 +214,11 @@
   padding: 8px;
   justify-content: center;
 }
-#drive[data-side-pilot] .touch {
+#drive[data-game-hud] .touch {
   display: none;
 }
 @media (pointer: coarse) {
-  #drive[data-side-pilot]:not([data-pad-ready]) .touch {
+  #drive[data-game-hud]:not([data-pad-ready]) .touch {
     position: absolute;
     z-index: 4;
     inset: auto var(--pilot-safe) var(--pilot-safe);
@@ -224,10 +229,10 @@
     border: 0;
     pointer-events: none;
   }
-  #drive[data-side-pilot] .touch button {
+  #drive[data-game-hud] .touch button {
     pointer-events: auto;
   }
-  #drive[data-side-pilot]:not([data-pad-ready]) .pilot-shortcuts {
+  #drive[data-game-hud]:not([data-pad-ready]) .pilot-shortcuts {
     display: none;
   }
 }
@@ -235,10 +240,10 @@
   .pilot-shortcuts {
     display: none;
   }
-  #drive[data-side-pilot] #driveFeedbackSlot {
+  #drive[data-game-hud] #driveFeedbackSlot {
     max-width: min(240px, 45vw);
   }
-  #drive[data-side-pilot] .drive-hint-slot {
+  #drive[data-game-hud] .drive-hint-slot {
     width: min(34vw, 200px);
   }
 }
@@ -315,16 +320,16 @@
 #sidePause #sidePauseExit {
   margin-top: 12px;
 }
-.replay-dialog.side-pilot-replay {
+.replay-dialog.game-hud-replay {
   width: min(1180px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
 }
-.side-pilot-replay .pilot-replay-help {
+.game-hud-replay .pilot-replay-help {
   display: inline;
   font-size: 11px;
   color: #243d49;
 }
-.side-pilot-replay .replay-views {
+.game-hud-replay .replay-views {
   margin-block: 5px;
 }
 #drive[data-pad-ready] .pilot-keyboard-key,
@@ -334,4 +339,67 @@
 .pilot-mission h1 {
   margin: 0;
   font-size: 14px;
+}
+
+/* A faded coaching message must not leave a background rectangle. */
+#drive[data-game-hud] .drive-hint-slot {
+  background: none;
+}
+#drive[data-game-hud] .drive-hint-slot:has(#hint[data-faded]:not(.warn)) {
+  visibility: hidden;
+}
+#drive[data-game-hud] #driveExamBadge:not(:empty) {
+  max-width: min(34vw, 225px);
+}
+#drive[data-game-hud] #examProgress {
+  font-size: 13px;
+}
+#drive[data-game-hud] #hillPanel:not([hidden]) {
+  position: absolute;
+  left: var(--pilot-safe);
+  bottom: calc(var(--pilot-safe) + 39px);
+  display: flex;
+  flex-wrap: wrap;
+  z-index: 2;
+  gap: 5px 10px;
+  margin: 0;
+  max-width: min(300px, 43vw);
+  border-radius: 4px;
+  padding: 5px 8px;
+  background: #15252fea;
+  pointer-events: none;
+}
+#drive[data-game-hud] #hillPanel b,
+#drive[data-game-hud] #hillPanel span {
+  font-size: 11px;
+}
+#drive[data-game-hud] #driveFeedbackSlot:has(#nextStation:not([hidden])) {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  max-width: 90%;
+  width: min(380px, 90%);
+  padding: 12px;
+  border: 1px solid #9f9c85;
+  border-radius: 7px;
+  background: #15252ff5;
+  pointer-events: auto;
+}
+#examExitConfirm {
+  color: #f9ecd0;
+  background: #142530;
+  border: 1px solid #bdb398;
+  border-radius: 8px;
+  width: min(410px, calc(100vw - 24px));
+  max-width: none;
+}
+#examExitConfirm::backdrop {
+  background: #070f17bb;
+}
+#examExitConfirm button:focus-visible {
+  outline: 2px solid #ffd79b;
+}
+@media (max-height: 480px) {
+  #drive[data-game-hud] #hillPanel:not([hidden]) {
+    bottom: var(--pilot-safe);
+  }
 }

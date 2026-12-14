@@ -1,6 +1,7 @@
-<section id="lab" hidden aria-label="车辆实验室">
+<section id="lab" data-workshop-station="lab" hidden aria-label="车辆实验室">
   <header class="labHead">
     <div>
+      <span class="workshop-kicker">驾研场 · 试验台 01</span>
       <h1>车辆实验室</h1>
       <p class="labPageNote">每次只改一个条件，看车会怎么动。</p>
     </div>
@@ -35,15 +36,17 @@
       </div>
       <div class="labResult" id="labResult"></div>
     </section>
-    <aside class="labPanel labControls">
-      <h2>实验参数</h2>
-      <div class="labPicks" id="labPicks"></div>
-      <div id="labSettings"></div>
-      <details class="labFormula">
-        <summary>模型怎么算？</summary>
-        <div id="labFormula"></div>
-      </details>
-    </aside>
+    <details id="labParameters" data-station-sheet>
+      <summary>实验参数</summary>
+      <aside class="labPanel labControls" aria-label="参数调整">
+        <div class="labPicks" id="labPicks"></div>
+        <div id="labSettings"></div>
+        <details class="labFormula">
+          <summary>模型怎么算？</summary>
+          <div id="labFormula"></div>
+        </details>
+      </aside>
+    </details>
   </div>
   <p class="labFooter">
     这里用的是简化模型，适合对照原理，不用于预测真实车距、判断操控极限或代替实车训练。
