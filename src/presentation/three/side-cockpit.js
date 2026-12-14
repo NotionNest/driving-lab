@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { installDriverInterior } from "./driver-interior.js";
 
 const mirrorSpecs = [
   { name: "left", x: -0.66, y: -0.27, w: 0.42, h: 0.34, side: -1 },
@@ -9,7 +10,7 @@ export const mirrorCarLayer = 2;
 const DEG = Math.PI / 180;
 
 /** All three mirrors draw the same live world; the cabin is never reflected into itself. */
-export function createSideCockpit(renderer, world, car) {
+export function createSideCockpit(renderer, world, car, sideLook = false) {
   const cabin = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(48, 1, 0.05, 155);
   camera.layers.enable(1); // The hood is visible from the driver's seat, not in the rear cameras.
@@ -210,9 +211,18 @@ export function createSideCockpit(renderer, world, car) {
     const rim = mesh(trim, roundedGeometry(w + 0.032, h + 0.046, 0.051), frame, x, y, 0.235);
     const glass = material(new THREE.MeshBasicMaterial({ map: target.texture, toneMapped: false }));
     mesh(trim, roundedGeometry(w, h, 0.047), glass, x, y, 0.244);
-    return { ...spec, target, reflection, rim };
+    return { ...spec, target, reflection, rim, glass };
   });
 
+  const driverWheel = sideLook
+    ? installDriverInterior(
+        car,
+        { dark, denim, cream, piping, blue, black, frame },
+        { box, mesh, roundedGeometry },
+        mirrors,
+      )
+    : wheel;
+  let mirrorFrame;
   const ahead = new THREE.Vector3();
   const local = new THREE.Vector3();
   function place(eye, x, y, z, yaw, fall) {
@@ -224,9 +234,9 @@ export function createSideCockpit(renderer, world, car) {
 
   const dimensions = new THREE.Vector2();
   return {
-    draw(state, aspect, teach) {
+    draw(state, aspect, teach, look = 0) {
       const tall = aspect < 0.88;
-      const fov = tall ? 72 : aspect < 1.3 ? 58 : 48;
+      const fov = tall ? 72 : sideLook ? 61 : aspect < 1.3 ? 58 : 48;
       if (camera.aspect !== aspect || camera.fov !== fov) {
         camera.aspect = aspect;
         camera.fov = fov;
@@ -251,25 +261,31 @@ export function createSideCockpit(renderer, world, car) {
           reflection.updateProjectionMatrix();
         }
       }
-      place(camera, -0.37, 1.34, -0.55, 0, tall ? 0.13 : 0.1);
-      wheel.rotation.z = -state.steer * 1.55;
-      for (const { side, target, reflection, rim } of mirrors) {
-        const stage = state.side?.stage;
-        rim.material =
-          teach && ((side === 1 && stage <= 2) || (side === -1 && stage === 3)) ? hint : frame;
-        place(
-          reflection,
-          side * 1.39,
-          side ? 1.11 : 1.37,
-          side ? -0.61 : 0.4,
-          Math.PI - side * 0.34,
-          side ? 0.26 : 0.11,
-        );
-        renderer.setRenderTarget(target);
-        renderer.render(world, reflection);
-      }
+      place(camera, -0.37, 1.34, -0.55, sideLook ? look : 0, tall ? 0.13 : 0.1);
+      driverWheel.rotation.z = -state.steer * 1.55;
+      const frameKey = sideLook
+        ? [state.x, state.y, state.a, state.contact, state.steer, aspect].join(":")
+        : null;
+      if (!sideLook || mirrorFrame !== frameKey)
+        for (const { side, target, reflection, rim } of mirrors) {
+          const stage = state.side?.stage;
+          rim.material =
+            teach && ((side === 1 && stage <= 2) || (side === -1 && stage === 3)) ? hint : frame;
+          place(
+            reflection,
+            side * 1.39,
+            side ? 1.11 : 1.37,
+            side ? -0.61 : 0.4,
+            Math.PI - side * 0.34,
+            side ? 0.26 : 0.11,
+          );
+          renderer.setRenderTarget(target);
+          renderer.render(world, reflection);
+        }
+      mirrorFrame = frameKey;
       renderer.setRenderTarget(null);
       renderer.render(world, camera);
+      if (sideLook) return;
       renderer.autoClear = false;
       try {
         renderer.clearDepth();

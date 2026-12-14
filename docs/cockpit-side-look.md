@@ -1,8 +1,8 @@
 # 驾驶座侧窗视角：实现方案
 
-## 当前画面为什么不能直接左右看
+## 原来为什么不能直接左右看
 
-截图红框里的中央是挡风玻璃，两侧是 A 柱和后视镜附近的边缘，并不是三台独立相机。当前 `side-cockpit.js` 用随车移动、朝向固定的相机画外景，再用独立镜头把仪表台、柱子和镜框画到屏幕上。只左右旋转外景会让窗框留在原地；把视野角调宽也不能替代真正的侧窗观察。
+截图红框里的中央是挡风玻璃，两侧是 A 柱和后视镜附近的边缘，并不是三台独立相机。此前 `side-cockpit.js` 用随车移动、朝向固定的相机画外景，再用独立镜头把仪表台、柱子和镜框画到屏幕上。只左右旋转外景会让窗框留在原地；把视野角调宽也不能替代真正的侧窗观察。
 
 ## 单屏首版：让驾驶员转头，不让车转向
 
@@ -21,4 +21,4 @@
 
 资料：[Three.js PerspectiveCamera](https://threejs.org/docs/pages/PerspectiveCamera.html)、[Object3D.localToWorld](https://threejs.org/docs/pages/Object3D.html#localToWorld)、[WebGLRenderTarget](https://threejs.org/manual/pages/rendertargets.html)、[Forza Motorsport 默认手柄操作](https://support.forza.net/hc/en-us/articles/20964254277267-Forza-Motorsport-Accessibility-Support)。
 
-本 PR 只交付调研，不开启新的侧窗镜头。
+现已在自由驾驶的驾驶舱启用首版：十字键左 / 右或 J / L 按住快看 ±60°，松开平滑回正，三面镜仍实时渲染。右摇杆精细离合、RB / V 切视角、车辆物理与计时规则保持不变。其他训练、考试和回放继续使用原驾驶舱。实体手柄与舒适角度待实机体验。

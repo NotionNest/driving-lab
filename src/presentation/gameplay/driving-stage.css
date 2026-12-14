@@ -403,3 +403,16 @@
     bottom: var(--pilot-safe);
   }
 }
+
+/* A look out of the window should not leave a dashboard floating over the road. */
+#drive[data-game-hud]:has(#road[data-looking]) :is(.drive-gauges, #manualHud) {
+  visibility: hidden;
+}
+@media (max-height: 450px), (max-width: 580px) {
+  #drive[data-game-hud] .pilot-shortcuts:has(#quickLookHelp:not([hidden])) {
+    display: flex;
+  }
+  .pilot-shortcuts:has(#quickLookHelp:not([hidden])) > span:not(#quickLookHelp) {
+    display: none;
+  }
+}
