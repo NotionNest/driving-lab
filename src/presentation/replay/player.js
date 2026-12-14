@@ -2,9 +2,11 @@ import DriveCore from "../../domain/vehicle/simulation.js";
 import Hill from "../../domain/training/hill.js";
 import Side from "../../domain/training/side.js";
 import Roads from "../../domain/training/roads.js";
-import { createMapRenderer } from "../gameplay/map.js";
+import { createReplaySurface, replaySurfaceMarkup } from "./scene-surface.js";
 import { comparisonMarkup, createSideComparison } from "./side-comparison.js";
+import { installReviewNavigation } from "./review-navigation.js";
 import "./replay.css";
+import "./exam-handbook.css";
 
 export function createReplayPlayer() {
   const dialog = document.createElement("dialog");
@@ -12,17 +14,22 @@ export function createReplayPlayer() {
   dialog.setAttribute("aria-labelledby", "replay-title");
   dialog.innerHTML = `
     <header class="replay-header">
-      <div><div class="overline">REPLAY / 复盘</div><h2 id="replay-title">失败回放</h2></div>
+      <div><div class="overline">驾校任务手册 · 失误复盘</div><h2 id="replay-title">失败回放</h2></div>
       <button type="button" data-replay="close">关闭</button>
     </header>
-    <p class="replay-detail"></p>
+    <p class="replay-detail" data-marker=""></p>
     <div class="replay-original">
-      <canvas id="replay-map" width="880" height="560" aria-label="俯视回放：青色是轨迹，橙色圆圈是标记位置"></canvas>
+      ${replaySurfaceMarkup}
     </div>
     ${comparisonMarkup}
     <div class="replay-scrubber">
       <label id="replay-position" for="replay-timeline">回放进度</label>
-      <output id="replay-elapsed" for="replay-timeline"></output>
+      <div class="replay-clocks">
+        <span>片段进度 <output id="replay-elapsed" for="replay-timeline"></output></span>
+        <span>本关驾驶用时 <output id="replay-drive-time" for="replay-timeline"></output></span>
+        <span>距标记 <output id="replay-offset" for="replay-timeline"></output></span>
+      </div>
+      <span class="replay-mark" aria-hidden="true">◆ <span></span></span>
       <input id="replay-timeline" type="range" min="0" value="0" step="1" />
     </div>
     <p class="replay-telemetry"></p>
@@ -33,23 +40,24 @@ export function createReplayPlayer() {
     </section>
     <div class="replay-actions">
       <button type="button" data-replay="play">从头播放</button>
-      <button type="button" data-replay="before" hidden>标记前 1 秒</button>
+      <button type="button" data-replay="before">标记前 1 秒</button>
       <button type="button" data-replay="jump">跳到标记</button>
       <button type="button" class="primary" data-replay="target" hidden>开始目标重练</button>
       <button type="button" class="primary" data-replay="retry" hidden>重练本项</button>
     </div>`;
   document.body.append(dialog);
   const $ = (selector) => dialog.querySelector(selector);
-  const canvas = $("#replay-map");
   const original = $(".replay-original");
-  const comparison = createSideComparison($(".replay-compare"), canvas, original);
-  const renderer = createMapRenderer(canvas);
+  const overview = createReplaySurface(original, "overview", stop);
+  const comparison = createSideComparison($(".replay-compare"), stop);
   const slider = $("#replay-timeline");
   const play = $('[data-replay="play"]');
   const before = $('[data-replay="before"]');
   const jump = $('[data-replay="jump"]');
   const target = $('[data-replay="target"]');
   const retry = $('[data-replay="retry"]');
+  const disposeNavigation = installReviewNavigation(dialog, close);
+  let launcher;
   let item,
     staged,
     retryAction,
@@ -64,9 +72,21 @@ export function createReplayPlayer() {
     const { frames, marker } = item.clip;
     const frame = frames[i];
     const relative = frame.at - frames[0].at;
-    slider.setAttribute("aria-valuetext", relative.toFixed(2) + " 秒");
-    $("#replay-elapsed").textContent =
-      relative.toFixed(2) + " / " + (frames.at(-1).at - frames[0].at).toFixed(2) + " 秒";
+    const end = frames.at(-1);
+    const elapsed = relative.toFixed(2) + " / " + (end.at - frames[0].at).toFixed(2) + " 秒";
+    const driveTime = frame.time.toFixed(2) + " 秒";
+    const offset = frame.at - end.at;
+    const markerOffset =
+      i === frames.length - 1
+        ? "0.00 秒 · 标记帧"
+        : (offset < 0 ? "−" : "+") + Math.abs(offset).toFixed(2) + " 秒";
+    $("#replay-elapsed").textContent = elapsed;
+    $("#replay-drive-time").textContent = driveTime;
+    $("#replay-offset").textContent = markerOffset;
+    slider.setAttribute(
+      "aria-valuetext",
+      "片段进度 " + elapsed + "，本关驾驶用时 " + driveTime + "，距标记 " + markerOffset,
+    );
     $(".replay-telemetry").textContent =
       "车速 " +
       Math.round(Math.abs(frame.v) * 0.24) +
@@ -76,24 +96,10 @@ export function createReplayPlayer() {
       " · " +
       (frame.steer > 0.03 ? "向右转" : frame.steer < -0.03 ? "向左转" : "方向接近回正");
     Object.assign(staged, frame);
-    const drawMap = () =>
-      renderer({
-        state: staged,
-        mode: item.mode,
-        sideChallenge: false,
-        complete: true,
-        grade: item.grade,
-        examRunning: false,
-        replay: { trail: frames.slice(0, i + 1), marker },
-      });
-    if (item.compareSide) {
-      comparison.draw({
-        state: staged,
-        frame,
-        marker: i === frames.length - 1 ? marker : null,
-        drawMap,
-      });
-    } else drawMap();
+    const trail = frames.slice(0, i + 1);
+    const pin = i === frames.length - 1 ? marker : null;
+    if (item.compareSide) comparison.draw({ state: staged, frame, marker: pin, trail });
+    else overview.draw(staged, pin, false, trail);
   }
 
   function stop() {
@@ -102,17 +108,24 @@ export function createReplayPlayer() {
     play.textContent = !item || index >= item.clip.frames.length - 1 ? "从头播放" : "播放";
   }
 
+  const sceneReady = () =>
+    item?.compareSide
+      ? Boolean($("#replay-cockpit") && $("#replay-outside"))
+      : Boolean($("#replay-map"));
+
   function advance(now) {
+    if (!sceneReady()) return stop();
     const { frames } = item.clip;
     const at = (now - timer) / 1000;
     let i = index;
     while (i + 1 < frames.length && frames[i + 1].at <= at) i++;
     if (i !== index) render(i);
-    if (i === frames.length - 1) stop();
+    if (i === frames.length - 1 || !sceneReady()) stop();
     else request = requestAnimationFrame(advance);
   }
   play.onclick = () => {
     if (request) return stop();
+    if (!sceneReady()) return;
     const { frames } = item.clip;
     if (index === frames.length - 1) render(0);
     timer = performance.now() - frames[index].at * 1000;
@@ -123,15 +136,15 @@ export function createReplayPlayer() {
     render(item.clip.frames.length - 1);
     stop();
   };
-  before.onclick = () => {
-    const { frames } = item.clip;
-    const target = frames.at(-1).at - 1;
-    render(
-      Math.max(
-        0,
-        frames.findLastIndex(({ at }) => at <= target),
-      ),
+  function frameBeforeMarker(frames) {
+    const targetTime = frames.at(-1).at - 1;
+    return Math.max(
+      0,
+      frames.findLastIndex(({ at }) => at <= targetTime),
     );
+  }
+  before.onclick = () => {
+    render(frameBeforeMarker(item.clip.frames));
     stop();
   };
   slider.oninput = () => {
@@ -141,7 +154,13 @@ export function createReplayPlayer() {
   function close() {
     stop();
     comparison.close();
-    if (dialog.open) dialog.close();
+    overview.close();
+    if (dialog.open) {
+      dialog.close();
+      const origin = launcher;
+      launcher = null;
+      if (origin?.isConnected) origin.focus({ preventScroll: true });
+    }
   }
   $('[data-replay="close"]').onclick = close;
   dialog.addEventListener("cancel", (e) => {
@@ -164,7 +183,14 @@ export function createReplayPlayer() {
     open(entry, onRetry, onTarget = null) {
       stop();
       comparison.close();
-      item = entry;
+      overview.close();
+      if (!dialog.open) launcher = document.activeElement;
+      const exam = document.getElementById("examScreen");
+      const fromScorecard = Boolean(exam && !exam.hidden && exam.querySelector(".examList .bad"));
+      item = {
+        ...entry,
+        compareSide: entry.compareSide || (fromScorecard && entry.mode === "side"),
+      };
       retryAction = onRetry;
       targetAction = onTarget;
       const hasDrill = Boolean(onTarget && entry.drill);
@@ -190,22 +216,28 @@ export function createReplayPlayer() {
             " 秒）。结算：" +
             detail
           : "结算：" + detail + "。圆圈标记结算位置。";
+      $(".replay-detail").dataset.marker = marker.kind;
+      $(".replay-mark span").textContent = marker.kind === "incident" ? "首次失误" : "结算";
       slider.max = String(last);
       slider.disabled = play.disabled = jump.disabled = last === 0;
       retry.hidden = !onRetry;
       original.hidden = Boolean(item.compareSide);
-      before.hidden = !item.compareSide;
+      before.hidden = !(item.compareSide || marker.kind === "incident");
       before.disabled = last === 0;
       dialog.classList.toggle("is-comparing", Boolean(item.compareSide));
       if (!dialog.open) dialog.showModal();
-      if (item.compareSide) void comparison.open();
-      render(last);
+      if (item.compareSide) comparison.open();
+      else void overview.open(mode, false);
+      render(fromScorecard && marker.kind === "incident" ? frameBeforeMarker(clip.frames) : last);
       stop();
+      (play.disabled ? $('[data-replay="close"]') : play).focus({ preventScroll: true });
     },
     isOpen: () => dialog.open,
+    navigatePad: disposeNavigation.step,
     close,
     dispose() {
       close();
+      disposeNavigation();
       dialog.remove();
     },
   };

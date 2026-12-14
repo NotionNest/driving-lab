@@ -1,4 +1,4 @@
-import Cockpit from "../gameplay/cockpit.js";
+import { createReplaySurface, replaySurfaceMarkup } from "./scene-surface.js";
 
 export const comparisonMarkup = `
   <section class="replay-compare" aria-label="侧方停车同帧对照" hidden>
@@ -8,16 +8,14 @@ export const comparisonMarkup = `
     </div>
     <div class="replay-compare-grid" data-view="cockpit">
       <figure id="replay-cockpit-figure" class="replay-figure replay-cockpit">
-        <figcaption><b>驾驶舱</b><span>观察后视镜里的参照物</span></figcaption>
-        <canvas id="replay-cockpit" role="img" width="880" height="560" aria-label="驾驶舱回放：前窗和三面后视镜"></canvas>
+        <figcaption><b>3D 驾驶舱</b><span>观察后视镜里的参照物</span></figcaption>
+        ${replaySurfaceMarkup}
       </figure>
       <figure id="replay-outside-figure" class="replay-figure replay-outside">
         <figcaption><b id="replay-outside-title">3D 外部视角</b><span>橙圈是失误或结算位置</span></figcaption>
-        <div class="replay-3d-host" hidden></div>
-        <div class="replay-map-slot"></div>
+        ${replaySurfaceMarkup}
       </figure>
     </div>
-    <p class="replay-render-status" role="status" hidden></p>
     <p class="replay-focus"><b>这一帧怎么看</b> <span></span></p>
   </section>`;
 
@@ -35,105 +33,44 @@ const incidentCues = {
   压到路沿线: "在右后视镜找路沿，再用外部橙圈确认车身哪里压过了线。",
 };
 
-export function createSideComparison(root, map, originalSlot) {
+export function createSideComparison(root, onUnavailable) {
   const $ = (selector) => root.querySelector(selector);
-  const host = $(".replay-3d-host");
   const grid = $(".replay-compare-grid");
-  const status = $(".replay-render-status");
-  const cockpit = $("#replay-cockpit").getContext("2d");
-  let scene = null;
-  let serial = 0;
-  let last = null;
-
-  function repaintOutside() {
-    if (!scene || !last || host.clientWidth === 0) return;
-    try {
-      scene.draw(last.frame, last.marker);
-    } catch {
-      fallback("3D 回放中断，已切到同一帧的俯视轨迹。");
-    }
-  }
-  const observer = new ResizeObserver(repaintOutside);
+  const cabin = createReplaySurface($(".replay-cockpit"), "cockpit", onUnavailable);
+  const outside = createReplaySurface($(".replay-outside"), "outside", onUnavailable);
 
   function select(view) {
     grid.dataset.view = view;
     for (const button of root.querySelectorAll("button[data-view]"))
       button.setAttribute("aria-pressed", String(button.dataset.view === view));
-    repaintOutside();
+    cabin.redraw();
+    outside.redraw();
   }
   root.querySelector(".replay-views").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-view]");
     if (button) select(button.dataset.view);
   });
 
-  function note(message) {
-    status.textContent = message;
-    status.hidden = !message;
-  }
-  function fallback(message) {
-    scene?.dispose();
-    scene = null;
-    host.hidden = true;
-    map.hidden = false;
-    $("#replay-outside-title").textContent = "俯视轨迹";
-    last?.drawMap();
-    note(message);
-  }
-
-  function close() {
-    serial++;
-    observer.disconnect();
-    scene?.dispose();
-    scene = null;
-    last = null;
-    host.hidden = true;
-    root.hidden = true;
-    note("");
-    originalSlot.append(map);
-    map.hidden = false;
-  }
-
-  async function open() {
-    const id = ++serial;
-    root.hidden = false;
-    select("cockpit");
-    $(".replay-map-slot").append(map);
-    $("#replay-outside-title").textContent = "外部视角";
-    note("正在加载 3D，暂时显示俯视轨迹。");
-    try {
-      const { createSideScene } = await import("../three/side-scene.js");
-      if (id !== serial) return;
-      scene = createSideScene(
-        host,
-        () => {
-          if (id === serial) fallback("3D 回放中断，已切到同一帧的俯视轨迹。");
-        },
-        { replay: true },
-      );
-      host.hidden = false;
-      map.hidden = true;
-      $("#replay-outside-title").textContent = "3D 外部视角";
-      note("");
-      observer.observe(host);
-      repaintOutside();
-    } catch {
-      if (id === serial) fallback("当前浏览器无法播放 3D，已用俯视轨迹对照。");
-    }
-  }
-
   return {
-    close,
-    open,
-    draw({ state, frame, marker, drawMap }) {
+    close() {
+      cabin.close();
+      outside.close();
+      root.hidden = true;
+    },
+    open() {
+      root.hidden = false;
+      select("cockpit");
+      void cabin.open("side", true);
+      void outside.open("side", true);
+    },
+    draw({ state, frame, marker, trail }) {
       state.side.stage = frame.sideStage ?? 0;
-      Cockpit.draw(cockpit, state, "side", { teach: true, replay: true });
       $(".replay-focus span").textContent =
         (marker?.kind === "incident" && incidentCues[marker.label]) ||
         cues[frame.sideStage] ||
         cues[0];
-      last = { frame, marker, drawMap };
-      if (scene) repaintOutside();
-      else drawMap();
+      cabin.draw(state, null, true);
+      outside.draw(state, marker, false, trail);
     },
   };
 }

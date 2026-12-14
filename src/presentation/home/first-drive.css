@@ -1,0 +1,42 @@
+.handbook-guide {
+  min-height: 38px;
+  background: #f3dbab;
+  color: #173443;
+  border: 1px solid #f3dbab;
+  border-radius: 4px;
+  font-weight: 780;
+}
+.handbook-guide:hover,
+.handbook-guide[data-selected="true"] {
+  background: #fff1d0;
+  color: #743119;
+}
+.first-drive {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  right: 8px;
+  max-width: min(calc(100% - 16px), 510px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  color: #173443;
+  background: #fff0d0;
+  border: 1px solid #9b7953;
+  border-left: 4px solid #af4f2d;
+  border-radius: 4px;
+  font-size: clamp(11px, 2vw, 13px);
+}
+.first-drive-copy {
+  display: grid;
+  gap: 2px;
+}
+.first-drive button {
+  flex: none;
+  padding: 4px 7px;
+  color: #fff0d0;
+  background: #713a29;
+  border: 1px solid #713a29;
+  border-radius: 3px;
+}

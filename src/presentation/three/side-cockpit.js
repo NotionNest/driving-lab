@@ -5,6 +5,7 @@ const mirrorSpecs = [
   { name: "center", x: 0, y: 0.74, w: 0.53, h: 0.27, side: 0 },
   { name: "right", x: 0.66, y: -0.27, w: 0.42, h: 0.34, side: 1 },
 ];
+export const mirrorCarLayer = 2;
 const DEG = Math.PI / 180;
 
 /** All three mirrors draw the same live world; the cabin is never reflected into itself. */
@@ -204,6 +205,7 @@ export function createSideCockpit(renderer, world, car) {
       generateMipmaps: false,
     });
     const reflection = new THREE.PerspectiveCamera(side ? 40 : 29, 2, 0.09, 112);
+    if (side) reflection.layers.enable(mirrorCarLayer);
     mesh(trim, roundedGeometry(w + 0.061, h + 0.084, 0.064), black, x, y, 0.21);
     const rim = mesh(trim, roundedGeometry(w + 0.032, h + 0.046, 0.051), frame, x, y, 0.235);
     const glass = material(new THREE.MeshBasicMaterial({ map: target.texture, toneMapped: false }));
@@ -257,11 +259,11 @@ export function createSideCockpit(renderer, world, car) {
           teach && ((side === 1 && stage <= 2) || (side === -1 && stage === 3)) ? hint : frame;
         place(
           reflection,
-          side * 1.26,
+          side * 1.39,
           side ? 1.11 : 1.37,
           side ? -0.61 : 0.4,
-          Math.PI - side * 0.46,
-          side ? 0.23 : 0.11,
+          Math.PI - side * 0.34,
+          side ? 0.26 : 0.11,
         );
         renderer.setRenderTarget(target);
         renderer.render(world, reflection);

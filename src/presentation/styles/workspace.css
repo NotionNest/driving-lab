@@ -23,8 +23,6 @@ a:focus-visible {
   outline-offset: 3px;
 }
 .ui-shell {
-  display: grid;
-  grid-template-columns: 222px minmax(0, 1fr);
   min-height: 100vh;
 }
 .ui-skip {
@@ -41,142 +39,8 @@ a:focus-visible {
 .ui-skip:focus {
   transform: none;
 }
-.ui-sidebar {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-self: start;
-  padding: 22px 16px 16px;
-  background: #121b1f;
-  border-right: 1px solid #29383e;
-  gap: 27px;
-}
-.ui-brand {
-  width: 100%;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 0 3px;
-  text-align: left;
-  background: transparent;
-  border: 0;
-}
-.ui-brand:hover {
-  background: transparent;
-}
-.ui-brand b {
-  font-size: 22px;
-  line-height: 1.1;
-  letter-spacing: 0.03em;
-  display: block;
-}
-.ui-brand small {
-  display: block;
-  color: #9eafa8;
-  font:
-    700 9px ui-monospace,
-    monospace;
-  letter-spacing: 0.18em;
-  margin-top: 4px;
-}
-.ui-mark {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  color: #19281b;
-  border-radius: 11px;
-  background: var(--accent);
-  flex: none;
-}
-.ui-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  width: 100%;
-}
-.ui-nav-link {
-  display: flex;
-  gap: 11px;
-  min-height: 43px;
-  align-items: center;
-  color: #bccac6;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  text-align: left;
-  padding: 8px 11px;
-}
-.ui-nav-link:hover:not(:disabled) {
-  background: #1d2a2d;
-}
-.ui-nav-link.is-current,
-.ui-nav-link.is-current:hover {
-  color: #e6ffc9;
-  background: #23362b;
-  border-color: #425b43;
-  font-weight: 700;
-}
-.ui-nav-link.is-current svg {
-  color: var(--accent);
-}
-.ui-version {
-  align-self: flex-start;
-  margin-top: auto;
-  padding: 4px 8px;
-  border: 1px solid #364749;
-  color: #b3c5be;
-  border-radius: 5px;
-  font:
-    600 11px ui-monospace,
-    monospace;
-  letter-spacing: 0.06em;
-}
 .ui-column {
   min-width: 0;
-}
-.ui-topbar {
-  min-height: 65px;
-  padding: 10px clamp(16px, 3vw, 43px);
-  border-bottom: 1px solid #2a393e;
-  background: #11191c;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.ui-crumb {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #c3d1cd;
-  font-size: 14px;
-}
-.ui-crumb i {
-  color: #79928a;
-  font-style: normal;
-}
-.ui-crumb b {
-  color: #edf5ee;
-  font-weight: 650;
-}
-.ui-device {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  color: #c2d1cb;
-}
-.ui-device svg {
-  color: #a4b6ad;
-  flex: none;
-}
-.ui-device.is-connected svg {
-  color: var(--accent);
 }
 main.ui-workspace {
   width: 100%;
@@ -392,89 +256,16 @@ main.ui-workspace {
   font-size: 13px;
 }
 @media (max-width: 1040px) {
-  .ui-shell {
-    grid-template-columns: 185px minmax(0, 1fr);
-  }
-  .ui-sidebar {
-    padding-inline: 12px;
-  }
   .ui-entry-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 790px) {
-  .ui-shell {
-    display: block;
-  }
-  .ui-sidebar {
-    height: auto;
-    position: static;
-    padding: 12px 14px 7px;
-    border: 0;
-    border-bottom: 1px solid #29383e;
-    gap: 10px;
-  }
-  .ui-brand {
-    width: auto;
-    align-self: flex-start;
-  }
-  .ui-brand b {
-    font-size: 19px;
-  }
-  .ui-brand small,
-  .ui-version {
-    display: none;
-  }
-  .ui-mark {
-    width: 32px;
-    height: 32px;
-  }
-  .ui-nav {
-    flex-direction: row;
-    gap: 4px;
-  }
-  .ui-nav-link {
-    flex: 1;
-    min-width: 0;
-    min-height: 40px;
-    gap: 6px;
-    padding: 5px 7px;
-    font-size: 13px;
-    justify-content: center;
-    text-align: center;
-  }
-  .ui-nav-link svg {
-    width: 17px;
-    height: 17px;
-    flex: none;
-  }
-  .ui-topbar {
-    min-height: 49px;
-  }
   main.ui-workspace {
     padding-top: 16px;
   }
 }
 @media (max-width: 465px) {
-  .ui-nav-link {
-    gap: 4px;
-    padding-inline: 2px;
-    font-size: 12px;
-  }
-  .ui-nav-link svg {
-    width: 15px;
-    height: 15px;
-  }
-  .ui-topbar {
-    gap: 5px;
-  }
-  .ui-crumb,
-  .ui-device {
-    font-size: 12px;
-  }
-  .ui-device svg {
-    width: 16px;
-  }
   .ui-entry-grid {
     grid-template-columns: 1fr;
   }

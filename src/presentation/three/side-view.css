@@ -41,3 +41,26 @@
     border-radius: 0;
   }
 }
+
+.scene-message:not([hidden]) {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 15px;
+  color: #f9edd2;
+  background: #172f3d;
+  text-align: center;
+}
+.scene-message p {
+  max-width: 48ch;
+  margin: 0 0 10px;
+}
+#drive:not([data-scene="ready"]) :is(.controls, .touch) {
+  visibility: hidden;
+}
+#drive:not([data-scene="ready"]) #driveFeedbackSlot {
+  visibility: hidden;
+}
