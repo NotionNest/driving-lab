@@ -409,6 +409,9 @@
   #drive[data-game-hud] .pilot-shortcuts:has(#quickLookHelp:not([hidden])) {
     display: flex;
   }
+  #drive[data-game-hud]:has(#quickLookHelp:not([hidden])) #hillPanel:not([hidden]) {
+    bottom: calc(var(--pilot-safe) + 38px);
+  }
   .pilot-shortcuts:has(#quickLookHelp:not([hidden])) > span:not(#quickLookHelp) {
     display: none;
   }
@@ -416,6 +419,12 @@
 
 @media (pointer: coarse), (max-width: 660px) {
   .mouse-look-help {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  #drive[data-game-hud]:not([data-pad-ready]) .pilot-shortcuts:has(#quickLookHelp:not([hidden])) {
     display: none;
   }
 }

@@ -374,8 +374,7 @@ export function createCourseScene(
     ridge.rotation.x = hoodTop.rotation.x;
     hood.traverse((object) => object.layers.set(1));
   }
-  const sideLook = course === "free" && !replay;
-  const cabin = createSideCockpit(renderer, scene, car.root, sideLook);
+  const cabin = createSideCockpit(renderer, scene, car.root);
   camera.layers.enable(mirrorCarLayer);
   overhead.layers.enable(mirrorCarLayer);
   const aimDrivingCamera = createDrivingCamera(plane.length(halfLength), mirrorCarLayer);
@@ -424,7 +423,7 @@ export function createCourseScene(
     delete screen.dataset.look;
     delete screen.dataset.lookPitch;
     screen.removeAttribute("data-looking");
-    if (sideLook && next === "cockpit")
+    if (!replay && next === "cockpit")
       screen.setAttribute(
         "aria-description",
         "按住十字键左右或 J / L 看侧窗，也可按住鼠标右键拖动环顾。",
@@ -491,8 +490,8 @@ export function createCourseScene(
       const lastPoint = trail.at(-1);
       const signature = [
         activeView,
-        sideLook && activeView === "cockpit" ? look : 0,
-        sideLook && activeView === "cockpit" ? pitch : 0,
+        !replay && activeView === "cockpit" ? look : 0,
+        !replay && activeView === "cockpit" ? pitch : 0,
         width,
         height,
         x,
@@ -534,7 +533,7 @@ export function createCourseScene(
       if (direct) {
         hood.position.copy(car.root.position);
         hood.rotation.copy(car.root.rotation);
-        if (sideLook) {
+        if (!replay) {
           screen.dataset.look = ((look * 180) / Math.PI).toFixed(1);
           screen.dataset.lookPitch = ((pitch * 180) / Math.PI).toFixed(1);
           screen.toggleAttribute("data-looking", Math.abs(look) > 0.38 || pitch > 0.18);

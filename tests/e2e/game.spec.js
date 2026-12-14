@@ -605,17 +605,20 @@ test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Thre
     }, value);
   await rb(1);
   await expect(page.locator("#road")).toHaveAttribute("data-camera", "overview");
-  await rb(0);
-  await rb(1);
+  for (const view of ["bumper", "chase", "cockpit"]) {
+    await rb(0);
+    await rb(1);
+    await expect(page.locator("#road")).toHaveAttribute("data-camera", view);
+  }
   await expect(cockpit).toBeVisible();
   await rb(0);
   await expect(page.locator("#gear")).toHaveText("R");
 
   const bounds = await cockpit.boundingBox();
   const crops = [
-    ["left", 0.14, 0.64],
-    ["center", 0.5, 0.11],
-    ["right", 0.86, 0.64],
+    ["left", 0.3, 0.42],
+    ["center", 0.65, 0.32],
+    ["right", 0.91, 0.42],
   ];
   const capture = (x, y) =>
     page.screenshot({

@@ -382,6 +382,7 @@ export function mountGame({
     $("driveManualButton").hidden = lockedCockpit();
     $("viewBox").disabled = locked || !scene3d;
     $("drive").toggleAttribute("data-camera-locked", locked);
+    $("quickLookHelp").hidden = !scene3d || view !== "cockpit";
     $("viewBox").textContent = locked
       ? examRun()
         ? "考试 · 驾驶舱"
@@ -404,7 +405,7 @@ export function mountGame({
     view = next;
     headAngle = headPitch = 0;
     pointerLook?.cancel();
-    $("quickLookHelp").hidden = mode !== "free" || view !== "cockpit";
+
     scene3d?.setView(next);
     updateViewButton();
     draw();
@@ -855,7 +856,7 @@ export function mountGame({
     view = "cockpit";
     headAngle = headPitch = 0;
     pointerLook?.cancel();
-    $("quickLookHelp").hidden = m !== "free";
+
     waitForDriveNeutral = false;
     keys.clear();
     $("garage").hidden = m !== "garage";
@@ -1159,7 +1160,7 @@ export function mountGame({
         padRecovery.isPaused() ||
         nonDriving.has(mode) ||
         !drivingKeys.has(e.code) ||
-        ((e.code === "KeyJ" || e.code === "KeyL") && (mode !== "free" || view !== "cockpit")) ||
+        ((e.code === "KeyJ" || e.code === "KeyL") && view !== "cockpit") ||
         e.metaKey ||
         e.ctrlKey ||
         e.altKey
@@ -1183,7 +1184,6 @@ export function mountGame({
   pointerLook = installPointerLook(
     $("side3dSurface"),
     () =>
-      mode === "free" &&
       view === "cockpit" &&
       !!scene3d &&
       !manualOpen() &&
@@ -1283,7 +1283,7 @@ export function mountGame({
       if (pad.shift && !prevPad.shift) shift();
       if (manual && pad.lower && !prevPad.lower) shift(-1);
       if (pad.view && !prevPad.view) cycleView();
-      if (mode === "free" && view === "cockpit") {
+      if (view === "cockpit") {
         const keyboardLook = Number(keys.has("KeyL")) - Number(keys.has("KeyJ"));
         const direction = keyboardLook || pad.look;
         if (direction) pointerLook.cancel();

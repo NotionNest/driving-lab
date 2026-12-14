@@ -28,6 +28,7 @@ test("七个训练场默认 Three.js，只有一个驾驶舱入口", async ({ pa
     await page.goto("http://localhost/#" + course);
     const cab = page.getByRole("img", { name: name + " 3D 驾驶舱：前方视野与三面实时后视镜" });
     await expect(cab).toBeVisible();
+    await expect(cab).toHaveAttribute("data-look", "0.0");
     await expect.poll(() => cab.boundingBox()).toEqual({ x: 0, y: 0, width: 960, height: 660 });
     await expect(page.locator(".driving-bar")).toHaveCount(0);
     const canvas = await cab.elementHandle();
@@ -40,8 +41,13 @@ test("七个训练场默认 Three.js，只有一个驾驶舱入口", async ({ pa
     expect(
       await road.evaluate((el, old) => el === old && Boolean(el.getContext("webgl2")), canvas),
     ).toBe(true);
-    await choosePause(page, "进驾驶舱");
+    await page.keyboard.press("v");
+    await expect(road).toHaveAttribute("data-camera", "bumper");
+    await page.keyboard.press("v");
+    await expect(road).toHaveAttribute("data-camera", "chase");
+    await page.keyboard.press("v");
     await expect(cab).toBeVisible();
+    await expect(cab).toHaveAttribute("data-look", "0.0");
     await expect(gear).toHaveText(before);
   }
 });
@@ -59,8 +65,15 @@ test("五个考试站自动进入 Three.js，失去 WebGL 暂停而非降级", a
     await expect(page.locator("#viewChase")).toBeHidden();
     await page.keyboard.press("v");
     await expect(page.locator("#road")).toHaveAttribute("data-camera", "cockpit");
+    await expect(canvas).toHaveAttribute("data-look", "0.0");
     await expect(page.locator("#hint")).toBeHidden();
     await expect(page.locator("#driveManualSheet")).toBeHidden();
+    if (i === 0) {
+      await page.keyboard.down("j");
+      await expect(canvas).toHaveAttribute("data-look", "-60.0", { timeout: 12000 });
+      await page.keyboard.up("j");
+      await expect(canvas).toHaveAttribute("data-look", "0.0", { timeout: 12000 });
+    }
     if (i === names.length - 1) {
       await canvas.evaluate((el) => el.dispatchEvent(new Event("webglcontextlost")));
       await expect(page.locator("#road")).toHaveCount(0);

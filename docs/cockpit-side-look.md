@@ -21,6 +21,8 @@
 
 资料：[Three.js PerspectiveCamera](https://threejs.org/docs/pages/PerspectiveCamera.html)、[Object3D.localToWorld](https://threejs.org/docs/pages/Object3D.html#localToWorld)、[WebGLRenderTarget](https://threejs.org/manual/pages/rendertargets.html)、[Forza Motorsport 默认手柄操作](https://support.forza.net/hc/en-us/articles/20964254277267-Forza-Motorsport-Accessibility-Support)。
 
-现已在自由驾驶的驾驶舱启用首版：十字键左 / 右或 J / L 按住快看 ±60°，松开平滑回正，三面镜仍实时渲染。右摇杆精细离合、RB / V 切视角、车辆物理与计时规则保持不变。其他训练、考试和回放继续使用原驾驶舱。实体手柄与舒适角度待实机体验。
+首版曾在自由驾驶的驾驶舱先行启用：十字键左 / 右或 J / L 按住快看 ±60°，松开平滑回正，三面镜仍实时渲染。右摇杆精细离合、RB / V 切视角、车辆物理与计时规则保持不变。实体手柄与舒适角度待实机体验。
 
 按自由驾驶试玩反馈，眼点从靠近方向盘的位置后移约 0.43 个场景单位，同时用约 92° 的横向视野设定按屏幕比例换算镜头。保留左右快看，补充鼠标右键拖动（水平 ±60°、垂直 ±15°），松开平滑回正。不锁鼠标，不改变车辆与操控。
+
+新版现在用于七个训练关卡、五个模拟考试站和侧方同帧回放，移除独立的旧座舱叠层。考试与侧方挑战可在驾驶舱内环顾，但仍不能切到其他机位；回放使用居中的驾驶员视角，不接管环顾输入。

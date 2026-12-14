@@ -40,7 +40,7 @@ test("停稳时左右窗视野不同，松开平滑回正；换到俯视不转�
   await expect(road).not.toHaveAttribute("data-look");
 });
 
-test("短横屏十字键快看；暂停时按住不透传，其他训练不开启", async ({ page }) => {
+test("短横屏十字键快看；暂停时按住不透传，手动挡训练同样能环顾", async ({ page }) => {
   test.setTimeout(60000);
   await page.setViewportSize({ width: 740, height: 390 });
   await page.addInitScript(() => {
@@ -78,8 +78,18 @@ test("短横屏十字键快看；暂停时按住不透传，其他训练不开�
   await set(14, 0);
   await page.goto("http://localhost/#manual");
   await expect(road).toHaveAttribute("aria-label", /手动挡起步/);
-  await expect(road).not.toHaveAttribute("data-look");
-  await expect(page.locator("#quickLookHelp")).toBeHidden();
+  await expect(road).toHaveAttribute("data-look", "0.0");
+  await expect(page.locator("#quickLookHelp")).toBeVisible();
+  await page.keyboard.down("l");
+  await expect(road).toHaveAttribute("data-look", "60.0", { timeout: 12000 });
+  await page.keyboard.up("l");
+  await expect(road).toHaveAttribute("data-look", "0.0", { timeout: 12000 });
+  await page.mouse.move(390, 205);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(500, 125, { steps: 4 });
+  await expect(road).toHaveAttribute("data-look-pitch", "15.0", { timeout: 12000 });
+  await page.mouse.up({ button: "right" });
+  await expect(road).toHaveAttribute("data-look-pitch", "0.0", { timeout: 12000 });
 });
 
 test("自由驾驶右键拖动可横看和抬头，左键不接管，松开回正", async ({ page }) => {
