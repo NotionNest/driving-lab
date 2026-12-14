@@ -416,3 +416,9 @@
     display: none;
   }
 }
+
+@media (pointer: coarse), (max-width: 660px) {
+  .mouse-look-help {
+    display: none;
+  }
+}

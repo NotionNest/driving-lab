@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { installDriverInterior } from "./driver-interior.js";
+import { DRIVER_EYE, DRIVER_REST_PITCH, driverVerticalFov } from "./driver-view.js";
 
 const mirrorSpecs = [
   { name: "left", x: -0.66, y: -0.27, w: 0.42, h: 0.34, side: -1 },
@@ -234,9 +235,9 @@ export function createSideCockpit(renderer, world, car, sideLook = false) {
 
   const dimensions = new THREE.Vector2();
   return {
-    draw(state, aspect, teach, look = 0) {
+    draw(state, aspect, teach, look = 0, pitch = 0) {
       const tall = aspect < 0.88;
-      const fov = tall ? 72 : sideLook ? 61 : aspect < 1.3 ? 58 : 48;
+      const fov = sideLook ? driverVerticalFov(aspect) : tall ? 72 : aspect < 1.3 ? 58 : 48;
       if (camera.aspect !== aspect || camera.fov !== fov) {
         camera.aspect = aspect;
         camera.fov = fov;
@@ -261,7 +262,18 @@ export function createSideCockpit(renderer, world, car, sideLook = false) {
           reflection.updateProjectionMatrix();
         }
       }
-      place(camera, -0.37, 1.34, -0.55, sideLook ? look : 0, tall ? 0.13 : 0.1);
+      if (sideLook) {
+        place(
+          camera,
+          DRIVER_EYE.x,
+          DRIVER_EYE.y,
+          DRIVER_EYE.z,
+          look,
+          -Math.tan(DRIVER_REST_PITCH + pitch),
+        );
+      } else {
+        place(camera, -0.37, 1.34, -0.55, 0, tall ? 0.13 : 0.1);
+      }
       driverWheel.rotation.z = -state.steer * 1.55;
       const frameKey = sideLook
         ? [state.x, state.y, state.a, state.contact, state.steer, aspect].join(":")

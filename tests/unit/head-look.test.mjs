@@ -26,3 +26,14 @@ test("十字键快看不改转向或右摇杆离合，快看未回中不能恢�
   buttons[14].value = 1;
   assert.equal(readPad({ buttons }).look, 0);
 });
+
+test("宽屏不因比例变大把镜头拉成超广角；窄屏有合理上下界", async () => {
+  const { driverVerticalFov, DRIVER_EYE } =
+    await import("../../src/presentation/three/driver-view.js");
+  assert.ok(DRIVER_EYE.z > -0.3);
+  const horizontal = (aspect) =>
+    2 * Math.atan(Math.tan((driverVerticalFov(aspect) * Math.PI) / 360) * aspect);
+  assert.ok(Math.abs(horizontal(16 / 9) - horizontal(1911 / 924)) < 1e-8);
+  assert.ok(driverVerticalFov(740 / 390) < 61);
+  assert.equal(driverVerticalFov(390 / 844), 72);
+});

@@ -420,7 +420,14 @@ export function createCourseScene(
     lastSignature = null;
     screen.dataset.camera = next;
     delete screen.dataset.look;
+    delete screen.dataset.lookPitch;
     screen.removeAttribute("data-looking");
+    if (sideLook && next === "cockpit")
+      screen.setAttribute(
+        "aria-description",
+        "按住十字键左右或 J / L 看侧窗，也可按住鼠标右键拖动环顾。",
+      );
+    else screen.removeAttribute("aria-description");
     screen.setAttribute(
       "aria-label",
       replay
@@ -443,7 +450,7 @@ export function createCourseScene(
   host.append(screen);
   return {
     setView,
-    draw(state, marker = null, immersive = false, teach = false, trail = [], look = 0) {
+    draw(state, marker = null, immersive = false, teach = false, trail = [], look = 0, pitch = 0) {
       const { x, y, a, steer, contact } = state;
       if (disposed || host.clientWidth === 0) return;
       const width = Math.max(1, Math.min(immersive ? 1920 : 1100, host.clientWidth));
@@ -481,6 +488,7 @@ export function createCourseScene(
       const signature = [
         activeView,
         sideLook && activeView === "cockpit" ? look : 0,
+        sideLook && activeView === "cockpit" ? pitch : 0,
         width,
         height,
         x,
@@ -523,9 +531,10 @@ export function createCourseScene(
         hood.rotation.copy(car.root.rotation);
         if (sideLook) {
           screen.dataset.look = ((look * 180) / Math.PI).toFixed(1);
-          screen.toggleAttribute("data-looking", Math.abs(look) > 0.38);
+          screen.dataset.lookPitch = ((pitch * 180) / Math.PI).toFixed(1);
+          screen.toggleAttribute("data-looking", Math.abs(look) > 0.38 || pitch > 0.18);
         }
-        cabin.draw(state, width / height, teach, look);
+        cabin.draw(state, width / height, teach, look, pitch);
         return;
       }
       if (activeView === "overview") {
