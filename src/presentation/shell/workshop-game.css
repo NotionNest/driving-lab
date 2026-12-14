@@ -229,3 +229,61 @@
     padding: 4px 6px;
   }
 }
+
+/* Set the palette at shell specificity: the original paper defaults still
+   apply to plots and diagrams, not to controls over the dark station. */
+.ui-shell.ui-shell-workshop.ui-game-station {
+  --station-ink: #f6e7c9;
+  --station-muted: #c4d0cc;
+  --station-amber: #ffc488;
+  color: var(--station-ink);
+  background: radial-gradient(ellipse at 23% 18%, #284652, #101e27 70%);
+}
+.ui-shell.ui-game-station :is(#lab, #garage)[data-workshop-station] {
+  --shop-ink: #f6e7c9;
+  --shop-muted: #c4d0cc;
+  --shop-rule: #65818a;
+  --shop-red: #ffbb79;
+}
+.ui-shell.ui-game-station #lab .labFrame {
+  --shop-ink: #173443;
+  --shop-muted: #43575a;
+  --shop-red: #a3371d;
+  color: #173443;
+}
+.ui-shell.ui-game-station #lab .labFrame h3 {
+  color: #173443;
+}
+.ui-shell.ui-game-station #lab .labFrame svg {
+  height: clamp(145px, 45dvh, 470px);
+  object-fit: contain;
+  background: #dceae4;
+}
+.ui-shell.ui-game-station #lab :is(.legend, .labLegend, .labTime label, .labFormula, .labFooter) {
+  color: #e7ead7;
+}
+.ui-shell.ui-game-station #lab .labFooter {
+  border-color: #637d85;
+  background: #172f38;
+}
+.ui-shell.ui-game-station .pad-workspace {
+  --pad-ink: #f6e7c9;
+  --pad-muted: #c4d0cc;
+  --pad-rule: #6b858c;
+  --pad-red: #ffbf83;
+}
+.ui-shell.ui-game-station .pad-workspace .pad-status[data-ready="true"] strong {
+  color: #bce8c6;
+}
+.ui-shell.ui-game-station .pad-workspace .pad-status strong,
+.ui-shell.ui-game-station .pad-workspace .pad-slider label,
+.ui-shell.ui-game-station .pad-workspace .pad-table th,
+.ui-shell.ui-game-station .pad-workspace .pad-table td {
+  color: var(--station-ink);
+}
+.ui-shell.ui-game-station .pad-workspace .pad-slider output {
+  color: #ffc488;
+}
+.ui-shell.ui-game-station .pad-workspace .pad-drawing {
+  max-height: 28dvh;
+}

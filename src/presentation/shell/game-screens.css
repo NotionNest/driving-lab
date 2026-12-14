@@ -151,4 +151,14 @@
 /* Keep guided first-drive messages above the pinned gameplay surface. */
 .ui-shell-game-hud .first-drive {
   z-index: 6;
+  top: max(55px, 12%);
+  right: var(--pilot-safe, 12px);
+  max-width: min(345px, 43vw);
+}
+.ui-shell-game-hud .first-drive-copy {
+  min-width: 0;
+}
+
+.ui-exam-game-screen .exam-footer small {
+  color: #e3e8d3;
 }

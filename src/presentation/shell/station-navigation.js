@@ -59,8 +59,10 @@ export function installStationNavigation(root, back) {
       return;
     }
     const pressed = (i) => (device.buttons[i]?.value ?? 0) > 0.5;
-    const x = device.axes?.[0] ?? 0;
-    const y = device.axes?.[1] ?? 0;
+    // Calibration measures the stick; only the D-pad moves its menu focus.
+    const calibrating = root.classList.contains("ui-view-controller");
+    const x = calibrating ? 0 : (device.axes?.[0] ?? 0);
+    const y = calibrating ? 0 : (device.axes?.[1] ?? 0);
     const stick =
       Math.max(Math.abs(x), Math.abs(y)) >= 0.6
         ? Math.abs(x) > Math.abs(y)
