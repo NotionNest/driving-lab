@@ -591,3 +591,20 @@ body:has(.ui-shell-driving) {
   background: #4e4034;
   color: #ffe6b7;
 }
+
+/* Recovery floats over the paused game instead of pushing controls below the viewport. */
+.ui-shell-driving .ui-game-host {
+  position: relative;
+}
+.ui-shell-driving #padRecovery:not([hidden]) {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  width: min(440px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100% - 20px);
+  margin: auto;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 100vmax #0c1a24b8;
+  border-color: #cf9e6e;
+}

@@ -9,6 +9,7 @@ export function layoutTrainingChrome(host, active) {
     ["#hint", "#driveHintSlot"],
     ["#sideTools", "#driveScenarioSlot"],
     ["#hillTools", "#driveScenarioSlot"],
+    ["#examReviewReturn", "#driveFeedbackSlot"],
     ["#report", "#driveFeedbackSlot"],
     ["#failureReview", "#driveFeedbackSlot"],
     ["#sideReview", "#driveFeedbackSlot"],
