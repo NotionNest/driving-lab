@@ -184,6 +184,7 @@ export function mountGame({
     $("retryScene").hidden = $("exitScene").hidden = !failed;
     overlay.hidden = !text;
     $("drive").dataset.scene = failed ? "error" : text ? "loading" : scene3d ? "ready" : "off";
+    $("endStation").disabled = !scene3d;
     if (failed) $("retryScene").focus({ preventScroll: true });
   }
   function leave3D() {
@@ -492,7 +493,7 @@ export function mountGame({
     } else startStation();
   }
   function endStation() {
-    if (!examRun() || complete) return;
+    if (!scene3d || !examRun() || complete) return;
     complete = true;
     resetPadRecovery();
     state.v = 0;

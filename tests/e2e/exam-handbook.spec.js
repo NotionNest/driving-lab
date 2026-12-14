@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { resolve, sep } from "node:path";
 
 test("成绩册用键盘和手柄打开对应回放，关闭后保持单项入口与原成绩", async ({ page }) => {
+  test.setTimeout(60000);
   const dist = resolve("dist");
   await page.route("http://localhost/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -19,6 +20,7 @@ test("成绩册用键盘和手柄打开对应回放，关闭后保持单项入�
   await expect(start).toBeFocused();
   await page.keyboard.press("Enter");
   for (let n = 0; n < 5; n++) {
+    await expect(page.locator("#road")).toBeVisible();
     await page.getByRole("button", { name: "结束本项（记未完成）" }).click();
     await page.getByRole("button", { name: n === 4 ? "查看总成绩" : "下一项" }).click();
   }

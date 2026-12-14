@@ -113,8 +113,10 @@ test("从考试入口到成绩回放、重练和返回均无需鼠标", async ({
   await pad.tap(0);
   for (let i = 1; i <= 5; i++) {
     await expect(page.locator("#examProgress")).toHaveText(new RegExp(i + " / 5"));
+    const end = button(page, "结束本项（记未完成）");
+    await expect(end).toBeEnabled();
     await pad.tap(12);
-    await expect(button(page, "结束本项（记未完成）")).toBeFocused();
+    await expect(end).toBeFocused();
     await pad.tap(0);
     const next = button(page, i === 5 ? "查看总成绩" : "下一项");
     await expect(next).toBeFocused();

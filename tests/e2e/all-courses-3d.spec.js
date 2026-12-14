@@ -60,6 +60,7 @@ test("五个考试站自动进入 Three.js，失去 WebGL 暂停而非降级", a
       await canvas.evaluate((el) => el.dispatchEvent(new Event("webglcontextlost")));
       await expect(page.locator("#road")).toHaveCount(0);
       await expect(page.getByText(/当前一轮已暂停/)).toBeVisible();
+      await expect(page.getByRole("button", { name: "结束本项（记未完成）" })).toBeDisabled();
       await page.getByRole("button", { name: "重试 3D", exact: true }).click();
       await expect(canvas).toBeVisible();
       await expect(page.locator("#examProgress")).toHaveText(/5 \/ 5/);

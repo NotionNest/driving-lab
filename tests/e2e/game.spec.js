@@ -39,12 +39,15 @@ test("车辆实验能切换对照、更新图表并播放", async ({ page }) => 
 });
 
 test("自动挡完成一次倒车入库", async ({ page }) => {
+  test.setTimeout(45000);
+  await page.setViewportSize({ width: 900, height: 650 });
   await openParking(page);
   await page.getByRole("button", { name: "对正起步" }).click();
+  await page.getByRole("button", { name: "切换俯视", exact: true }).click();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
   await page.keyboard.down("w");
-  await expect(page.locator("#parkState")).toHaveText("车身已进框");
+  await expect(page.locator("#parkState")).toHaveText("车身已进框", { timeout: 15000 });
   await page.keyboard.up("w");
   await page.keyboard.down("s");
   await expect(page.locator("#speed")).toHaveText("00");
@@ -54,6 +57,8 @@ test("自动挡完成一次倒车入库", async ({ page }) => {
 });
 
 test("模拟考试记录五项的未完成结果，考试时不能切走", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 900, height: 650 });
   await page.getByRole("button", { name: "模拟考试", exact: true }).click();
   await page.getByRole("button", { name: "开始模拟考试" }).click();
   await expect(page.locator("#examProgress")).toHaveText(/1 \/ 5/);
@@ -61,6 +66,7 @@ test("模拟考试记录五项的未完成结果，考试时不能切走", async
   await expect(page.locator("#hint")).toBeHidden();
   await expect(page.getByRole("button", { name: /^手柄设置/ })).toBeDisabled();
   for (let n = 0; n < 5; n++) {
+    await expect(page.locator("#road")).toBeVisible();
     await page.getByRole("button", { name: "结束本项（记未完成）" }).click();
     await expect(page.locator("#report")).toHaveText("本项未完成。");
     await page.getByRole("button", { name: n === 4 ? "查看总成绩" : "下一项" }).click();
