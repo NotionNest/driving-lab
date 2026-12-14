@@ -1,0 +1,231 @@
+/* Shared visual language with the driver HUD, without putting teaching plots in 3D. */
+.ui-shell-workshop {
+  --station-ink: #f6e7c9;
+  --station-muted: #bdc9c6;
+  --station-amber: #f2ba80;
+  background: radial-gradient(ellipse at 23% 18%, #203c47, #101e27 65%);
+}
+.ui-shell-workshop main.ui-workspace {
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  padding: clamp(12px, 2vw, 32px);
+  color: var(--station-ink);
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]:not([hidden]) {
+  color: var(--station-ink);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+.workshop-kicker {
+  color: var(--station-amber);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  :is(h1, h2, h3) {
+  color: var(--station-ink);
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  :is(button, input, summary):focus {
+  outline: 2px solid #ffd399;
+  outline-offset: 3px;
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  button[aria-pressed="true"] {
+  color: #142a36;
+  background: #efd1a0;
+  border-color: #fff0c7;
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  :is(.labHead, .garageHeading, .ui-catalog-head) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 15px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  :is(.labHead, .garageHeading, .ui-catalog-head)
+  h1 {
+  margin: 2px 0;
+  padding: 0;
+  background: transparent;
+  font-size: clamp(21px, 3vw, 40px);
+  font-style: normal;
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  :is(.labPageNote, .garageHeading p, .ui-catalog-head p) {
+  margin: 2px 0;
+  color: var(--station-muted);
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  :is(.labPanel, .garageNotes, .pad-panel) {
+  background: #142932;
+  color: var(--station-ink);
+  border: 1px solid #47606a;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.ui-shell-workshop
+  [data-workshop-station]
+  :is(.labResult, .labFormula summary, .partread, .pad-status) {
+  background: #101f28;
+  color: var(--station-ink);
+  border-color: #53696f;
+}
+.ui-shell-workshop
+  [data-workshop-station]
+  :is(.labFooter, .labCopy, .garageNotes > p, .pad-intro, .pad-notice, .pad-slider small) {
+  color: var(--station-muted);
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  :is(.labWrap, .pad-grid) {
+  gap: clamp(8px, 1.5vw, 22px);
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  :is(.labFrame, .garageDrawing) {
+  background: #dce3d6;
+  color: #15313c;
+  border: 1px solid #819994;
+  box-shadow: none;
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  .labFrame
+  h3 {
+  color: #15313c;
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  .garageDrawing
+  > svg {
+  max-height: clamp(190px, 63dvh, 620px);
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+  .pad-drawing {
+  max-height: clamp(108px, 30dvh, 310px);
+}
+@media (max-height: 500px) and (min-width: 650px) {
+  .ui-shell-workshop.ui-game-station
+    :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+    :is(.labPanel, .garageNotes, .pad-panel) {
+    padding: 8px;
+  }
+  .ui-shell-workshop.ui-game-station
+    :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+    :is(.labHead, .garageHeading, .ui-catalog-head)
+    h1 {
+    font-size: 22px;
+  }
+  .ui-shell-workshop.ui-game-station
+    :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+    :is(.labPageNote, .garageHeading p, .pad-intro) {
+    font-size: 11px;
+  }
+  .ui-shell-workshop.ui-game-station
+    :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+    .labFrame
+    svg {
+    max-height: 145px;
+  }
+  .ui-shell-workshop.ui-game-station
+    :is(#lab, #garage, .pad-workspace)[data-workshop-station]
+    .pad-table
+    :is(th, td) {
+    padding-block: 3px;
+  }
+}
+
+.ui-shell-workshop.ui-game-station :is(#lab, #garage) h1 {
+  clip-path: none;
+}
+.ui-shell-workshop.ui-game-station #garage .garageNotes p,
+.ui-shell-workshop.ui-game-station #lab .labControls legend,
+.ui-shell-workshop.ui-game-station #lab .labControls output {
+  color: var(--station-ink);
+}
+.ui-shell-workshop.ui-game-station #lab .labPicks {
+  background: #101f28;
+  border-color: #53696f;
+}
+.ui-shell-workshop.ui-game-station
+  :is(#lab, #garage)
+  button:not([aria-pressed="true"]):not(.primary) {
+  background: #253f49;
+  border-color: #627c82;
+  color: #f6e7c9;
+}
+.ui-shell-workshop.ui-game-station :is(#lab, #garage) button:focus {
+  outline: 2px solid #ffd399;
+  outline-offset: 3px;
+}
+
+/* The diagrams are the stage; settings slide over an edge only when requested. */
+.ui-shell-workshop.ui-game-station #lab .labWrap {
+  display: block;
+  position: relative;
+}
+#labParameters {
+  position: absolute;
+  z-index: 3;
+  top: 7px;
+  right: 7px;
+  width: max-content;
+  max-width: calc(100% - 14px);
+}
+#labParameters > summary {
+  width: fit-content;
+  margin-inline-start: auto;
+  padding: 5px 9px;
+  border: 1px solid #8eaaa9;
+  border-radius: 5px;
+  color: #ffedcb;
+  background: #1c3845;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+#labParameters .labControls {
+  box-sizing: border-box;
+  width: min(320px, 82vw);
+  max-height: min(72dvh, 520px);
+  overflow: auto;
+  padding: 10px;
+  margin-top: 4px;
+  box-shadow: 0 12px 28px #08101890;
+}
+#labParameters .labControls > h2 {
+  font-size: 16px;
+}
+@media (max-width: 550px) {
+  #labParameters {
+    top: 3px;
+    right: 3px;
+  }
+  #labParameters > summary {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+}

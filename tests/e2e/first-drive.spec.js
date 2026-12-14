@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { resolve, sep } from "node:path";
+import { choosePause } from "./pause-controls.js";
 
 test.beforeEach(async ({ page }) => {
   await page.route("http://localhost/**", async (route) => {
@@ -21,7 +22,7 @@ test("新手从直行减速进入对正倒车和独立入库，返回后仍能�
   await expect(guide).toContainText("直行并停车");
   await expect(next).toHaveCount(0);
   await expect(page.locator("#road")).toHaveAttribute("data-camera", "cockpit");
-  await page.getByRole("button", { name: "切换俯视", exact: true }).click();
+  await choosePause(page, "切换俯视");
   await page.keyboard.down("w");
   await expect
     .poll(async () => Number(await page.locator("#timer").innerText()), { timeout: 15000 })
@@ -35,7 +36,7 @@ test("新手从直行减速进入对正倒车和独立入库，返回后仍能�
 
   await expect(guide).toContainText("对正倒车入库");
   await expect(page.locator("#road")).toHaveAttribute("data-camera", "cockpit");
-  await page.getByRole("button", { name: "切换俯视", exact: true }).click();
+  await choosePause(page, "切换俯视");
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
   await page.keyboard.down("w");
@@ -44,7 +45,7 @@ test("新手从直行减速进入对正倒车和独立入库，返回后仍能�
   await page.keyboard.down("s");
   await expect(page.locator("#speed")).toHaveText("00");
   await page.keyboard.up("s");
-  await page.getByRole("button", { name: "交卷", exact: true }).click();
+  await choosePause(page, "交卷");
   await expect(next).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(guide).toContainText("独立倒车入库");

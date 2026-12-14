@@ -214,9 +214,14 @@ export function ControllerSettings({ profile, onApply, onDrive }) {
     );
   }
   return (
-    <section className="pad-workspace" aria-labelledby="pad-title">
+    <section
+      className="pad-workspace"
+      data-workshop-station="controller"
+      aria-labelledby="pad-title"
+    >
       <header className="ui-catalog-head">
         <div>
+          <span className="workshop-kicker">驾研场 · 校准台 03</span>
           <h1 id="pad-title">手柄校准</h1>
           <p>先确认手柄读数，再把转向和离合调到顺手。</p>
         </div>

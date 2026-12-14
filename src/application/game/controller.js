@@ -14,7 +14,8 @@ import { readPad } from "../../domain/input/gamepad.ts";
 import "../../presentation/release/recovery.css";
 import { pollController } from "../../platform/browser/gamepad.ts";
 import "../../presentation/three/side-view.css";
-import "../../presentation/gameplay/side-pilot.css";
+import "../../presentation/gameplay/training-hud.css";
+import "../../presentation/gameplay/driving-stage.css";
 import { createSimulationClock } from "./clock.ts";
 import { LESSONS } from "../../presentation/shell/routes.js";
 
@@ -109,13 +110,15 @@ export function mountGame({
   const replayPlayer = createReplayPlayer();
   const drillPanel = createSideDrillPanel($("sideDrill"), $("sideDrillStrip"));
   let activeDrill = null;
-  const isSidePilot = () => mode === "side" && !examRun();
-  const inSideTeaching = () => isSidePilot() && !sideChallenge;
+  const usesGameHud = () => !nonDriving.has(mode) && mode !== "idle";
+  const inSideTeaching = () => mode === "side" && !examRun() && !sideChallenge;
   const sidePause = $("sidePause");
-  const sidePaused = () => sidePause.open;
+  const examExitConfirm = $("examExitConfirm");
+  let returnToPause = false;
+  const drivePaused = () => sidePause.open;
   let pilotHintAt = 0;
-  function closeSidePause(restoreFocus = true) {
-    if (!sidePaused()) return;
+  function closeDrivePause(restoreFocus = true) {
+    if (!drivePaused()) return;
     sidePause.close();
     clearInputs();
     clock.reset();
@@ -125,9 +128,9 @@ export function mountGame({
       else $("sideOpenPause").focus({ preventScroll: true });
     }
   }
-  function toggleSidePause() {
-    if (sidePaused()) return closeSidePause();
-    if (!isSidePilot() || !scene3d || padRecovery.isPaused() || replayPlayer.isOpen()) return;
+  function toggleDrivePause() {
+    if (drivePaused()) return closeDrivePause();
+    if (!usesGameHud() || !scene3d || padRecovery.isPaused() || replayPlayer.isOpen()) return;
     clearInputs();
     clock.reset();
     sidePause.showModal();
@@ -135,9 +138,10 @@ export function mountGame({
   function setDrill(goal) {
     activeDrill = goal;
     drillPanel.reset(goal);
+    $("pauseRestartDrill").hidden = $("pauseExitDrill").hidden = !goal;
   }
   function focusDrive() {
-    if (isSidePilot()) return $("sideOpenPause").focus({ preventScroll: true });
+    if (usesGameHud()) return $("sideOpenPause").focus({ preventScroll: true });
     const title = $("modeTitle");
     title.tabIndex = -1;
     title.focus({ preventScroll: true });
@@ -197,7 +201,7 @@ export function mountGame({
       entry,
       retry,
       entry.drill && retry ? () => retryTraining(entry.drill) : null,
-      isSidePilot(),
+      true,
     );
   }
   let scene3d = null;
@@ -228,7 +232,7 @@ export function mountGame({
     leave3D();
     clearInputs();
     waitForDriveNeutral = true;
-    closeSidePause(false);
+    closeDrivePause(false);
     clock.reset();
     viewNote(message, true);
   }
@@ -284,7 +288,7 @@ export function mountGame({
     hint.classList.toggle("warn", warn);
     hint.toggleAttribute(
       "data-faded",
-      isSidePilot() && !warn && performance.now() - pilotHintAt > 6500,
+      mode === "side" && !warn && performance.now() - pilotHintAt > 6500,
     );
   }
   function msg(s, warn = false) {
@@ -435,7 +439,10 @@ export function mountGame({
   function examChrome() {
     const active = examRun(),
       station = Exam.current(attempt);
-    $("examRibbon").hidden = !active;
+    $("examRibbon").hidden = true;
+    $("pauseDestinations").hidden = Boolean(active);
+    $("exitExamRequest").hidden = !active;
+    $("driveMissionIndex").hidden = $("driveMissionTitle").hidden = Boolean(active);
     $("nextStation").hidden = !active || !complete;
     $("endStation").hidden = !active || complete;
     $("resetHelp").hidden = $("reset").hidden = active;
@@ -467,6 +474,7 @@ export function mountGame({
     $("examTitle").textContent = done
       ? "考试结算 · " + results.filter((x) => x.pass).length + " / " + results.length + " 项通过"
       : "五项模拟考试";
+    $("examScreen").toggleAttribute("data-exam-summary", done);
     $("examIntro").textContent = done
       ? "共计 " +
         results.reduce((sum, x) => sum + x.time, 0).toFixed(1) +
@@ -816,7 +824,8 @@ export function mountGame({
   }
   function select(m, { aligned = false, guide = false } = {}) {
     if (m === mode) return;
-    closeSidePause(false);
+    closeDrivePause(false);
+    if (examExitConfirm.open) examExitConfirm.close();
     guideActive = guide && (m === "free" || m === "practice");
     clearReplay();
     setDrill(null);
@@ -870,6 +879,10 @@ export function mountGame({
     const lesson = LESSONS[index];
     const station = String(index + 1).padStart(2, "0");
     $("modeTitle").textContent = "场地 " + station + " / " + lesson.label;
+    $("driveMissionIndex").textContent = "练习场 " + station;
+    $("driveMissionTitle").textContent = lesson.label;
+    $("drivePauseCourse").textContent =
+      (examRun() ? "模拟考试 / " : "练习场 " + station + " / ") + lesson.label;
     $("briefNo").textContent = "TRAINING / " + station;
     $("briefTitle").textContent = lesson.label;
     $("brief").textContent = isRoad(m)
@@ -909,14 +922,43 @@ export function mountGame({
     $("examTitle").focus({ preventScroll: true });
   };
   $("nextStation").onclick = nextStation;
-  $("endStation").onclick = endStation;
-  $("exitExam").onclick = () => {
-    if (examRun() && confirm("退出本轮？未结束的成绩不会保留。")) {
-      attempt = null;
-      manual = examPriorManual;
-      select("exam");
-    }
+  $("endStation").onclick = () => {
+    closeDrivePause(false);
+    endStation();
   };
+  function requestExamExit() {
+    if (!examRun() || examExitConfirm.open) return;
+    returnToPause = drivePaused();
+    closeDrivePause(false);
+    clearInputs();
+    clock.reset();
+    examExitConfirm.showModal();
+  }
+  function cancelExamExit() {
+    if (!examExitConfirm.open) return;
+    examExitConfirm.close();
+    waitForDriveNeutral = true;
+    if (returnToPause) toggleDrivePause();
+    else if (scene3d) focusDrive();
+    else $("retryScene").focus({ preventScroll: true });
+  }
+  $("exitExam").onclick = $("exitExamRequest").onclick = requestExamExit;
+  $("cancelExamExit").onclick = cancelExamExit;
+  $("confirmExamExit").onclick = () => {
+    examExitConfirm.close();
+    attempt = null;
+    manual = examPriorManual;
+    select("exam");
+  };
+  examExitConfirm.addEventListener(
+    "cancel",
+    (event) => {
+      event.preventDefault();
+      cancelExamExit();
+    },
+    { signal },
+  );
+  $("examBackHome").onclick = () => select("home");
   document
     .querySelectorAll("[data-part]")
     .forEach((x) => (x.onclick = () => showPart(x.dataset.part)));
@@ -936,23 +978,39 @@ export function mountGame({
     focusDrive();
   };
   $("reset").onclick = () => {
-    closeSidePause();
+    closeDrivePause();
     restart();
   };
-  $("align").onclick = () => restart(true);
+  $("align").onclick = () => {
+    closeDrivePause();
+    restart(true);
+  };
   $("shift").onclick = () => shift();
   $("check").onclick = () => {
-    closeSidePause();
+    closeDrivePause();
     submit();
   };
-  $("sideOpenPause").onclick = toggleSidePause;
-  $("sideResume").onclick = () => closeSidePause();
+  $("sideOpenPause").onclick = toggleDrivePause;
+  $("sideResume").onclick = () => closeDrivePause();
   $("sidePauseExit").onclick = () => select("catalog");
+  document.querySelectorAll("[data-pause-route]").forEach((button) => {
+    button.onclick = () => {
+      if (!examRun()) select(button.dataset.pauseRoute);
+    };
+  });
+  $("pauseRestartDrill").onclick = () => {
+    closeDrivePause();
+    $("restartDrill").click();
+  };
+  $("pauseExitDrill").onclick = () => {
+    closeDrivePause();
+    $("exitDrill").click();
+  };
   sidePause.addEventListener(
     "cancel",
     (event) => {
       event.preventDefault();
-      closeSidePause();
+      closeDrivePause();
     },
     { signal },
   );
@@ -965,11 +1023,11 @@ export function mountGame({
   $("downGear").onclick = () => shift(-1);
   $("fire").onclick = ignite;
   $("viewBox").onclick = () => {
-    closeSidePause();
+    closeDrivePause();
     cycleView();
   };
   $("view3d").onclick = () => {
-    closeSidePause();
+    closeDrivePause();
     setView(view === "outside" ? "cockpit" : "outside");
   };
   $("retryScene").onclick = () => void loadScene();
@@ -978,11 +1036,11 @@ export function mountGame({
     else select("catalog");
   };
   $("teach").onclick = () => {
-    closeSidePause();
+    closeDrivePause();
     configureSide(false);
   };
   $("challenge").onclick = () => {
-    closeSidePause();
+    closeDrivePause();
     configureSide(true);
   };
   $("reviewPath").onclick = () => setView("overview");
@@ -1001,41 +1059,27 @@ export function mountGame({
   );
   const manualSheet = $("driveManualSheet");
   const handbookOpen = () => manualSheet.matches(":popover-open");
-  const manualOpen = () => handbookOpen() || sidePaused();
+  const manualOpen = () => handbookOpen() || drivePaused() || examExitConfirm.open;
   $("driveManualButton").addEventListener(
     "click",
     (event) => {
-      if (!isSidePilot()) return;
+      if (!usesGameHud()) return;
       event.preventDefault();
-      closeSidePause(false);
+      closeDrivePause(false);
       manualSheet.showPopover();
     },
     { signal },
   );
   const toggleManual = () => {
-    if (isSidePilot()) {
-      if (handbookOpen()) {
-        manualSheet.hidePopover();
-        return;
-      }
-      toggleSidePause();
-      return;
-    }
-    if (
-      !$("drive").hasAttribute("data-immersive") ||
-      lockedCockpit() ||
-      replayPlayer.isOpen() ||
-      (padRecovery.isPaused() && !manualOpen())
-    )
-      return;
-    keys.clear();
-    manualSheet.togglePopover();
+    if (examExitConfirm.open) return;
+    if (handbookOpen()) return manualSheet.hidePopover();
+    toggleDrivePause();
   };
   manualSheet.addEventListener(
     "beforetoggle",
     (event) => {
       clearInputs();
-      if (isSidePilot() && event.newState === "closed") waitForDriveNeutral = true;
+      if (usesGameHud() && event.newState === "closed") waitForDriveNeutral = true;
     },
     { signal },
   );
@@ -1164,8 +1208,14 @@ export function mountGame({
     previousMenu = menu;
     const menuOwnsInput = replayPlayer.navigatePad(status === "ready" ? device : null, {
       parked: visibleDrive && Math.abs(state.v) < 2,
-      closePause: () => closeSidePause(),
-      sidePilot: isSidePilot(),
+      closePause: () => closeDrivePause(),
+      cancelExamExit,
+      openExamActions: () => {
+        toggleDrivePause();
+        if (drivePaused()) $("endStation").focus();
+      },
+      examBack: () => select("home"),
+      gameHud: usesGameHud(),
       examActive: examRun(),
       examDone: examRun() && complete,
       trainingResult: visibleDrive && !examRun() && (complete || Boolean(trainingReplay)),
@@ -1272,7 +1322,7 @@ export function mountGame({
     isExamActive: () => Boolean(examRun()),
     dispose() {
       lifecycle.abort();
-      closeSidePause(false);
+      closeDrivePause(false);
       leave3D();
       replayPlayer.dispose();
       cancelAnimationFrame(animation);

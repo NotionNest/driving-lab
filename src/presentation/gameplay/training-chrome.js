@@ -1,5 +1,5 @@
 // Move the existing controls, never clone them: the game owns their values and listeners.
-export function layoutTrainingChrome(host, active, sidePilot = false) {
+export function layoutTrainingChrome(host, active, exam = false) {
   if (!active) return;
   const drive = host.querySelector("#drive");
   const sheet = host.querySelector("#driveManualSheet");
@@ -10,25 +10,33 @@ export function layoutTrainingChrome(host, active, sidePilot = false) {
     ["#sideTools", "#driveScenarioSlot"],
     ["#hillTools", "#driveScenarioSlot"],
     ["#examReviewReturn", "#driveFeedbackSlot"],
-    ["#nextStation", "#examRibbon .quick"],
+    ["#nextStation", "#driveFeedbackSlot"],
     ["#report", "#driveFeedbackSlot"],
     ["#failureReview", "#driveFeedbackSlot"],
     ["#sideReview", "#driveFeedbackSlot"],
     ["#sideDrill", "#driveFeedbackSlot"],
     ["#driveBriefing", "#driveManualBody"],
   ];
-  if (sidePilot)
-    placements.push(
-      ["#sideTools", "#sidePauseOptions"],
-      ["#modeBox", "#sidePauseOptions"],
-      ["#viewBox", "#sidePauseOptions"],
-      ["#view3d", "#sidePauseOptions"],
-      ["#driveManualButton", "#sidePauseOptions"],
-      ["#check", "#sidePauseRound"],
-      ["#reset", "#sidePauseRound"],
-      ["#driveHintSlot", ".drive-stage"],
-      ["#manualHud", ".drive-stage"],
-    );
+  placements.push(
+    ["#sideTools", "#sidePauseOptions"],
+    ["#modeBox", "#sidePauseOptions"],
+    ["#viewBox", "#sidePauseOptions"],
+    ["#view3d", "#sidePauseOptions"],
+    ["#driveManualButton", "#sidePauseOptions"],
+    ["#check", "#sidePauseRound"],
+    ["#reset", "#sidePauseRound"],
+    ["#driveHintSlot", ".drive-stage"],
+    ["#manualHud", ".drive-stage"],
+    ["#hillPanel", ".drive-stage"],
+    ["#hillTools", "#sidePauseOptions"],
+    ["#align", "#sidePauseRound"],
+    ["#shift", "#sidePauseOptions"],
+    ["#downGear", "#sidePauseOptions"],
+    ["#fire", "#sidePauseOptions"],
+    ["#handbrake", "#sidePauseOptions"],
+  );
+  if (exam)
+    placements.push(["#examProgress", "#driveExamBadge"], ["#endStation", "#sidePauseRound"]);
   const restore = [];
   for (const [node, destination] of placements) {
     const item = host.querySelector(node);
@@ -60,18 +68,16 @@ export function layoutTrainingChrome(host, active, sidePilot = false) {
 
   drive.dataset.immersive = "";
   help.open = false;
-  if (sidePilot) {
-    drive.dataset.sidePilot = "";
-    host.querySelector("#sidePilotEdge").hidden = false;
-  }
+  drive.dataset.gameHud = "";
+  drive.toggleAttribute("data-exam-hud", exam);
+  host.querySelector("#sidePilotEdge").hidden = false;
   return () => {
     if (sheet.matches(":popover-open")) sheet.hidePopover();
     delete drive.dataset.immersive;
-    if (sidePilot) {
-      host.querySelector("#sidePause").close();
-      host.querySelector("#sidePilotEdge").hidden = true;
-      delete drive.dataset.sidePilot;
-    }
+    host.querySelector("#sidePause").close();
+    host.querySelector("#sidePilotEdge").hidden = true;
+    delete drive.dataset.gameHud;
+    delete drive.dataset.examHud;
     help.open = helpWasOpen;
     explanations.reverse().forEach((undo) => undo());
     restore.reverse().forEach((undo) => undo());

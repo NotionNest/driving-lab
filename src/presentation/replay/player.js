@@ -58,7 +58,7 @@ export function createReplayPlayer() {
   const target = $('[data-replay="target"]');
   const retry = $('[data-replay="retry"]');
   const disposeNavigation = installReviewNavigation(dialog, close, (direction) => {
-    if (!dialog.classList.contains("side-pilot-replay")) return;
+    if (!dialog.classList.contains("game-hud-replay")) return;
     (direction < 0 && !before.hidden ? before : jump).click();
   });
   let launcher;
@@ -184,7 +184,7 @@ export function createReplayPlayer() {
   };
 
   return {
-    open(entry, onRetry, onTarget = null, sidePilot = false) {
+    open(entry, onRetry, onTarget = null, gameHud = false) {
       stop();
       comparison.close();
       overview.close();
@@ -226,11 +226,11 @@ export function createReplayPlayer() {
       slider.disabled = play.disabled = jump.disabled = last === 0;
       retry.hidden = !onRetry;
       original.hidden = Boolean(item.compareSide);
-      before.hidden = !(sidePilot || item.compareSide || marker.kind === "incident");
+      before.hidden = !(gameHud || item.compareSide || marker.kind === "incident");
       before.disabled = last === 0;
       dialog.classList.toggle("is-comparing", Boolean(item.compareSide));
-      dialog.classList.toggle("side-pilot-replay", sidePilot);
-      $(".pilot-replay-help").hidden = !sidePilot;
+      dialog.classList.toggle("game-hud-replay", gameHud);
+      $(".pilot-replay-help").hidden = !gameHud;
       if (!dialog.open) dialog.showModal();
       if (item.compareSide) comparison.open();
       else void overview.open(mode, false);

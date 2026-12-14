@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { resolve, sep } from "node:path";
+import { choosePause } from "./pause-controls.js";
 
 test("成绩册用键盘和手柄打开对应回放，关闭后保持单项入口与原成绩", async ({ page }) => {
   test.setTimeout(60000);
@@ -13,7 +14,7 @@ test("成绩册用键盘和手柄打开对应回放，关闭后保持单项入�
   await page.setViewportSize({ width: 790, height: 760 });
   await page.goto("http://localhost/#exam");
   await expect(page.getByRole("heading", { name: "五项模拟考试" })).toBeVisible();
-  await expect(page.locator("#examScreen")).toHaveCSS("background-color", "rgb(246, 233, 202)");
+  await expect(page.locator("#examScreen")).toHaveCSS("background-image", /linear-gradient/);
   await page.getByRole("heading", { name: "五项模拟考试" }).focus();
   await page.keyboard.press("ArrowDown");
   const start = page.getByRole("button", { name: "开始模拟考试" });
@@ -21,7 +22,7 @@ test("成绩册用键盘和手柄打开对应回放，关闭后保持单项入�
   await page.keyboard.press("Enter");
   for (let n = 0; n < 5; n++) {
     await expect(page.locator("#road")).toBeVisible();
-    await page.getByRole("button", { name: "结束本项（记未完成）" }).click();
+    await choosePause(page, "结束本项（记未完成）");
     await page.getByRole("button", { name: n === 4 ? "查看总成绩" : "下一项" }).click();
   }
   const title = page.locator("#examTitle");

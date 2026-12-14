@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { resolve, sep } from "node:path";
+import { choosePause } from "./pause-controls.js";
 
 const dist = resolve("dist");
 test.beforeEach(async ({ page }) => {
@@ -12,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("七个训练场默认 Three.js，只有一个驾驶舱入口", async ({ page }) => {
-  test.setTimeout(60000);
+  test.setTimeout(100000);
   await page.setViewportSize({ width: 960, height: 660 });
   const courses = [
     ["free", "自由驾驶"],
@@ -27,26 +28,26 @@ test("七个训练场默认 Three.js，只有一个驾驶舱入口", async ({ pa
     await page.goto("http://localhost/#" + course);
     const cab = page.getByRole("img", { name: name + " 3D 驾驶舱：前方视野与三面实时后视镜" });
     await expect(cab).toBeVisible();
+    await expect.poll(() => cab.boundingBox()).toEqual({ x: 0, y: 0, width: 960, height: 660 });
+    await expect(page.locator(".driving-bar")).toHaveCount(0);
     const canvas = await cab.elementHandle();
     const gear = page.locator("#gear");
     const before = await gear.innerText();
     await expect(page.getByRole("button", { name: "3D 驾驶舱", exact: true })).toHaveCount(0);
-    if (course === "side") await page.keyboard.press("i");
-    await page.getByRole("button", { name: "切换俯视", exact: true }).click();
+    await choosePause(page, "切换俯视");
     const road = page.locator("#road");
     await expect(road).toHaveAttribute("aria-label", /3D 俯视/);
     expect(
       await road.evaluate((el, old) => el === old && Boolean(el.getContext("webgl2")), canvas),
     ).toBe(true);
-    if (course === "side") await page.keyboard.press("i");
-    await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
+    await choosePause(page, "进驾驶舱");
     await expect(cab).toBeVisible();
     await expect(gear).toHaveText(before);
   }
 });
 
 test("五个考试站自动进入 Three.js，失去 WebGL 暂停而非降级", async ({ page }) => {
-  test.setTimeout(60000);
+  test.setTimeout(100000);
   await page.goto("http://localhost/#exam");
   await page.getByRole("button", { name: "开始模拟考试", exact: true }).click();
   const names = ["倒车入库", "侧方停车", "坡道起步", "曲线行驶", "直角转弯"];
@@ -56,18 +57,17 @@ test("五个考试站自动进入 Three.js，失去 WebGL 暂停而非降级", a
     await expect(page.locator("#viewBox")).toBeDisabled();
     await expect(page.locator("#view3d")).toBeHidden();
     await expect(page.locator("#hint")).toBeHidden();
-    await page.keyboard.press("i");
     await expect(page.locator("#driveManualSheet")).toBeHidden();
     if (i === names.length - 1) {
       await canvas.evaluate((el) => el.dispatchEvent(new Event("webglcontextlost")));
       await expect(page.locator("#road")).toHaveCount(0);
       await expect(page.getByText(/当前一轮已暂停/)).toBeVisible();
-      await expect(page.getByRole("button", { name: "结束本项（记未完成）" })).toBeDisabled();
+      await expect(page.locator("#endStation")).toBeDisabled();
       await page.getByRole("button", { name: "重试 3D", exact: true }).click();
       await expect(canvas).toBeVisible();
       await expect(page.locator("#examProgress")).toHaveText(/5 \/ 5/);
     }
-    await page.getByRole("button", { name: "结束本项（记未完成）" }).click();
+    await choosePause(page, "结束本项（记未完成）");
     await page
       .getByRole("button", { name: i === names.length - 1 ? "查看总成绩" : "下一项", exact: true })
       .click();
