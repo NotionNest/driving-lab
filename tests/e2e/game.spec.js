@@ -665,10 +665,10 @@ test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Thre
     ]),
   ).toEqual([740, 390]);
 
-  const timer = await page.locator("#timer").innerText();
   await cockpit.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
   await expect(page.getByText(/3D 画面中断/)).toBeVisible();
   await expect(page.locator("#road")).toHaveCount(0);
+  const timer = await page.locator("#timer").innerText();
   await page.keyboard.down("w");
   await page.waitForTimeout(250);
   await page.keyboard.up("w");
