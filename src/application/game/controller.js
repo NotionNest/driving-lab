@@ -17,7 +17,8 @@ import "../../presentation/three/side-view.css";
 import "../../presentation/gameplay/training-hud.css";
 import "../../presentation/gameplay/driving-stage.css";
 import { createSimulationClock } from "./clock.ts";
-import { advanceHeadLook } from "./head-look.ts";
+import { easeHeadAngle, SIDE_LOOK_LIMIT } from "./head-look.ts";
+import { installPointerLook } from "../../presentation/gameplay/pointer-look.js";
 import { LESSONS } from "../../presentation/shell/routes.js";
 
 export function mountGame({
@@ -61,9 +62,12 @@ export function mountGame({
   const deviceKey = (device) => JSON.stringify([device.index, device.id]);
   let examReviewMode = null;
   let headAngle = 0;
+  let headPitch = 0;
+  let pointerLook;
   function clearInputs() {
     keys.clear();
-    headAngle = 0;
+    headAngle = headPitch = 0;
+    pointerLook?.cancel();
     document
       .querySelectorAll("[data-hold].isdown")
       .forEach((key) => key.classList.remove("isdown"));
@@ -277,7 +281,7 @@ export function mountGame({
     const trail = inspect ? (state.side?.trail ?? state.road?.trail ?? []) : [];
     const marker = inspect ? (state.side?.events[0] ?? state.road?.first ?? null) : null;
     try {
-      scene3d.draw(state, marker, true, inSideTeaching() && !complete, trail, headAngle);
+      scene3d.draw(state, marker, true, inSideTeaching() && !complete, trail, headAngle, headPitch);
     } catch {
       pauseScene("3D 绘制中断，当前一轮已暂停。重新加载后可继续。");
     }
@@ -392,7 +396,8 @@ export function mountGame({
   function setView(next, force = false) {
     if (lockedCockpit() && !complete && !force) return;
     view = next;
-    headAngle = 0;
+    headAngle = headPitch = 0;
+    pointerLook?.cancel();
     $("quickLookHelp").hidden = mode !== "free" || view !== "cockpit";
     scene3d?.setView(next);
     updateViewButton();
@@ -840,7 +845,8 @@ export function mountGame({
     $("examReviewReturn").hidden = !examReviewMode || attempt?.screen !== "summary";
     leave3D();
     view = "cockpit";
-    headAngle = 0;
+    headAngle = headPitch = 0;
+    pointerLook?.cancel();
     $("quickLookHelp").hidden = m !== "free";
     waitForDriveNeutral = false;
     keys.clear();
@@ -1161,8 +1167,22 @@ export function mountGame({
     { signal },
   );
   addEventListener("keyup", (e) => keys.delete(e.code), { signal });
-  addEventListener("blur", () => keys.clear(), { signal });
-  document.addEventListener("visibilitychange", () => keys.clear(), { signal });
+  pointerLook = installPointerLook(
+    $("side3dSurface"),
+    () =>
+      mode === "free" &&
+      view === "cockpit" &&
+      !!scene3d &&
+      !manualOpen() &&
+      !replayPlayer.isOpen() &&
+      !padRecovery.isPaused() &&
+      !waitForDriveNeutral &&
+      !document.hidden,
+    () => ({ yaw: headAngle, pitch: headPitch }),
+    signal,
+  );
+  addEventListener("blur", clearInputs, { signal });
+  document.addEventListener("visibilitychange", clearInputs, { signal });
   addEventListener(
     "gamepaddisconnected",
     (event) => {
@@ -1252,7 +1272,11 @@ export function mountGame({
       if (pad.view && !prevPad.view) cycleView();
       if (mode === "free" && view === "cockpit") {
         const keyboardLook = Number(keys.has("KeyL")) - Number(keys.has("KeyJ"));
-        headAngle = advanceHeadLook(headAngle, keyboardLook || pad.look, dt);
+        const direction = keyboardLook || pad.look;
+        if (direction) pointerLook.cancel();
+        const mouse = pointerLook.target();
+        headAngle = easeHeadAngle(headAngle, mouse?.yaw ?? direction * SIDE_LOOK_LIMIT, dt);
+        headPitch = easeHeadAngle(headPitch, mouse?.pitch ?? 0, dt);
       }
       if (pad.hand && !prevPad.hand) handbrake();
       if (pad.submit && !prevPad.submit) {

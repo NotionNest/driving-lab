@@ -81,3 +81,41 @@ test("短横屏十字键快看；暂停时按住不透传，其他训练不开�
   await expect(road).not.toHaveAttribute("data-look");
   await expect(page.locator("#quickLookHelp")).toBeHidden();
 });
+
+test("自由驾驶右键拖动可横看和抬头，左键不接管，松开回正", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 1000, height: 620 });
+  await page.goto("http://localhost/#free");
+  const road = page.locator("#road");
+  await expect(road).toHaveAttribute("data-look-pitch", "0.0");
+  await expect(page.getByText(/鼠标右键拖动/)).toBeVisible();
+  await page.mouse.move(490, 320);
+  await page.mouse.down();
+  await page.mouse.move(630, 220, { steps: 4 });
+  await page.mouse.up();
+  await expect(road).toHaveAttribute("data-look", "0.0");
+
+  await page.mouse.move(490, 320);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(710, 180, { steps: 6 });
+  await expect(road).toHaveAttribute("data-look", "60.0", { timeout: 12000 });
+  await expect(road).toHaveAttribute("data-look-pitch", "15.0");
+  await page.mouse.up({ button: "right" });
+  await expect(road).toHaveAttribute("data-look", "0.0", { timeout: 12000 });
+  await expect(road).toHaveAttribute("data-look-pitch", "0.0");
+
+  // Menu takes input ownership; moving with the old button held can't resume the drag.
+  await page.mouse.move(490, 320);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(320, 380, { steps: 5 });
+  await expect.poll(async () => Number(await road.getAttribute("data-look"))).toBeLessThan(-15);
+  await page.keyboard.press("i");
+  await expect(page.getByRole("dialog", { name: "已暂停" })).toBeVisible();
+  await page.keyboard.press("i");
+  await page.mouse.move(720, 170);
+  await expect(road).toHaveAttribute("data-look", "0.0");
+  await expect(road).toHaveAttribute("data-look-pitch", "0.0");
+  await page.mouse.up({ button: "right" });
+  await expect(page.locator("#gear")).toHaveText("D");
+  await expect(page.locator("#speed")).toHaveText("00");
+});
