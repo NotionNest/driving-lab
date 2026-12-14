@@ -371,10 +371,10 @@
   margin-block: 5px;
 }
 @media (min-width: 320px) and (min-height: 460px) {
-  .ui-shell-driving .drive-stage:has(#road[data-camera="cockpit"]:not([hidden])) .stats {
+  .ui-shell-driving .drive-stage:has([data-camera="cockpit"]:not([hidden])) .stats {
     display: contents;
   }
-  .ui-shell-driving .drive-stage:has(#road[data-camera="cockpit"]:not([hidden])) .drive-gauges {
+  .ui-shell-driving .drive-stage:has([data-camera="cockpit"]:not([hidden])) .drive-gauges {
     grid-area: 1 / 1;
     align-self: end;
     justify-self: center;
@@ -388,15 +388,10 @@
     background: transparent;
     pointer-events: none;
   }
-  .ui-shell-driving
-    .drive-stage:has(#road[data-camera="cockpit"]:not([hidden]))
-    .drive-gauges
-    strong {
+  .ui-shell-driving .drive-stage:has([data-camera="cockpit"]:not([hidden])) .drive-gauges strong {
     font-size: clamp(17px, 2vw, 34px);
   }
-  .ui-shell-driving
-    .drive-stage:has(#road[data-camera="cockpit"]:not([hidden]))
-    .drive-detail-stats {
+  .ui-shell-driving .drive-stage:has([data-camera="cockpit"]:not([hidden])) .drive-detail-stats {
     grid-area: 2 / 1;
     background: var(--hud-ink);
     min-height: 29px;
@@ -588,4 +583,11 @@ body:has(.ui-shell-driving) {
   .ui-shell-driving .drive-gauges {
     flex-wrap: nowrap;
   }
+}
+
+.ui-shell-driving .titlebar #view3d[aria-pressed="true"],
+.ui-shell-driving .titlebar #view3dCockpit[aria-pressed="true"] {
+  border-color: #e7b57c;
+  background: #4e4034;
+  color: #ffe6b7;
 }

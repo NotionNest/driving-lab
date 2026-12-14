@@ -609,6 +609,92 @@ test("侧方教学按需加载真实 3D，原车继续驾驶并可切回驾驶�
   await expect(page.getByRole("button", { name: "挑战 · 驾驶舱" })).toBeDisabled();
 });
 
+test("侧方 3D 驾驶舱的三面镜独立更新，可原位回退到 2D", async ({ page }) => {
+  await page.setViewportSize({ width: 1080, height: 760 });
+  await page.goto("http://localhost/#side");
+  const original = page.locator("#road");
+  const cockpit = page.getByRole("img", { name: /侧方停车 3D 驾驶舱/ });
+  const toggle = page.getByRole("button", { name: "3D 驾驶舱", exact: true });
+  await page.keyboard.press("e");
+  await expect(page.locator("#gear")).toHaveText("R");
+  await page.evaluate(() => {
+    const pad = {
+      id: "Xbox Cockpit Test Controller",
+      index: 0,
+      connected: true,
+      mapping: "standard",
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ value: 0 })),
+    };
+    window.cockpitPad = pad;
+    Object.defineProperty(navigator, "getGamepads", {
+      configurable: true,
+      value: () => [pad],
+    });
+    pad.buttons[5].value = 1;
+  });
+
+  await expect(cockpit).toBeVisible({ timeout: 15000 });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => (window.cockpitPad.buttons[5].value = 0));
+  await expect(page.locator("#gear")).toHaveText("R");
+  await expect(original).toBeHidden();
+
+  const bounds = await cockpit.boundingBox();
+  const crops = [
+    ["left", 0.14, 0.64],
+    ["center", 0.5, 0.11],
+    ["right", 0.86, 0.64],
+  ];
+  const capture = (x, y) =>
+    page.screenshot({
+      clip: {
+        x: Math.round(bounds.x + bounds.width * x - 33),
+        y: Math.round(bounds.y + bounds.height * y - 19),
+        width: 66,
+        height: 38,
+      },
+      timeout: 12000,
+    });
+  const before = [];
+  for (const [, x, y] of crops) before.push(await capture(x, y));
+  await page.keyboard.down("w");
+  try {
+    await expect
+      .poll(async () => Number((await page.locator("#timer").innerText()).match(/[\d.]+/)?.[0]))
+      .toBeGreaterThan(0.95);
+  } finally {
+    await page.keyboard.up("w");
+  }
+  await page.keyboard.down("s");
+  await expect(page.locator("#speed")).toHaveText("00");
+  await page.keyboard.up("s");
+  for (const [i, [name, x, y]] of crops.entries()) {
+    expect((await capture(x, y)).equals(before[i]), `${name} mirror updates after reversing`).toBe(
+      false,
+    );
+  }
+
+  await page.setViewportSize({ width: 740, height: 390 });
+  await expect(cockpit).toBeVisible();
+  const short = await cockpit.boundingBox();
+  expect(short.x).toBe(0);
+  expect(short.width).toBe(740);
+  expect(short.y + short.height).toBeLessThanOrEqual(390);
+  expect(
+    await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.scrollHeight,
+    ]),
+  ).toEqual([740, 390]);
+
+  await cockpit.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
+  await expect(page.getByText(/3D 连接中断/)).toBeVisible();
+  await expect(original).toBeVisible();
+  await expect(original).toHaveAttribute("data-camera", "cockpit");
+  await expect(page.locator("#gear")).toHaveText("R");
+});
+
 test("窄屏无 WebGL 2 时保留原驾驶舱和挡位，考试不提供 3D", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => {
@@ -622,7 +708,7 @@ test("窄屏无 WebGL 2 时保留原驾驶舱和挡位，考试不提供 3D", as
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
-  const toggle = page.getByRole("button", { name: "3D 外部视角", exact: true });
+  const toggle = page.getByRole("button", { name: "3D 驾驶舱", exact: true });
   await toggle.click();
   await expect(page.getByText(/当前浏览器无法启用 3D/)).toBeVisible();
   await expect(page.locator("#road")).toBeVisible();
