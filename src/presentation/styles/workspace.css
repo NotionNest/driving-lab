@@ -187,40 +187,8 @@ main.ui-workspace {
   margin: 0 auto;
 }
 .ui-game-host,
-.ui-home,
 .ui-catalog {
   min-width: 0;
-}
-.ui-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: 340px;
-  display: flex;
-  align-items: center;
-  background: #1b2c24;
-  border: 1px solid #3c5445;
-  border-radius: 20px;
-}
-.ui-hero::after {
-  content: "";
-  z-index: -1;
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #182921 0%, #182921 26%, #172a22dd 47%, transparent 72%);
-  pointer-events: none;
-}
-.hero-art {
-  position: absolute;
-  z-index: -2;
-  inset: 0 0 0 auto;
-  width: min(65%, 700px);
-  height: 100%;
-  object-fit: cover;
-}
-.ui-hero-copy {
-  padding: clamp(24px, 4vw, 55px);
-  max-width: 590px;
 }
 .ui-eyebrow {
   display: flex;
@@ -238,26 +206,6 @@ main.ui-workspace {
   background: #c9f284;
   display: inline-block;
 }
-.ui-hero h1 {
-  font-size: clamp(41px, 6vw, 72px);
-  margin: 10px 0 8px;
-  line-height: 1.07;
-  letter-spacing: -0.035em;
-  font-weight: 800;
-}
-.ui-hero-copy p {
-  max-width: 33ch;
-  font-size: 16px;
-  color: #d0ded2;
-  margin: 15px 0 23px;
-}
-.ui-hero-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.ui-cta,
 .ui-outline {
   min-height: 42px;
   display: inline-flex;
@@ -506,9 +454,6 @@ main.ui-workspace {
   main.ui-workspace {
     padding-top: 16px;
   }
-  .ui-hero {
-    min-height: 290px;
-  }
 }
 @media (max-width: 465px) {
   .ui-nav-link {
@@ -535,31 +480,6 @@ main.ui-workspace {
   }
   .ui-entry {
     min-height: 76px;
-  }
-  .ui-hero {
-    min-height: 260px;
-  }
-  .ui-hero-copy {
-    padding: 23px 17px;
-  }
-  .ui-hero-copy p {
-    font-size: 14px;
-    max-width: 23ch;
-  }
-  .ui-hero h1 {
-    font-size: 39px;
-  }
-  .ui-hero button {
-    min-height: 37px;
-    padding: 6px 9px;
-    font-size: 13px;
-  }
-  .hero-art {
-    width: 90%;
-    opacity: 0.59;
-  }
-  .ui-hero::after {
-    background: linear-gradient(90deg, #182921 12%, #182921e8 40%, transparent 97%);
   }
 }
 
