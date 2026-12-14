@@ -226,7 +226,7 @@ test("Xbox 在选关页可确认课程或取消返回", async ({ page }) => {
   await press(0, 0);
   await expect(page).toHaveURL(/#side$/);
   await expect(page.locator("#check")).toBeEnabled();
-  await page.getByRole("button", { name: "返回训练中心" }).click();
+  await sideAction(page, "返回训练中心");
   await press(1, 0);
   await press(1, 1);
   await press(1, 0);
