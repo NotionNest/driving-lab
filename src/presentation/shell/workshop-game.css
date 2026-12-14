@@ -287,3 +287,23 @@
 .ui-shell.ui-game-station .pad-workspace .pad-drawing {
   max-height: 28dvh;
 }
+
+.ui-shell.ui-game-station .pad-workspace button.ui-outline,
+.ui-shell.ui-game-station .pad-workspace .pad-actions button:not(.primary) {
+  background: #233e49;
+  color: #fff0cf;
+  border-color: #708b93;
+}
+.ui-shell.ui-game-station .pad-workspace button.ui-outline:hover,
+.ui-shell.ui-game-station .pad-workspace .pad-actions button:not(.primary):hover {
+  background: #345563;
+}
+.ui-shell.ui-game-station .pad-workspace .pad-keys li {
+  background: #233e49;
+  color: #fff0cf;
+  border-color: #708b93;
+}
+.ui-shell.ui-game-station .pad-workspace .pad-keys li[data-pressed="true"] {
+  background: #f2ca94;
+  color: #17252b;
+}

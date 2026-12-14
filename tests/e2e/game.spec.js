@@ -235,9 +235,10 @@ test("训练 HUD 提示靠近画面，挡位与速度在切换视角时保留", 
   const speedGear = await gauges.boundingBox();
   expect(speedGear.y).toBeGreaterThan(picture.y + picture.height * 0.79);
   expect(speedGear.y + speedGear.height).toBeLessThan(picture.y + picture.height);
-  await expect(page.locator(".board #hint")).toBeVisible();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
+  await expect(page.locator(".board #hint")).toContainText("已挂 R 挡");
+  await expect(page.locator(".board #hint")).toBeVisible();
   await choosePause(page, "切换俯视");
   await expect(road).toHaveAttribute("data-camera", "overview");
   await expect(page.locator("#gear")).toHaveText("R");
