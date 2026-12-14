@@ -838,6 +838,8 @@ export function mountGame({
       node.setAttribute("aria-pressed", active);
       $("svg-" + node.dataset.part).style.opacity = active ? 1 : 0.33;
     }
+    for (const marker of $("garage").querySelectorAll("[data-diagram-part]"))
+      marker.toggleAttribute("data-active", marker.dataset.diagramPart === p);
     $("partTitle").textContent = parts[p][0];
     $("partCopy").textContent = parts[p][1];
   }
@@ -984,6 +986,8 @@ export function mountGame({
   document
     .querySelectorAll("[data-part]")
     .forEach((x) => (x.onclick = () => showPart(x.dataset.part)));
+  for (const marker of $("garage").querySelectorAll("[data-diagram-part]"))
+    marker.addEventListener("click", () => showPart(marker.dataset.diagramPart), { signal });
   $("tryPart").onclick = () => select("practice");
   $("openReplay").onclick = () => {
     if (trainingReplay) openReplay(trainingReplay, examRun() ? null : () => retryTraining());

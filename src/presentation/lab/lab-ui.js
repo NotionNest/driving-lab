@@ -101,7 +101,7 @@ const svg = (w, h, title, html) =>
   html +
   "</svg>";
 const rows = (data) =>
-  '<dl class="labMetrics">' +
+  '<dl class="benchMetrics">' +
   data
     .map(
       ([key, value, id]) =>
@@ -116,11 +116,13 @@ const rows = (data) =>
     .join("") +
   "</dl>";
 const card = (token, label, subLabel, body, metrics) =>
-  '<article class="labFrame"><h3><span><b>' +
+  '<article class="benchSample" data-sample="' +
+  token +
+  '"><h3><span><b>' +
   token +
   "</b>" +
   label +
-  '</span><span class="labMute">' +
+  '</span><span class="benchSampleSetting">' +
   subLabel +
   "</span></h3>" +
   body +
@@ -179,6 +181,9 @@ function controls() {
   const p = settings[name],
     f = definitions[name];
   $("labQuestion").textContent = f.title;
+  $("labStamp").textContent = ["01 / 03", "02 / 03", "03 / 03"][
+    Object.keys(definitions).indexOf(name)
+  ];
   $("labDescription").textContent = f.copy;
   $("labFormula").innerHTML = "<p>" + f.formula + "</p>";
   $("labPicks").innerHTML = f.picks
@@ -187,12 +192,13 @@ function controls() {
         '<button type="button" data-preset="' +
         v +
         '" aria-pressed="' +
-        (p.preset === v) +
+        (p.preset === v && !p.custom) +
         '">' +
         label +
         "</button>",
     )
     .join("");
+  $("labCustom").hidden = !p.custom;
   const field = (title, s) => "<fieldset><legend>" + title + "</legend>" + s + "</fieldset>";
   let html;
   if (name === "turn")
@@ -235,7 +241,14 @@ function controls() {
     paintRange(el);
     el.oninput = () => {
       paintRange(el);
-      settings[name][el.dataset.setting] = Number(el.value);
+      const value = Number(el.value);
+      if (p[el.dataset.setting] !== value) {
+        p.custom = true;
+        $("labCustom").hidden = false;
+        $("labPicks").querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+      }
+      p[el.dataset.setting] = value;
+      pause();
       $("lab-" + el.dataset.setting + "-value").textContent = el.value + el.dataset.unit;
       t = Math.min(t, end());
       render();
@@ -247,6 +260,7 @@ function controls() {
 function preset(v) {
   const p = settings[name];
   p.preset = v;
+  p.custom = false;
   if (name === "turn")
     Object.assign(
       p,
@@ -578,6 +592,8 @@ function render() {
   $("labSeek").value = Math.min(t, e).toFixed(2);
   paintRange($("labSeek"));
   $("labTimeText").textContent = format(t, 1) + " 秒";
+  $("labSeek").setAttribute("aria-valuetext", format(t, 1) + " 秒");
+  $("labDuration").textContent = format(e, 1) + " 秒";
   $("labPlay").textContent = playing ? "暂停" : t >= e ? "重播" : "播放";
   if (name === "turn") turn();
   else if (name === "brake") brake();
@@ -619,15 +635,42 @@ function play() {
 function switchLab(v) {
   if (v === name) return;
   pause();
+  closeParameters(false);
   name = v;
   t = 0;
+  setSample("A");
+  $("labComparison").hidden = v === "clutch";
   document
     .querySelectorAll("[data-lab]")
     .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lab === name)));
   controls();
   render();
 }
+function setSample(sample) {
+  $("labGraphics").dataset.sample = sample;
+  for (const button of $("labComparison").querySelectorAll("[data-lab-sample]"))
+    button.setAttribute("aria-pressed", String(button.dataset.labSample === sample));
+}
+function closeParameters(returnFocus = true) {
+  const sheet = $("labParameters");
+  if (!sheet.open) return;
+  sheet.open = false;
+  if (returnFocus) sheet.querySelector("summary").focus();
+}
 function init() {
+  const sheet = $("labParameters");
+  sheet.addEventListener("toggle", () => {
+    if (!sheet.open || $("lab").hidden) return;
+    pause();
+    render();
+    sheet.querySelector("[data-setting]")?.focus({ preventScroll: true });
+  });
+  $("labCloseParameters").onclick = () => closeParameters();
+  $("lab").addEventListener("pointerdown", (event) => {
+    if (sheet.open && !sheet.contains(event.target)) closeParameters(false);
+  });
+  for (const button of $("labComparison").querySelectorAll("[data-lab-sample]"))
+    button.onclick = () => setSample(button.dataset.labSample);
   document
     .querySelectorAll("[data-lab]")
     .forEach((b) => (b.onclick = () => switchLab(b.dataset.lab)));
@@ -647,7 +690,9 @@ function init() {
 }
 function visible(on) {
   $("lab").hidden = !on;
-  if (!on) pause();
-  else render();
+  if (!on) {
+    pause();
+    closeParameters(false);
+  } else render();
 }
 export default Object.freeze({ init, visible });

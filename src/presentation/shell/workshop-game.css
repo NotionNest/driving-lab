@@ -1,309 +1,506 @@
-/* Shared visual language with the driver HUD, without putting teaching plots in 3D. */
-.ui-shell-workshop {
+/* All workshop routes use the viewport as their stage. Only safe edge gutters are fixed. */
+.ui-shell.ui-shell-workshop.ui-game-station {
   --station-ink: #f6e7c9;
-  --station-muted: #bdc9c6;
-  --station-amber: #f2ba80;
-  background: radial-gradient(ellipse at 23% 18%, #203c47, #101e27 65%);
+  --station-muted: #bed0cd;
+  --station-amber: #ffc488;
+  --station-paper: #e2ebe0;
+  --station-print: #173744;
+  --station-line: #53717b;
+  --station-gutter: clamp(11px, 1.6vw, 28px);
+  min-height: 100dvh;
+  color: var(--station-ink);
+  background: radial-gradient(ellipse at 22% 16%, #294754, #101e27 73%);
 }
-.ui-shell-workshop main.ui-workspace {
+.ui-shell-workshop .ui-column {
   width: 100%;
   max-width: none;
   min-height: 100dvh;
-  padding: clamp(12px, 2vw, 32px);
-  color: var(--station-ink);
 }
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]:not([hidden]) {
-  color: var(--station-ink);
-  background: transparent;
-  border: 0;
-  box-shadow: none;
+.ui-shell.ui-shell-workshop.ui-game-station main.ui-workspace {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.5vh, 18px);
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  padding: var(--station-gutter);
+}
+.ui-shell-workshop .ui-game-host:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.ui-shell-workshop [data-workshop-station]:not([hidden]) {
+  flex: 1;
   width: 100%;
   min-width: 0;
   max-width: none;
   margin: 0;
+  color: var(--station-ink);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.game-station-menu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--station-line);
+}
+.station-switch button {
+  min-height: 40px;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 5px clamp(10px, 1.7vw, 24px);
+  background: transparent;
+  color: var(--station-muted);
+  font-weight: 740;
+  white-space: nowrap;
+}
+.station-switch button span {
+  color: var(--station-amber);
+  margin-inline-end: 6px;
+  font:
+    750 11px/1 ui-monospace,
+    monospace;
+}
+.station-switch button:hover {
+  background: #244450;
+  color: var(--station-ink);
+}
+.station-switch button[aria-current="page"] {
+  background: #f7c98f;
+  color: #182b35;
+  border-color: #ffe4ba;
+}
+.station-switch button[aria-current="page"] span {
+  color: #75442c;
+}
+.station-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #46616c;
+  border-radius: 8px;
+  background: #122a34;
 }
 .workshop-kicker {
   color: var(--station-amber);
   font-size: 11px;
-  font-weight: 750;
+  font-weight: 760;
   letter-spacing: 0.12em;
 }
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  :is(h1, h2, h3) {
-  color: var(--station-ink);
-}
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  :is(button, input, summary):focus {
-  outline: 2px solid #ffd399;
-  outline-offset: 3px;
-}
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  button[aria-pressed="true"] {
-  color: #142a36;
-  background: #efd1a0;
-  border-color: #fff0c7;
-}
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  :is(.labHead, .garageHeading, .ui-catalog-head) {
+.ui-shell-workshop .station-heading {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 6px 15px;
-  flex-wrap: wrap;
-  margin: 0 0 10px;
+  justify-content: flex-start;
+  gap: 11px;
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
 }
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  :is(.labHead, .garageHeading, .ui-catalog-head)
-  h1 {
-  margin: 2px 0;
+.ui-shell-workshop .station-heading h1 {
+  margin: 1px 0 0;
   padding: 0;
-  background: transparent;
-  font-size: clamp(21px, 3vw, 40px);
+  background: none;
+  color: var(--station-ink);
+  font-size: clamp(22px, 2.5vw, 39px);
   font-style: normal;
+  line-height: 1.15;
 }
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  :is(.labPageNote, .garageHeading p, .ui-catalog-head p) {
-  margin: 2px 0;
-  color: var(--station-muted);
-}
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  :is(.labPanel, .garageNotes, .pad-panel) {
-  background: #142932;
-  color: var(--station-ink);
-  border: 1px solid #47606a;
+.station-mark {
+  display: grid;
+  place-items: center;
+  width: clamp(32px, 3.4vw, 47px);
+  aspect-ratio: 1;
+  border: 1px solid #b5976d;
   border-radius: 7px;
-  box-shadow: none;
+  color: var(--station-amber);
+  font:
+    800 14px/1 ui-monospace,
+    monospace;
 }
-.ui-shell-workshop
-  [data-workshop-station]
-  :is(.labResult, .labFormula summary, .partread, .pad-status) {
-  background: #101f28;
-  color: var(--station-ink);
-  border-color: #53696f;
-}
-.ui-shell-workshop
-  [data-workshop-station]
-  :is(.labFooter, .labCopy, .garageNotes > p, .pad-intro, .pad-notice, .pad-slider small) {
-  color: var(--station-muted);
-}
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  :is(.labWrap, .pad-grid) {
-  gap: clamp(8px, 1.5vw, 22px);
-}
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  :is(.labFrame, .garageDrawing) {
-  background: #dce3d6;
-  color: #15313c;
-  border: 1px solid #819994;
-  box-shadow: none;
-}
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  .labFrame
-  h3 {
-  color: #15313c;
-}
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  .garageDrawing
-  > svg {
-  max-height: clamp(190px, 63dvh, 620px);
-}
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-  .pad-drawing {
-  max-height: clamp(108px, 30dvh, 310px);
-}
-@media (max-height: 500px) and (min-width: 650px) {
-  .ui-shell-workshop.ui-game-station
-    :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-    :is(.labPanel, .garageNotes, .pad-panel) {
-    padding: 8px;
-  }
-  .ui-shell-workshop.ui-game-station
-    :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-    :is(.labHead, .garageHeading, .ui-catalog-head)
-    h1 {
-    font-size: 22px;
-  }
-  .ui-shell-workshop.ui-game-station
-    :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-    :is(.labPageNote, .garageHeading p, .pad-intro) {
-    font-size: 11px;
-  }
-  .ui-shell-workshop.ui-game-station
-    :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-    .labFrame
-    svg {
-    max-height: 145px;
-  }
-  .ui-shell-workshop.ui-game-station
-    :is(#lab, #garage, .pad-workspace)[data-workshop-station]
-    .pad-table
-    :is(th, td) {
-    padding-block: 3px;
-  }
-}
-
-.ui-shell-workshop.ui-game-station :is(#lab, #garage) h1 {
-  clip-path: none;
-}
-.ui-shell-workshop.ui-game-station #garage .garageNotes p,
-.ui-shell-workshop.ui-game-station #lab .labControls legend,
-.ui-shell-workshop.ui-game-station #lab .labControls output {
-  color: var(--station-ink);
-}
-.ui-shell-workshop.ui-game-station #lab .labPicks {
-  background: #101f28;
-  border-color: #53696f;
-}
-.ui-shell-workshop.ui-game-station
-  :is(#lab, #garage)
-  button:not([aria-pressed="true"]):not(.primary) {
-  background: #253f49;
-  border-color: #627c82;
-  color: #f6e7c9;
-}
-.ui-shell-workshop.ui-game-station :is(#lab, #garage) button:focus {
-  outline: 2px solid #ffd399;
+.ui-shell-workshop :is(button, summary, input[type="range"]):focus-visible {
+  outline: 2px solid #ffdcaa;
   outline-offset: 3px;
 }
 
-/* The diagrams are the stage; settings slide over an edge only when requested. */
-.ui-shell-workshop.ui-game-station #lab .labWrap {
-  display: block;
-  position: relative;
+/* Calibration is one instrument surface: live channels on the left, adjustments on the right. */
+.ui-shell-workshop .pad-workspace {
+  --pad-ink: var(--station-ink);
+  --pad-muted: var(--station-muted);
+  --pad-edge: #50707a;
+  --pad-rule: var(--pad-edge);
+  --pad-red: #ffd095;
+  --surface-deep: #102630;
+  --edge: var(--pad-edge);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 2vh, 22px);
 }
-#labParameters {
-  position: absolute;
-  z-index: 3;
-  top: 7px;
-  right: 7px;
-  width: max-content;
-  max-width: calc(100% - 14px);
+.ui-shell-workshop .pad-grid {
+  display: grid;
+  flex: 1;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(8px, 1.4vw, 21px);
 }
-#labParameters > summary {
-  width: fit-content;
-  margin-inline-start: auto;
-  padding: 5px 9px;
-  border: 1px solid #8eaaa9;
-  border-radius: 5px;
-  color: #ffedcb;
-  background: #1c3845;
-  font-weight: 700;
-  font-size: 13px;
-  cursor: pointer;
+.ui-shell-workshop .pad-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(9px, 1.5vw, 24px);
+  background: #142c36;
+  border: 1px solid var(--station-line);
+  border-radius: 8px;
+  box-shadow: none;
 }
-#labParameters .labControls {
-  box-sizing: border-box;
-  width: min(320px, 82vw);
-  max-height: min(72dvh, 520px);
-  overflow: auto;
-  padding: 10px;
-  margin-top: 4px;
-  box-shadow: 0 12px 28px #08101890;
-}
-#labParameters .labControls > h2 {
-  font-size: 16px;
-}
-@media (max-width: 550px) {
-  #labParameters {
-    top: 3px;
-    right: 3px;
-  }
-  #labParameters > summary {
-    font-size: 11px;
-    padding: 4px 6px;
-  }
-}
-
-/* Set the palette at shell specificity: the original paper defaults still
-   apply to plots and diagrams, not to controls over the dark station. */
-.ui-shell.ui-shell-workshop.ui-game-station {
-  --station-ink: #f6e7c9;
-  --station-muted: #c4d0cc;
-  --station-amber: #ffc488;
+.ui-shell-workshop .pad-panel h2 {
+  margin: 0;
   color: var(--station-ink);
-  background: radial-gradient(ellipse at 23% 18%, #284652, #101e27 70%);
+  font-size: clamp(15px, 1.6vw, 23px);
 }
-.ui-shell.ui-game-station :is(#lab, #garage)[data-workshop-station] {
-  --shop-ink: #f6e7c9;
-  --shop-muted: #c4d0cc;
-  --shop-rule: #65818a;
-  --shop-red: #ffbb79;
+.pad-monitor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
 }
-.ui-shell.ui-game-station #lab .labFrame {
-  --shop-ink: #173443;
-  --shop-muted: #43575a;
-  --shop-red: #a3371d;
-  color: #173443;
+.ui-shell-workshop .pad-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid #658089;
+  border-radius: 4px;
+  color: var(--station-muted);
+  background: #172932;
 }
-.ui-shell.ui-game-station #lab .labFrame h3 {
-  color: #173443;
+.ui-shell-workshop .pad-status strong {
+  color: var(--station-amber);
+  white-space: nowrap;
 }
-.ui-shell.ui-game-station #lab .labFrame svg {
-  height: clamp(145px, 45dvh, 470px);
+.ui-shell-workshop .pad-status[data-ready="true"] strong {
+  color: #afe3c0;
+}
+.ui-shell-workshop .pad-status small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 22ch;
+  margin: 0;
+}
+.pad-status-help {
+  color: var(--station-muted);
+  font-size: 12px;
+  margin: 7px 0 0;
+}
+.ui-shell-workshop .pad-workspace .pad-drawing {
+  flex: 1 1 auto;
+  width: 100%;
+  height: clamp(120px, 28dvh, 380px);
+  min-height: 0;
+  max-height: none;
+  margin-top: 8px;
   object-fit: contain;
-  background: #dceae4;
 }
-.ui-shell.ui-game-station #lab :is(.legend, .labLegend, .labTime label, .labFormula, .labFooter) {
-  color: #e7ead7;
+.ui-shell-workshop .pad-table {
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
 }
-.ui-shell.ui-game-station #lab .labFooter {
-  border-color: #637d85;
-  background: #172f38;
-}
-.ui-shell.ui-game-station .pad-workspace {
-  --pad-ink: #f6e7c9;
-  --pad-muted: #c4d0cc;
-  --pad-rule: #6b858c;
-  --pad-red: #ffbf83;
-}
-.ui-shell.ui-game-station .pad-workspace .pad-status[data-ready="true"] strong {
-  color: #bce8c6;
-}
-.ui-shell.ui-game-station .pad-workspace .pad-status strong,
-.ui-shell.ui-game-station .pad-workspace .pad-slider label,
-.ui-shell.ui-game-station .pad-workspace .pad-table th,
-.ui-shell.ui-game-station .pad-workspace .pad-table td {
+.ui-shell-workshop .pad-table :is(th, td) {
+  padding: clamp(4px, 1.05vh, 11px) 4px;
   color: var(--station-ink);
 }
-.ui-shell.ui-game-station .pad-workspace .pad-slider output {
-  color: #ffc488;
+.ui-shell-workshop .pad-meter-track {
+  background: #314f5e;
 }
-.ui-shell.ui-game-station .pad-workspace .pad-drawing {
-  max-height: 28dvh;
+.ui-shell-workshop .pad-meter-track i {
+  background: #86aab4;
+}
+.ui-shell-workshop .pad-table td:last-child i {
+  background: var(--station-amber);
+}
+.ui-shell-workshop .pad-keys {
+  margin-top: 9px;
+}
+.ui-shell-workshop .pad-keys li[data-pressed="true"] {
+  background: #f3cd96;
+  color: #15303b;
+}
+.ui-shell-workshop .pad-intro,
+.ui-shell-workshop .pad-slider small,
+.ui-shell-workshop .pad-notice {
+  color: var(--station-muted);
+}
+.ui-shell-workshop .pad-intro {
+  margin: 5px 0 6px;
+}
+.ui-shell-workshop .pad-slider {
+  padding-block: clamp(8px, 1.8vh, 21px);
+  align-content: center;
+}
+.ui-shell-workshop .pad-slider label span {
+  margin-inline-end: 9px;
+  color: var(--station-amber);
+  font:
+    750 12px/1 ui-monospace,
+    monospace;
+}
+.ui-shell-workshop .pad-slider output {
+  color: var(--station-amber);
+  font:
+    750 15px/1.2 ui-monospace,
+    monospace;
+}
+.ui-shell-workshop .pad-actions button:not(.primary),
+.ui-shell-workshop .pad-workspace button.pad-drive {
+  background: #23424e;
+  color: var(--station-ink);
+  border-color: #718991;
+}
+.ui-shell-workshop .pad-actions .primary:not(:disabled) {
+  background: #ffcc90;
+  border-color: #ffe5b8;
+  color: #182d37;
+}
+.ui-shell-workshop .pad-actions .primary:disabled {
+  background: #253945;
+  border-color: #476470;
+  color: #aabac1;
+}
+.ui-shell-workshop .pad-notice {
+  margin: 8px 0 12px;
+}
+.ui-shell-workshop .pad-workspace button.pad-drive {
+  align-self: flex-start;
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+@media (max-width: 700px) {
+  .ui-shell-workshop .pad-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .game-station-menu {
+    align-items: stretch;
+    gap: 4px;
+  }
+  .station-switch button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .station-switch {
+    flex: 1;
+  }
+  .station-switch button span {
+    display: none;
+  }
+}
+@media (max-height: 500px) and (min-width: 701px) {
+  .ui-shell.ui-shell-workshop.ui-game-station main.ui-workspace {
+    padding: 7px 11px;
+    gap: 7px;
+  }
+  .game-station-menu {
+    padding-bottom: 5px;
+  }
+  .station-switch button {
+    min-height: 25px;
+    font-size: 11px;
+    padding-block: 3px;
+  }
+  .ui-shell-workshop .station-heading h1 {
+    font-size: 19px;
+  }
+  .station-mark {
+    width: 26px;
+  }
+  .ui-shell-workshop :is(.station-heading .workshop-kicker, .pad-table small) {
+    display: none;
+  }
+  .ui-shell-workshop .pad-grid {
+    gap: 8px;
+  }
+  .ui-shell-workshop .pad-workspace {
+    gap: 6px;
+  }
+  .ui-shell-workshop .pad-panel {
+    padding: 6px 9px;
+  }
+  .ui-shell-workshop .pad-workspace .pad-drawing {
+    height: 96px;
+    margin-top: 4px;
+  }
+  .ui-shell-workshop .pad-status-help,
+  .ui-shell-workshop .pad-intro {
+    font-size: 10px;
+    margin-block: 3px;
+  }
+  .ui-shell-workshop .pad-table :is(th, td) {
+    padding: 3px;
+  }
+  .ui-shell-workshop .pad-keys {
+    margin-top: 5px;
+    gap: 3px;
+  }
+  .ui-shell-workshop .pad-keys li {
+    padding: 2px 4px;
+  }
+  .ui-shell-workshop .pad-slider {
+    padding: 4px 0;
+    gap: 2px;
+  }
+  .ui-shell-workshop .pad-slider input {
+    margin: 1px 0;
+    min-height: 14px;
+  }
+  .ui-shell-workshop .pad-slider small {
+    font-size: 10px;
+  }
+  .ui-shell-workshop .pad-actions {
+    margin-top: 6px;
+  }
+  .ui-shell-workshop .pad-actions button,
+  .ui-shell-workshop .pad-workspace button.pad-drive {
+    min-height: 26px;
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+  .ui-shell-workshop .pad-notice {
+    margin: 4px 0;
+    font-size: 10px;
+  }
 }
 
-.ui-shell.ui-game-station .pad-workspace button.ui-outline,
-.ui-shell.ui-game-station .pad-workspace .pad-actions button:not(.primary) {
-  background: #233e49;
-  color: #fff0cf;
-  border-color: #708b93;
+@media (min-width: 701px) and (min-height: 370px) {
+  .ui-shell.ui-shell-workshop.ui-game-station main.ui-workspace {
+    height: 100dvh;
+  }
+  .ui-shell-workshop .ui-game-host:not([hidden]) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .ui-shell-workshop [data-workshop-station]:not([hidden]) {
+    min-height: 0;
+  }
+  .ui-shell-workshop .pad-grid,
+  .ui-shell-workshop .pad-panel {
+    min-height: 0;
+  }
+  .ui-shell-workshop .pad-workspace .pad-drawing {
+    flex: 1 1 0;
+    height: 0;
+  }
 }
-.ui-shell.ui-game-station .pad-workspace button.ui-outline:hover,
-.ui-shell.ui-game-station .pad-workspace .pad-actions button:not(.primary):hover {
-  background: #345563;
+@media (max-height: 500px) and (min-width: 701px) {
+  .ui-shell-workshop .pad-slider label {
+    font-size: 12px;
+  }
+  .ui-shell-workshop .pad-slider {
+    padding-block: 3px;
+  }
+  .ui-shell-workshop .pad-slider input {
+    margin: 0;
+  }
+  .ui-shell-workshop .pad-status {
+    padding: 2px 6px;
+  }
+  .ui-shell-workshop .pad-table :is(th, td) {
+    font-size: 11px;
+  }
+  .ui-shell-workshop .pad-keys li {
+    font-size: 9px;
+  }
+  .ui-shell-workshop .pad-actions {
+    gap: 4px;
+  }
 }
-.ui-shell.ui-game-station .pad-workspace .pad-keys li {
-  background: #233e49;
-  color: #fff0cf;
-  border-color: #708b93;
+
+.ui-shell-workshop .pad-actions {
+  margin-top: auto;
+  padding-top: 9px;
 }
-.ui-shell.ui-game-station .pad-workspace .pad-keys li[data-pressed="true"] {
-  background: #f2ca94;
-  color: #17252b;
+.ui-shell-workshop .pad-workspace button.pad-drive {
+  margin-top: 0;
+  margin-inline-start: auto;
+}
+.pad-mobile-switch {
+  display: none;
+}
+@media (max-width: 700px) {
+  .pad-mobile-switch {
+    display: flex;
+    gap: 5px;
+  }
+  .pad-mobile-switch button {
+    flex: 1;
+    min-height: 34px;
+    background: #1c3b48;
+    color: var(--station-ink);
+    border: 1px solid #547682;
+  }
+  .pad-mobile-switch button[aria-pressed="true"] {
+    background: #f6c98e;
+    color: #18313a;
+  }
+  .pad-grid[data-mobile-panel="monitor"] .pad-panel[aria-labelledby="pad-tuning"],
+  .pad-grid[data-mobile-panel="tuning"] .pad-panel[aria-labelledby="pad-monitor"] {
+    display: none;
+  }
+}
+@media (max-height: 500px) and (min-width: 701px) {
+  .ui-shell-workshop .pad-actions {
+    padding-top: 4px;
+  }
+  .ui-shell-workshop .pad-workspace button.pad-drive {
+    margin: 0;
+    gap: 4px;
+  }
+  .ui-shell-workshop .pad-drive svg {
+    width: 13px;
+    height: 13px;
+  }
+  .ui-shell-workshop .pad-notice {
+    margin: 3px 0 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .ui-shell-workshop .pad-workspace .pad-drawing {
+    flex: none;
+    height: clamp(130px, 22dvh, 240px);
+  }
+  .ui-shell-workshop .pad-table :is(th, td) {
+    padding-block: 6px;
+  }
+}
+
+.pad-mobile-drive {
+  display: none;
+}
+@media (max-width: 700px) {
+  .ui-shell-workshop .pad-actions .pad-drive {
+    display: none;
+  }
+  .ui-shell-workshop .pad-mobile-switch .pad-mobile-drive {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding-inline: 8px;
+    border-color: #af936d;
+    color: var(--station-ink);
+  }
 }

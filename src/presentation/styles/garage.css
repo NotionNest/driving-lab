@@ -1,0 +1,237 @@
+.ui-shell-workshop #garage:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(9px, 2vh, 23px);
+  padding: 0;
+}
+.ui-shell-workshop #garage .garageHeading {
+  grid-column: 1 / -1;
+}
+#garage .garageDrawing {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  color: #173744;
+  background: var(--station-paper);
+  border: 1px solid #91aaa3;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#garage .garageDrawing svg {
+  display: block;
+  flex: 1;
+  width: 100%;
+  height: clamp(230px, 59dvh, 900px);
+  min-width: 0;
+  background: radial-gradient(circle at 50%, #edf2e9, #d2e1db);
+}
+#garage figcaption {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  border-top: 1px solid #a6bdb4;
+  background: #d1e1d6;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.diagram-hotspots g {
+  cursor: pointer;
+}
+.diagram-hotspots path {
+  stroke: #5a818a;
+  fill: none;
+  stroke-width: 1.2;
+}
+.diagram-hotspots circle {
+  fill: #e8eee2;
+  stroke: #416a75;
+  stroke-width: 1.5;
+}
+.diagram-hotspots text {
+  pointer-events: none;
+  fill: #193b48;
+  font:
+    750 12px ui-monospace,
+    monospace;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.diagram-hotspots g:hover circle,
+.diagram-hotspots g[data-active] circle {
+  fill: #f0bc82;
+  stroke: #9b3e26;
+  stroke-width: 2;
+}
+.diagram-hotspots g[data-active] path {
+  stroke: #a3432a;
+  stroke-width: 2;
+}
+#garage .garageNotes {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: clamp(7px, 1.5vh, 18px);
+  min-width: 0;
+  padding: clamp(12px, 2vw, 31px);
+  border: 1px solid #54717a;
+  border-radius: 8px;
+  background: #142d37;
+}
+#garage .garageNotes h2 {
+  margin: 0;
+  font-size: clamp(17px, 2.5vw, 32px);
+}
+#garage .parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+}
+#garage .parts button {
+  min-height: 37px;
+  padding: 5px 8px;
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+  background: #1d3c49;
+  border: 1px solid #54737f;
+  border-radius: 5px;
+  color: var(--station-ink);
+  font-weight: 730;
+}
+#garage .parts button span {
+  font:
+    750 12px ui-monospace,
+    monospace;
+  margin-inline-end: 8px;
+  color: var(--station-amber);
+}
+#garage .parts button:hover {
+  background: #284b59;
+}
+#garage .parts button[aria-pressed="true"],
+#garage #tryPart {
+  background: #fecb92;
+  border: 1px solid #ffe5bb;
+  color: #18323d;
+}
+#garage .parts button[aria-pressed="true"] span {
+  color: #77492f;
+}
+#garage .partread {
+  padding: clamp(10px, 2vw, 22px);
+  margin: 0;
+  min-height: 0;
+  border: 1px solid #aabcae;
+  border-radius: 6px;
+  background: #ede5c9;
+  color: #213942;
+}
+#garage .partread h3 {
+  margin: 4px 0 0;
+  font-size: clamp(16px, 1.6vw, 24px);
+}
+#garage .partread p {
+  margin: 6px 0 0;
+  line-height: 1.6;
+}
+#garage .part-tag {
+  color: #85442c;
+  font-size: 11px;
+  font-weight: 800;
+}
+#garage #tryPart {
+  align-self: flex-start;
+  margin-top: auto;
+  min-height: 35px;
+}
+#garage .garageNotes > p {
+  margin: 0;
+  color: var(--station-muted);
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .ui-shell-workshop #garage:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+  #garage .garageDrawing svg {
+    height: min(43dvh, 340px);
+  }
+}
+@media (max-height: 500px) and (min-width: 701px) {
+  .ui-shell-workshop #garage:not([hidden]) {
+    gap: 7px;
+  }
+  #garage .garageDrawing svg {
+    height: 205px;
+  }
+  #garage figcaption {
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+  #garage .garageNotes {
+    padding: 8px;
+    gap: 5px;
+  }
+  #garage .garageNotes h2 {
+    font-size: 16px;
+  }
+  #garage .garageNotes .workshop-kicker {
+    display: none;
+  }
+  #garage .parts button {
+    min-height: 25px;
+    padding: 3px 5px;
+    font-size: 11px;
+  }
+  #garage .partread {
+    padding: 6px;
+    font-size: 11px;
+  }
+  #garage .partread h3 {
+    font-size: 13px;
+  }
+  #garage #tryPart {
+    min-height: 26px;
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+  #garage .garageNotes > p {
+    font-size: 10px;
+  }
+}
+
+#garage .partread p {
+  color: #304955;
+}
+@media (min-width: 701px) and (min-height: 370px) {
+  #garage .garageDrawing {
+    min-height: 0;
+  }
+  #garage .garageDrawing svg {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  #garage .garageDrawing svg {
+    height: clamp(145px, 30dvh, 330px);
+  }
+  #garage .garageNotes {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 700px) {
+  #garage .garageDrawing svg {
+    flex: none;
+    height: clamp(145px, 22dvh, 320px);
+  }
+}

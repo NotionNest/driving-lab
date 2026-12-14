@@ -27,7 +27,6 @@ test("车辆实验能切换对照、更新图表并播放", async ({ page }) => 
     .getByRole("button", { name: "车辆实验室" })
     .click();
   await expect(page.getByRole("heading", { name: "车辆实验室" })).toBeVisible();
-  await page.locator("#labParameters > summary").click();
   await page.getByRole("button", { name: "短轴距 / 长轴距" }).click();
   const a = parseFloat(await page.locator("#lab-rA").innerText());
   const b = parseFloat(await page.locator("#lab-rB").innerText());

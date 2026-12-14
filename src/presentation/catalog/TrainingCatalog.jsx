@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Icon } from "../shell/Icon.jsx";
+import { HomeReturn } from "../shell/HomeReturn.jsx";
 import { LESSONS, lessonFor } from "../shell/routes.js";
 import { useMenuGamepad } from "../home/useMenuGamepad.js";
 import mapArt from "./yard-map.webp";
@@ -75,18 +76,11 @@ export function TrainingCatalog({ last, device, onNavigate }) {
     <section className="handbook mission-book" aria-labelledby="catalog-title">
       <div className="mission-page">
         <header className="mission-heading">
+          <HomeReturn tone="paper" data-catalog-action onClick={() => onNavigate("home")} />
           <div>
             <span className="mission-overline">驾校任务手册 / 01</span>
             <h1 id="catalog-title">训练选关</h1>
           </div>
-          <button
-            type="button"
-            className="mission-back"
-            data-catalog-action
-            onClick={() => onNavigate("home")}
-          >
-            <Icon name="back" size={18} /> 返回首页
-          </button>
         </header>
 
         <div className="mission-layout">

@@ -9,8 +9,9 @@ const available = (el) => {
 const adjust = (el, direction) => {
   const old = el.value;
   if (el.matches('input[type="range"]')) {
-    if (direction > 0) el.stepUp();
-    else el.stepDown();
+    const steps = Number(el.dataset.stationSteps) || 1;
+    if (direction > 0) el.stepUp(steps);
+    else el.stepDown(steps);
     if (el.value === old) return true;
     el.dispatchEvent(new Event("input", { bubbles: true }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
@@ -40,7 +41,9 @@ export function installStationNavigation(root, back) {
     sheet.querySelector("summary")?.focus();
   }
   function inputs() {
-    return [...root.querySelectorAll(SELECTOR)].filter(available);
+    const activeSheet = root.querySelector("details[data-station-sheet][open]");
+    const scope = activeSheet ?? root;
+    return [...scope.querySelectorAll(SELECTOR)].filter(available);
   }
   function move(direction, horizontal) {
     const choices = inputs();
@@ -120,7 +123,15 @@ export function installStationNavigation(root, back) {
     }
   }
   function keydown(event) {
-    if (event.key === "Escape") {
+    const activeSheet = root.querySelector("details[data-station-sheet][open]");
+    if (event.key === "Tab" && activeSheet) {
+      const choices = inputs();
+      const i = choices.indexOf(document.activeElement);
+      if (i === -1 || (event.shiftKey ? i === 0 : i === choices.length - 1)) {
+        event.preventDefault();
+        choices[event.shiftKey ? choices.length - 1 : 0]?.focus();
+      }
+    } else if (event.key === "Escape") {
       event.preventDefault();
       goBack();
     } else if (

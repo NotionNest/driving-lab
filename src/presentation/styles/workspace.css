@@ -208,25 +208,6 @@ main.ui-workspace {
 .ui-game-host .panel-controls {
   margin-top: 12px;
 }
-.ui-game-host .labHead {
-  margin-top: 12px;
-  margin-bottom: 17px;
-}
-.ui-game-host #lab .labHead h1 {
-  font-size: clamp(26px, 4vw, 44px);
-}
-.ui-game-host #lab .labWrap {
-  gap: 15px;
-}
-.ui-game-host #lab .labFrame {
-  border-color: #3b5047;
-}
-.ui-game-host #lab .labFrame h3 {
-  background: #213129;
-}
-.ui-game-host #lab .labResult {
-  background: #1f3027;
-}
 .ui-game-host .examScreen {
   width: min(100%, 940px);
   max-width: none;
@@ -271,100 +252,5 @@ main.ui-workspace {
   }
   .ui-entry {
     min-height: 76px;
-  }
-}
-
-/* Lab workbench: scenario controls are an inspector, not individual dashboard cards. */
-.ui-game-host #lab .labPanel {
-  box-shadow: none;
-}
-.ui-game-host #lab .labControls {
-  padding: 16px;
-}
-.ui-game-host #lab .labControls > h2 {
-  margin: 0 0 11px;
-}
-.ui-game-host #lab .labControls fieldset {
-  border: 0;
-  border-top: 1px solid #3b4d4d;
-  border-radius: 0;
-  padding: 5px 1px 1px;
-  margin-top: 13px;
-}
-.ui-game-host #lab .labControls legend {
-  padding-left: 0;
-  padding-right: 8px;
-  color: #d2e0d7;
-}
-.ui-game-host #labSettings[data-experiment="turn"] {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 12px;
-}
-.ui-game-host #labSettings[data-experiment="turn"] fieldset:first-child {
-  grid-column: 1 / -1;
-}
-.ui-game-host #labSettings[data-experiment="turn"] fieldset label .labeltext {
-  flex-wrap: wrap;
-}
-.ui-game-host #lab .labPicks {
-  padding: 3px;
-  background: #111b1f;
-  border: 1px solid #38494c;
-  border-radius: 8px;
-  gap: 3px;
-}
-.ui-game-host #lab .labPicks button {
-  flex: 1 1 auto;
-  border-color: transparent;
-  background: transparent;
-  border-radius: 5px;
-  min-height: 32px;
-}
-.ui-game-host #lab .labPicks button[aria-pressed="true"] {
-  color: #e8ffc9;
-  background: #2c4132;
-}
-.ui-game-host #lab .labGraphics {
-  padding-inline: 13px;
-}
-.ui-game-host #lab .labMetrics dd {
-  color: #dff5d7;
-}
-.ui-game-host #lab input[type="range"] {
-  appearance: none;
-  background: linear-gradient(
-    to right,
-    #b7df83 var(--range-progress, 0%),
-    #3b5051 var(--range-progress, 0%)
-  );
-  height: 5px;
-  border-radius: 9px;
-  cursor: pointer;
-}
-.ui-game-host #lab .labControls input[type="range"] {
-  margin: 10px 0 4px;
-}
-.ui-game-host #lab input[type="range"]::-webkit-slider-thumb {
-  appearance: none;
-  background: #d3f5a4;
-  border: 1px solid #21352e;
-  border-radius: 50%;
-  width: 14px;
-  height: 14px;
-}
-.ui-game-host #lab input[type="range"]::-moz-range-thumb {
-  background: #d3f5a4;
-  border: 1px solid #21352e;
-  border-radius: 50%;
-  width: 13px;
-  height: 13px;
-}
-@media (max-width: 760px) {
-  .ui-game-host #lab .labControls {
-    grid-row: auto;
-  }
-  .ui-game-host #lab .labControls #labSettings:not([data-experiment="turn"]) {
-    display: block;
   }
 }

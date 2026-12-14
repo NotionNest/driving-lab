@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { mountGame } from "../../application/game/controller.js";
+import { HomeReturn } from "./HomeReturn.jsx";
 import { ControllerSettings } from "../controller/ControllerSettings.jsx";
 import {
   loadControllerProfile,
@@ -38,25 +39,28 @@ const storeLast = (mode) => {
 };
 
 const STATIONS = [
-  ["home", "返回首页"],
-  ["lab", "互动实验"],
-  ["garage", "车辆图解"],
-  ["controller", "手柄校准"],
+  ["lab", "01", "互动实验"],
+  ["garage", "02", "车辆图解"],
+  ["controller", "03", "手柄校准"],
 ];
 
 function StationMenu({ mode, onNavigate }) {
   return (
     <nav className="game-station-menu" aria-label="功能站导航">
-      {STATIONS.map(([id, label]) => (
-        <button
-          key={id}
-          type="button"
-          aria-current={id === mode ? "page" : undefined}
-          onClick={() => onNavigate(id)}
-        >
-          {label}
-        </button>
-      ))}
+      <HomeReturn onClick={() => onNavigate("home")} />
+      <div className="station-switch" role="group" aria-label="选择工位">
+        {STATIONS.map(([id, number, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={id === mode ? "page" : undefined}
+            onClick={() => onNavigate(id)}
+          >
+            <span aria-hidden="true">{number}</span>
+            {label}
+          </button>
+        ))}
+      </div>
     </nav>
   );
 }
@@ -218,6 +222,7 @@ export default function App() {
             />
           )}
           {isCatalog && <TrainingCatalog last={last} device={device} onNavigate={navigate} />}
+          {isWorkshop && <StationMenu mode={view.mode} onNavigate={navigate} />}
           {view.mode === "controller" && (
             <ControllerSettings
               profile={profile}
@@ -225,7 +230,6 @@ export default function App() {
               onDrive={() => navigate("free")}
             />
           )}
-          {isWorkshop && <StationMenu mode={view.mode} onNavigate={navigate} />}
           <div className="ui-game-host" ref={host} hidden={STATIC.has(view.mode)} />
         </main>
       </div>

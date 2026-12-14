@@ -9,7 +9,8 @@
 }
 .mission-heading {
   gap: 12px;
-  align-items: end;
+  flex-direction: column;
+  align-items: flex-start;
   margin-bottom: clamp(18px, 3vw, 38px);
   flex-wrap: nowrap;
 }
@@ -31,21 +32,6 @@
   font-weight: 950;
   font-style: italic;
   line-height: 1.18;
-}
-.mission-back {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-  background: #fff1ce;
-  border: 1px solid var(--handbook-ink);
-  border-radius: 4px;
-  color: var(--handbook-ink);
-  min-height: 44px;
-  font-weight: 750;
-}
-.mission-back:hover {
-  background: #ead5a6;
 }
 .mission-layout {
   flex: 1;
@@ -243,7 +229,7 @@
 .mission-launch:hover {
   background: #872710;
 }
-.mission-page button:focus-visible {
+.mission-page button:not(.home-return):focus-visible {
   outline: 3px solid #122d3b;
   outline-offset: 4px;
   z-index: 2;
@@ -286,9 +272,6 @@
   }
   .mission-heading h1 {
     padding-right: 26px;
-  }
-  .mission-back {
-    font-size: 12px;
   }
   .mission-field {
     display: grid;
