@@ -118,6 +118,8 @@ export function mountGame({
   }
   let scene3d = null;
   let loading3d = false;
+  let view3dMode = null;
+  let skipCockpit3dOnCycle = false;
   let viewRequest = 0;
   const mayShow3D = inSideTeaching;
   function viewNote(text = "") {
@@ -127,39 +129,53 @@ export function mountGame({
   function leave3D() {
     viewRequest++;
     loading3d = false;
+    view3dMode = null;
     if (scene3d) scene3d.dispose();
     scene3d = null;
     $("side3d").hidden = true;
+    delete $("side3d").dataset.camera;
+    $("side3d").querySelector(".side-3d-caption").hidden = false;
     canvas.hidden = false;
     viewNote();
     updateViewButton();
   }
   function fallback3D(text) {
+    if (view3dMode === "cockpit") skipCockpit3dOnCycle = true;
     leave3D();
     viewNote(text);
     draw();
   }
-  async function toggle3D() {
+  async function toggle3D(view) {
     if (!mayShow3D()) return;
-    if (scene3d || loading3d) {
+    if (view3dMode === view) {
       leave3D();
       draw();
       return;
     }
+    leave3D();
     const request = ++viewRequest;
+    view3dMode = view;
+    if (view === "cockpit") cockpit = true;
     loading3d = true;
     viewNote("正在准备 3D 视角，当前训练继续。");
     updateViewButton();
     try {
       const { createSideScene } = await import("../../presentation/three/side-scene.js");
       if (request !== viewRequest || !mayShow3D()) return;
-      scene3d = createSideScene($("side3dSurface"), () => {
-        if (request === viewRequest) fallback3D("3D 连接中断，已切回原视角。可以再试一次。");
-      });
+      scene3d = createSideScene(
+        $("side3dSurface"),
+        () => {
+          if (request === viewRequest) fallback3D("3D 连接中断，已切回原视角。可以再试一次。");
+        },
+        { view },
+      );
+      if (view === "cockpit") skipCockpit3dOnCycle = false;
       loading3d = false;
       viewNote();
       canvas.hidden = true;
       $("side3d").hidden = false;
+      $("side3d").dataset.camera = view;
+      $("side3d").querySelector(".side-3d-caption").hidden = view === "cockpit";
       updateViewButton();
       draw();
     } catch {
@@ -170,7 +186,7 @@ export function mountGame({
   function draw() {
     if (scene3d) {
       try {
-        scene3d.draw(state, null, $("drive").hasAttribute("data-immersive"));
+        scene3d.draw(state, null, $("drive").hasAttribute("data-immersive"), !complete);
       } catch {
         fallback3D("3D 绘制中断，已切回原视角。当前训练不受影响。");
       }
@@ -274,17 +290,24 @@ export function mountGame({
         : "俯视驾驶场地与车辆位置",
     );
     const locked = ((mode === "side" && sideChallenge) || examRun()) && !complete;
-    const compare = $("view3d");
-    compare.hidden = !mayShow3D();
-    compare.setAttribute("aria-pressed", String(Boolean(scene3d)));
-    compare.textContent = loading3d ? "取消加载 3D" : "3D 外部视角";
+    for (const [id, view, label] of [
+      ["view3d", "outside", "3D 外部视角"],
+      ["view3dCockpit", "cockpit", "3D 驾驶舱"],
+    ]) {
+      const control = $(id);
+      control.hidden = !mayShow3D();
+      control.setAttribute("aria-pressed", String(Boolean(scene3d) && view3dMode === view));
+      control.textContent = loading3d && view3dMode === view ? "取消加载 3D" : label;
+    }
     $("viewBox").disabled = locked;
     $("viewBox").setAttribute("aria-pressed", String(!scene3d && cockpit));
     $("viewBox").textContent = locked
       ? "挑战 · 驾驶舱"
       : scene3d
         ? cockpit
-          ? "返回驾驶舱"
+          ? view3dMode === "cockpit"
+            ? "返回 2D 驾驶舱"
+            : "返回驾驶舱"
           : "返回俯视"
         : cockpit
           ? "回到俯视"
@@ -300,6 +323,21 @@ export function mountGame({
     cockpit = !cockpit;
     updateViewButton();
     draw();
+  }
+  function cycleView() {
+    if (mayShow3D()) {
+      if (view3dMode === "cockpit") {
+        cockpit = false;
+        leave3D();
+        draw();
+        return;
+      }
+      if (!view3dMode && cockpit && !skipCockpit3dOnCycle) {
+        void toggle3D("cockpit");
+        return;
+      }
+    }
+    flipView();
   }
   function configureSide(challenge) {
     if (mode !== "side" || examRun() || sideChallenge === challenge) return;
@@ -317,7 +355,7 @@ export function mountGame({
     $("challenge").setAttribute("aria-pressed", String(sideChallenge));
     $("sideRules").textContent = sideChallenge
       ? "只用驾驶舱和后视镜。车身入框、与路沿平行后停车交卷。结果会在交卷后显示。"
-      : "驾驶舱里用后视镜，也可随时切换俯视或 3D 外部视角。切到挑战会重开本轮。";
+      : "驾驶舱里用后视镜。教学可切换俯视、3D 驾驶舱或 3D 外部视角；切到挑战会重开本轮。";
     updateViewButton();
   }
   function transmission() {
@@ -845,7 +883,8 @@ export function mountGame({
   $("downGear").onclick = () => shift(-1);
   $("fire").onclick = ignite;
   $("viewBox").onclick = () => flipView();
-  $("view3d").onclick = toggle3D;
+  $("view3d").onclick = () => toggle3D("outside");
+  $("view3dCockpit").onclick = () => toggle3D("cockpit");
   $("teach").onclick = () => configureSide(false);
   $("challenge").onclick = () => configureSide(true);
   $("reviewPath").onclick = () => {
@@ -922,7 +961,7 @@ export function mountGame({
         if (e.code === "KeyE") shift();
         if (e.code === "KeyQ" && manual) shift(-1);
         if (e.code === "KeyR" && !examRun()) restart();
-        if (e.code === "KeyV") flipView();
+        if (e.code === "KeyV") cycleView();
         if (e.code === "KeyF") ignite();
         if (e.code === "KeyH") handbrake();
       }
@@ -963,7 +1002,7 @@ export function mountGame({
       if (pad.reset && !prevPad.reset && !examRun()) restart();
       if (pad.shift && !prevPad.shift) shift();
       if (manual && pad.lower && !prevPad.lower) shift(-1);
-      if (pad.view && !prevPad.view) flipView();
+      if (pad.view && !prevPad.view) cycleView();
       if (pad.hand && !prevPad.hand) handbrake();
       if (pad.submit && !prevPad.submit) {
         if (examRun() && complete) nextStation();

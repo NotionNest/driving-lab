@@ -3,29 +3,35 @@ import Side from "../../domain/training/side.js";
 import DriveCore from "../../domain/vehicle/simulation.js";
 import { createSideProjection } from "./side-coordinates.js";
 
+import { createSideCockpit } from "./side-cockpit.js";
+
 const { bay, cars, curb } = Side;
 const plane = createSideProjection(bay.x + bay.w / 2, bay.y + bay.h / 2);
 const ratio = 880 / 560;
 const color = (tone, roughness = 0.72) =>
   new THREE.MeshStandardMaterial({ color: tone, roughness });
 
-export function createSideScene(host, onLost, { replay = false } = {}) {
+export function createSideScene(host, onLost, { replay = false, view = "outside" } = {}) {
+  const driver = view === "cockpit";
   const screen = document.createElement("canvas");
   screen.setAttribute("role", "img");
   screen.setAttribute(
     "aria-label",
     replay
       ? "3D 外部回放：练习车、参照车辆和橙色标记"
-      : "侧方停车 3D 外部视角：绿色练习车、两辆参照车和车位",
+      : driver
+        ? "侧方停车 3D 驾驶舱：前方视野与三面实时后视镜"
+        : "侧方停车 3D 外部视角：绿色练习车、两辆参照车和车位",
   );
   const context = screen.getContext("webgl2", { alpha: false, antialias: true });
   if (!context) throw new Error("WebGL 2 unavailable");
 
   const renderer = new THREE.WebGLRenderer({ canvas: screen, context, antialias: true });
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 1.5));
-  renderer.setClearColor(0x243331);
+  const sky = driver ? 0xa0c9cd : 0x243331;
+  renderer.setClearColor(sky);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x243331, 34, 90);
+  scene.fog = new THREE.Fog(sky, driver ? 51 : 34, driver ? 123 : 90);
   const camera = new THREE.PerspectiveCamera(45, ratio, 0.1, 110);
   const offset = new THREE.Vector3(11, 16, 19);
   const focus = new THREE.Vector3();
@@ -46,9 +52,9 @@ export function createSideScene(host, onLost, { replay = false } = {}) {
   const curbTop = paint(0xa48e6e);
   const white = paint(0xa4b9ad);
   const painted = paint(0xb1dc73);
-  const asphalt = paint(0x303f3e);
+  const asphalt = paint(driver ? 0x53595a : 0x303f3e);
   const apron = paint(0x3f5149);
-  const base = paint(0x172625);
+  const base = paint(driver ? 0x827b67 : 0x172625);
   const bodyPaint = paint(0xc6f478, 0.43);
   const parking = paint(0x425447);
   const shadowMaterial = new THREE.MeshBasicMaterial({
@@ -161,8 +167,57 @@ export function createSideScene(host, onLost, { replay = false } = {}) {
     root.rotation.y = plane.heading(Math.PI / 2);
   }
 
+  if (driver) {
+    // A low, quiet perimeter leaves the parking lines and reference cars easy to read.
+    const wall = paint(0x9b997b);
+    const pale = paint(0xb2ad91);
+    const roof = paint(0x5d726d);
+    const tree = paint(0x526e60);
+    const distant = paint(0x637f7e);
+    box(scene, 92, 0.9, 0.4, wall, 0, 0.4, -35);
+    box(scene, 92, 0.9, 0.4, wall, 0, 0.4, 28);
+    box(scene, 0.4, 0.9, 63, wall, 38, 0.4, -3.5);
+    box(scene, 0.4, 0.9, 63, wall, -42, 0.4, -3.5);
+    for (let i = 0; i < 12; i++) {
+      const angle = i * (Math.PI / 6);
+      const x = Math.cos(angle) * (58 + (i % 3) * 5);
+      const z = Math.sin(angle) * (52 + (i % 4) * 4);
+      const hill = mesh(scene, new THREE.SphereGeometry(10, 10, 6), distant, x, -2.1, z);
+      hill.scale.set(2.3, 0.42 + (i % 4) * 0.1, 0.78);
+    }
+    for (let i = 0; i < 15; i++) {
+      const x = -38 + i * 5.4;
+      const z = i % 2 ? 28.9 : -36;
+      box(scene, 0.2, 1.65, 0.2, wall, x, 0.82, z);
+      mesh(scene, new THREE.DodecahedronGeometry(1.24 + (i % 3) * 0.24), tree, x, 2.13, z);
+    }
+    for (const [x, z] of [
+      [44, -8],
+      [-47, 12],
+      [22, 32],
+    ]) {
+      box(scene, 8.2, 2.95, 4.5, pale, x, 1.44, z);
+      box(scene, 8.45, 0.26, 4.7, roof, x, 3.02, z);
+      for (let j = -1; j <= 1; j++)
+        box(scene, 1.22, 0.76, 0.08, glass, x + j * 2.3, 1.76, z + 2.26);
+    }
+  }
+
   const { halfWidth, halfLength } = DriveCore.footprint;
   const car = vehicle(plane.length(2 * halfWidth), plane.length(2 * halfLength), bodyPaint, true);
+  let hood = null;
+  if (driver) {
+    car.root.visible = false;
+    hood = new THREE.Group();
+    scene.add(hood);
+    const enamel = paint(0x6d8c54, 0.38);
+    const hoodTop = box(hood, 2.22, 0.1, 1.27, enamel, 0, 0.76, -1.7);
+    hoodTop.rotation.x = -0.075;
+    const ridge = box(hood, 0.12, 0.025, 0.95, enamel, 0, 0.816, -1.72);
+    ridge.rotation.x = hoodTop.rotation.x;
+    hood.traverse((object) => object.layers.set(1));
+  }
+  const cabin = driver ? createSideCockpit(renderer, scene, car.root) : null;
   let pin = null;
   if (replay) {
     pin = new THREE.Group();
@@ -186,11 +241,13 @@ export function createSideScene(host, onLost, { replay = false } = {}) {
   let lastWidth = 0;
   let lastHeight = 0;
   let disposed = false;
+  let cockpitFrame = null;
 
   screen.addEventListener("webglcontextlost", onLost);
   host.append(screen);
   return {
-    draw({ x, y, a, steer, contact }, marker = null, immersive = false) {
+    draw(state, marker = null, immersive = false, teach = false) {
+      const { x, y, a, steer, contact } = state;
       if (disposed) return;
       const width = Math.max(1, Math.min(immersive ? 1920 : 1100, host.clientWidth));
       const height = immersive
@@ -216,6 +273,15 @@ export function createSideScene(host, onLost, { replay = false } = {}) {
       car.root.rotation.y = plane.heading(a);
       bodyPaint.color.setHex(contact ? 0xffa87c : 0xc6f478);
       for (const wheel of car.frontWheels) wheel.rotation.y = plane.heading(steer);
+      if (cabin) {
+        const frame = [width, height, x, y, a, steer, state.side?.stage, teach];
+        if (cockpitFrame && frame.every((value, i) => value === cockpitFrame[i])) return;
+        hood.position.copy(car.root.position);
+        hood.rotation.copy(car.root.rotation);
+        cabin.draw(state, width / height, teach);
+        cockpitFrame = frame;
+        return;
+      }
       // Keep the parking bay in frame around the useful part of the maneuver.
       const xMix = THREE.MathUtils.clamp(car.root.position.x, -8, 12);
       const zMix = THREE.MathUtils.clamp(car.root.position.z, -10, 4);
@@ -236,6 +302,7 @@ export function createSideScene(host, onLost, { replay = false } = {}) {
       if (disposed) return;
       disposed = true;
       screen.removeEventListener("webglcontextlost", onLost);
+      cabin?.dispose();
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
       renderer.dispose();
