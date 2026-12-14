@@ -13,6 +13,19 @@ test.beforeEach(async ({ page }) => {
   await page.goto("http://localhost/");
 });
 
+async function openSidePause(page) {
+  const pause = page.getByRole("dialog", { name: "已暂停" });
+  if (!(await pause.isVisible())) {
+    await expect(page.locator("#road")).toBeVisible();
+    await page.getByRole("button", { name: "暂停", exact: true }).click();
+  }
+  return pause;
+}
+
+async function sideAction(page, name) {
+  await (await openSidePause(page)).getByRole("button", { name, exact: true }).click();
+}
+
 async function openParking(page) {
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "倒车入库", exact: true }).click();
@@ -87,11 +100,10 @@ test("首页首层四个入口，训练分类及上次练习可恢复", async ({
   await expect(page.locator("#road")).toBeVisible();
   await expect(page.locator("#modeTitle")).toHaveText("场地 04 / 侧方停车");
   await expect(page).toHaveURL(/#side$/);
-  await page.getByRole("button", { name: "返回训练中心" }).click();
+  await sideAction(page, "返回训练中心");
   await page.goBack();
   await expect(page.locator("#modeTitle")).toHaveText("场地 04 / 侧方停车");
-  await nav.getByText("更多", { exact: true }).click();
-  await nav.getByRole("button", { name: "首页", exact: true }).click();
+  await page.goto("http://localhost/#home");
   await page.reload();
   await expect(page.getByRole("button", { name: "继续训练：侧方停车" })).toBeVisible();
 });
@@ -213,7 +225,7 @@ test("Xbox 在选关页可确认课程或取消返回", async ({ page }) => {
   await expect(page).toHaveURL(/#catalog$/);
   await press(0, 0);
   await expect(page).toHaveURL(/#side$/);
-  await expect(page.getByRole("button", { name: "交卷", exact: true })).toBeEnabled();
+  await expect(page.locator("#check")).toBeEnabled();
   await page.getByRole("button", { name: "返回训练中心" }).click();
   await press(1, 0);
   await press(1, 1);
@@ -237,11 +249,11 @@ test("训练 HUD 提示靠近画面，挡位与速度在切换视角时保留", 
   await expect(page.locator(".board #hint")).toBeVisible();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
-  await page.getByRole("button", { name: "切换俯视", exact: true }).click();
+  await sideAction(page, "切换俯视");
   await expect(road).toHaveAttribute("data-camera", "overview");
   await expect(page.locator("#gear")).toHaveText("R");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
+  await sideAction(page, "进驾驶舱");
   const narrowRoad = await road.boundingBox();
   const narrowGauges = await gauges.boundingBox();
   expect(narrowGauges.y).toBeGreaterThan(narrowRoad.y + narrowRoad.height * 0.79);
@@ -249,10 +261,12 @@ test("训练 HUD 提示靠近画面，挡位与速度在切换视角时保留", 
     narrowRoad.y + narrowRoad.height,
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  await page.getByRole("button", { name: "挑战", exact: true }).click();
+  await sideAction(page, "挑战");
   await expect(page.locator("#hint")).toBeHidden();
   await expect(page.locator("#hitStat")).toBeHidden();
-  await expect(page.getByRole("button", { name: "挑战 · 驾驶舱" })).toBeDisabled();
+  await expect(
+    await (await openSidePause(page)).getByRole("button", { name: "挑战 · 驾驶舱" }),
+  ).toBeDisabled();
 });
 
 test("驾驶页占满可视区，手册在原位打开并暂停计时", async ({ page }) => {
@@ -542,7 +556,7 @@ test("侧方教学懒加载 Three.js，切换外部相机不中断驾驶", async
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
   const toggle = page.getByRole("button", { name: "3D 外部视角", exact: true });
-  await toggle.click();
+  await sideAction(page, "3D 外部视角");
   await expect(road).toHaveAttribute("data-camera", "outside");
   expect(await road.evaluate((el, first) => el === first, initial)).toBe(true);
   expect(requested).toHaveLength(1);
@@ -554,13 +568,15 @@ test("侧方教学懒加载 Three.js，切换外部相机不中断驾驶", async
   await expect(page.locator("#speed")).toHaveText("00");
   await page.keyboard.up("s");
   expect((await road.screenshot({ timeout: 15000 })).equals(before)).toBe(false);
-  await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
+  await sideAction(page, "进驾驶舱");
   await expect(road).toHaveAttribute("data-camera", "cockpit");
   await expect(page.locator("#gear")).toHaveText("R");
   await expect(page.locator("#timer")).not.toHaveText("0.0");
-  await page.getByRole("button", { name: "挑战", exact: true }).click();
+  await sideAction(page, "挑战");
   await expect(toggle).toBeHidden();
-  await expect(page.getByRole("button", { name: "挑战 · 驾驶舱" })).toBeDisabled();
+  await expect(
+    await (await openSidePause(page)).getByRole("button", { name: "挑战 · 驾驶舱" }),
+  ).toBeDisabled();
 });
 
 test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Three.js", async ({ page }) => {
@@ -700,7 +716,7 @@ test("侧方失败时驾驶舱和真实 3D 同步回放，跳帧没有改变原�
   await expect(page.locator("#hits")).toHaveText("1", { timeout: 12000 });
   await page.keyboard.up("w");
   await page.keyboard.up("d");
-  await page.getByRole("button", { name: "交卷", exact: true }).click();
+  await sideAction(page, "交卷");
   await page.getByRole("button", { name: "看失败回放", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "失败回放" });
   const cockpit = dialog.getByRole("img", { name: /3D 驾驶舱回放/ });
@@ -750,7 +766,7 @@ test("窄屏切换同一帧的 Three.js 驾驶舱和外部视角", async ({ page
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
   await expect(page.locator("#road")).toBeVisible();
-  await page.getByRole("button", { name: "交卷", exact: true }).click();
+  await sideAction(page, "交卷");
   await page.getByRole("button", { name: "看失败回放", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "失败回放" });
   const cockpit = dialog.getByRole("img", { name: /驾驶舱回放/ });
@@ -782,7 +798,7 @@ test("从侧方失败进入目标重练，用同一套驾驶输入达成目标",
   await expect(page.locator("#hits")).toHaveText("1", { timeout: 12000 });
   await page.keyboard.up("w");
   await page.keyboard.up("d");
-  await page.getByRole("button", { name: "交卷", exact: true }).click();
+  await sideAction(page, "交卷");
   await page.getByRole("button", { name: "看失败回放", exact: true }).click();
   const replay = page.getByRole("dialog", { name: "失败回放" });
   await expect(replay.getByRole("heading", { name: "绕开前车后角" })).toBeVisible();
@@ -853,15 +869,14 @@ test("窄屏保留普通重练，挑战不显示目标重练推荐", async ({ pa
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
   await expect(page.locator("#road")).toBeVisible();
   const replay = page.getByRole("dialog", { name: "失败回放" });
-  const submit = page.getByRole("button", { name: "交卷", exact: true });
   const view = page.getByRole("button", { name: "看失败回放", exact: true });
-  await submit.click();
+  await sideAction(page, "交卷");
   await view.click();
   await expect(replay.getByRole("heading", { name: "让车尾入框" })).toBeVisible();
   await replay.getByRole("button", { name: "重练本项", exact: true }).click();
   await expect(page.locator("#sideDrillStrip")).toBeHidden();
-  await page.getByRole("button", { name: "挑战", exact: true }).click();
-  await submit.click();
+  await sideAction(page, "挑战");
+  await sideAction(page, "交卷");
   await view.click();
   await expect(replay.getByRole("button", { name: "开始目标重练" })).toBeHidden();
   await expect(replay.locator("#replay-map")).toBeVisible();
@@ -992,8 +1007,10 @@ test("任务手册与手柄恢复分别保持暂停，短横屏不需要滚动",
   await expect(page.locator("#speed")).not.toHaveText("00");
   const handbook = page.getByRole("region", { name: "训练任务手册" });
   await button(9, 1);
-  await expect(handbook).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "已暂停" })).toBeVisible();
   await button(9, 0);
+  await sideAction(page, "任务手册");
+  await expect(handbook).toBeVisible();
   // Keep RT held through the disconnect and reconnect.
   await connected(false);
   const recovery = page.getByRole("region", { name: "手柄中断，当前驾驶已暂停" });

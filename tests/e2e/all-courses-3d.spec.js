@@ -31,12 +31,14 @@ test("七个训练场默认 Three.js，只有一个驾驶舱入口", async ({ pa
     const gear = page.locator("#gear");
     const before = await gear.innerText();
     await expect(page.getByRole("button", { name: "3D 驾驶舱", exact: true })).toHaveCount(0);
+    if (course === "side") await page.keyboard.press("i");
     await page.getByRole("button", { name: "切换俯视", exact: true }).click();
     const road = page.locator("#road");
     await expect(road).toHaveAttribute("aria-label", /3D 俯视/);
     expect(
       await road.evaluate((el, old) => el === old && Boolean(el.getContext("webgl2")), canvas),
     ).toBe(true);
+    if (course === "side") await page.keyboard.press("i");
     await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
     await expect(cab).toBeVisible();
     await expect(gear).toHaveText(before);

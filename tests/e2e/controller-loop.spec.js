@@ -26,7 +26,7 @@ async function launch(page, route, compact = false) {
     });
   });
   await page.goto("http://localhost/#" + route);
-  if (route !== "exam") await expect(page.locator("#road")).toBeVisible();
+  if (route !== "exam" && route !== "catalog") await expect(page.locator("#road")).toBeVisible();
   const set = (index, value) =>
     page.evaluate(
       async ([i, n]) => {
@@ -38,6 +38,14 @@ async function launch(page, route, compact = false) {
   await set(0, 0);
   return {
     set,
+    axis: async (index, value) =>
+      page.evaluate(
+        async ([i, n]) => {
+          window.loopPad.axes[i] = n;
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        },
+        [index, value],
+      ),
     tap: async (index) => {
       await set(index, 1);
       await set(index, 0);
@@ -156,7 +164,81 @@ test("挡位提示不会回退到旧动作，碰车提示持续到本轮结果",
   await page.keyboard.up("d");
   await page.keyboard.up("w");
   await expect(page.locator("#hint")).toHaveText(/碰到前车.*先刹停/);
-  await page.getByRole("button", { name: "交卷", exact: true }).click();
+  await page.keyboard.press("i");
+  await page
+    .getByRole("dialog", { name: "已暂停" })
+    .getByRole("button", { name: "交卷", exact: true })
+    .click();
   await expect(page.locator("#report")).toContainText("碰到前车");
   await expect(page.locator("#hint")).toBeHidden();
+});
+
+test("侧方样板用手柄完成选关、暂停、交卷、标记复盘与重练", async ({ page }) => {
+  test.setTimeout(70000);
+  const pad = await launch(page, "catalog", true);
+  await pad.tap(13);
+  await expect(button(page, "侧方停车")).toBeFocused();
+  await pad.tap(0);
+  await expect(page).toHaveURL(/#side$/);
+  const cockpit = page.locator("#road");
+  await expect(cockpit).toHaveAttribute("data-camera", "cockpit");
+  const viewport = await cockpit.boundingBox();
+  expect(viewport).toEqual({ x: 0, y: 0, width: 740, height: 390 });
+  await expect(page.locator(".driving-bar")).toHaveCount(0);
+  await expect(page.locator("#drive .controls")).toBeHidden();
+
+  await pad.tap(2); // X: reverse
+  const gear = page.locator("#gear");
+  const timer = page.locator("#timer");
+  await expect(gear).toHaveText("R");
+  await pad.tap(9); // Menu
+  const pause = page.getByRole("dialog", { name: "已暂停" });
+  await expect(pause).toBeVisible();
+  await expect(pause.getByRole("button", { name: "继续驾驶" })).toBeFocused();
+  const time = await timer.innerText();
+  await pad.set(7, 1); // holding throttle through resume cannot move the car
+  await pad.axis(1, 1);
+  await expect(pause.getByRole("button", { name: "交卷" })).toBeFocused();
+  await pad.axis(1, 0);
+  await pad.tap(1); // B
+  await expect(pause).toBeHidden();
+  await expect(timer).toHaveText(time);
+  await expect(gear).toHaveText("R");
+  await expect(page.locator("#report")).toBeHidden();
+  await pad.set(7, 0);
+
+  await pad.tap(5); // RB: same 3D scene, top camera for the deliberate contact
+  await expect(cockpit).toHaveAttribute("data-camera", "overview");
+  await pad.axis(0, 1);
+  await pad.set(7, 1);
+  await expect(page.locator("#hits")).toHaveText("1", { timeout: 15000 });
+  await pad.set(7, 0);
+  await pad.axis(0, 0);
+  await pad.set(6, 1);
+  await expect(page.locator("#speed")).toHaveText("00");
+  await pad.set(6, 0);
+  await pad.tap(0);
+  const replayButton = button(page, "看失败回放");
+  await expect(replayButton).toBeFocused();
+  await pad.tap(0);
+  const replay = page.getByRole("dialog", { name: "失败回放" });
+  await expect(replay.getByText(/首个记录点：碰到前车/)).toBeVisible();
+  const slider = replay.getByRole("slider");
+  const finalFrame = Number(await slider.inputValue());
+  await pad.tap(4); // LB: go before the marker
+  expect(Number(await slider.inputValue())).toBeLessThan(finalFrame);
+  await pad.tap(5); // RB: exact marker
+  await expect(slider).toHaveValue(String(finalFrame));
+  await pad.tap(1);
+  await expect(replay).toBeHidden();
+  await expect(replayButton).toBeFocused();
+  await pad.tap(15);
+  await expect(button(page, "重练本项")).toBeFocused();
+  await pad.tap(0);
+  await expect(page.locator("#report")).toBeHidden();
+  await expect(page.locator("#hits")).toHaveText("0");
+  await expect(gear).toHaveText("D");
+  expect(await page.evaluate(() => [document.documentElement.scrollHeight, scrollY])).toEqual([
+    390, 0,
+  ]);
 });

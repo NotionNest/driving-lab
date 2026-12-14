@@ -1,0 +1,337 @@
+/* The side-parking pilot treats WebGL as the screen, not a panel inside it. */
+.ui-shell.ui-shell-side-pilot main.ui-workspace {
+  display: block;
+  position: relative;
+}
+.ui-shell-side-pilot main.ui-workspace > .ui-game-host {
+  position: absolute;
+  inset: 0;
+}
+#drive[data-side-pilot] {
+  --pilot-safe: clamp(10px, 2vw, 30px);
+}
+#drive[data-side-pilot] .board {
+  position: relative;
+}
+#drive[data-side-pilot] :is(.titlebar, .controls, .hillPanel, .side-drill-strip) {
+  display: none;
+}
+#drive[data-side-pilot] .drive-stage {
+  grid-template-rows: minmax(0, 1fr);
+}
+#drive[data-side-pilot] .drive-picture {
+  grid-area: 1 / 1;
+}
+#drive[data-side-pilot] .side-3d-caption {
+  display: none;
+}
+#sidePilotEdge:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  color: #fff1d0;
+}
+.pilot-mission,
+#sideOpenPause,
+.pilot-shortcuts {
+  position: absolute;
+  color: #fff1d0;
+  background: #111d25e8;
+  border: 1px solid #738280;
+  padding: 6px 10px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.pilot-mission {
+  left: var(--pilot-safe);
+  top: var(--pilot-safe);
+  display: grid;
+  gap: 1px;
+}
+.pilot-mission span {
+  color: #ffca91;
+  font: 700 10px/1.15 system-ui;
+  letter-spacing: 0.12em;
+}
+#sideOpenPause {
+  right: var(--pilot-safe);
+  top: var(--pilot-safe);
+  min-height: 36px;
+  pointer-events: auto;
+}
+.pilot-key {
+  color: #ffd09e;
+}
+.pilot-shortcuts {
+  left: var(--pilot-safe);
+  bottom: var(--pilot-safe);
+  display: flex;
+  gap: 9px;
+}
+#drive[data-side-pilot][data-camera-locked] .pilot-shortcuts span:nth-child(2),
+#drive[data-side-pilot]:not([data-scene="ready"]) .pilot-shortcuts {
+  display: none;
+}
+.pilot-shortcuts kbd,
+#sidePause kbd {
+  color: #ffcc96;
+  border: 1px solid #a79779;
+  border-radius: 3px;
+  padding: 0 3px;
+  font-size: 11px;
+  font-weight: 750;
+}
+#drive[data-side-pilot] .stats {
+  display: contents;
+}
+#drive[data-side-pilot] .drive-gauges {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(9px, 3.5dvh, 32px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 9px;
+  gap: 9px;
+  color: #fbefd6;
+  background: #181e19e8;
+  border: 1px solid #535b43;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#drive[data-side-pilot] .drive-gauges strong {
+  font-size: clamp(17px, 2.2vw, 31px);
+}
+#drive[data-side-pilot]:has(#road:not([data-camera="cockpit"])) .drive-gauges {
+  left: auto;
+  right: var(--pilot-safe);
+  bottom: var(--pilot-safe);
+  transform: none;
+}
+#drive[data-side-pilot] .drive-detail-stats {
+  position: absolute;
+  right: var(--pilot-safe);
+  bottom: var(--pilot-safe);
+  min-height: 0;
+  gap: 8px;
+  padding: 3px 7px;
+  border: 1px solid #707f74;
+  border-radius: 4px;
+  background: #17262be8;
+  color: #f2e8c9;
+  pointer-events: none;
+}
+#drive[data-side-pilot]:has(#road:not([data-camera="cockpit"])) .drive-detail-stats {
+  bottom: calc(var(--pilot-safe) + 43px);
+}
+#drive[data-side-pilot] .drive-detail-stats strong {
+  font-size: 13px;
+}
+#drive[data-side-pilot] #hitStat,
+#drive[data-side-pilot] #parkState {
+  display: none;
+}
+#drive[data-side-pilot] #manualHud:not([hidden]) {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(clamp(9px, 3.5dvh, 32px) + 45px);
+  padding: 4px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: 82vw;
+  gap: 4px 8px;
+  border: 1px solid #535b43;
+  border-radius: 5px;
+  background: #181e19ed;
+  font-size: 11px;
+  pointer-events: none;
+}
+#drive[data-side-pilot] #manualHud strong {
+  font-size: 12px;
+}
+#drive[data-side-pilot] #manualHud meter {
+  width: 36px;
+}
+#drive[data-side-pilot] .drive-hint-slot {
+  position: absolute;
+  z-index: 2;
+  top: max(66px, 15%);
+  left: var(--pilot-safe);
+  width: min(27vw, 260px);
+  pointer-events: none;
+}
+#drive[data-side-pilot] #hint {
+  width: fit-content;
+  min-height: 0;
+  border-radius: 4px;
+  font-size: clamp(12px, 1.12vw, 15px);
+  line-height: 1.45;
+  background: #132129e8;
+  color: #fff0d0;
+}
+#drive[data-side-pilot] #hint.warn {
+  background: #552820f7;
+  color: #fff1d6;
+  border-color: #ff9b72;
+}
+#drive[data-side-pilot] #hint:not(.warn)[data-faded] {
+  opacity: 0;
+}
+#drive[data-side-pilot] #driveFeedbackSlot {
+  top: max(66px, 14%);
+  left: auto;
+  right: var(--pilot-safe);
+  max-width: min(345px, 43vw);
+  justify-content: flex-end;
+}
+#drive[data-side-pilot] #driveFeedbackSlot:has(#failureReview:not([hidden])) {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(380px, 90%);
+  max-width: none;
+  justify-content: stretch;
+}
+#drive[data-side-pilot] #failureReview:not([hidden]) {
+  width: 100%;
+  background: #15252ff5;
+  border: 1px solid #9f9c85;
+  border-radius: 7px;
+  padding: 8px;
+  justify-content: center;
+}
+#drive[data-side-pilot] .touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  #drive[data-side-pilot]:not([data-pad-ready]) .touch {
+    position: absolute;
+    z-index: 4;
+    inset: auto var(--pilot-safe) var(--pilot-safe);
+    display: flex;
+    justify-content: space-between;
+    background: none;
+    padding: 0;
+    border: 0;
+    pointer-events: none;
+  }
+  #drive[data-side-pilot] .touch button {
+    pointer-events: auto;
+  }
+  #drive[data-side-pilot]:not([data-pad-ready]) .pilot-shortcuts {
+    display: none;
+  }
+}
+@media (max-width: 580px), (max-height: 450px) {
+  .pilot-shortcuts {
+    display: none;
+  }
+  #drive[data-side-pilot] #driveFeedbackSlot {
+    max-width: min(240px, 45vw);
+  }
+  #drive[data-side-pilot] .drive-hint-slot {
+    width: min(34vw, 200px);
+  }
+}
+#sidePause {
+  box-sizing: border-box;
+  width: min(580px, calc(100% - 24px));
+  max-height: calc(100dvh - 20px);
+  padding: clamp(12px, 2vw, 24px);
+  color: #ffefd2;
+  background: #142530;
+  border: 1px solid #bdb398;
+  border-radius: 9px;
+  overflow: auto;
+  box-shadow: 0 16px 45px #0009;
+}
+#sidePause::backdrop {
+  background: #070f17aa;
+}
+.pilot-pause-head {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+}
+.pilot-pause-head span {
+  color: #ffd19a;
+  font-size: 12px;
+}
+.pilot-pause-head h2 {
+  margin: 3px 0 10px;
+  font-size: clamp(23px, 4vw, 36px);
+}
+.pilot-pause-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pilot-pause-grid h3 {
+  margin: 0 0 7px;
+  color: #dcc8a7;
+  font-size: 12px;
+}
+.pilot-pause-options,
+#sidePause .sideChooser {
+  display: grid;
+  gap: 5px;
+}
+#sidePause .sideChooser {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+#sidePause #sideTools {
+  padding: 0;
+}
+#sidePause button:not([hidden]) {
+  min-height: 32px;
+  color: #fff0d1;
+  background: #243e49;
+  border: 1px solid #5b7276;
+  border-radius: 4px;
+  padding: 4px 9px;
+  font-size: 13px;
+}
+#sidePause button:focus-visible,
+#sideOpenPause:focus-visible {
+  outline: 2px solid #ffd79b;
+  outline-offset: 2px;
+}
+#sidePause button[aria-pressed="true"],
+#sidePause #sideResume {
+  color: #211e18;
+  background: #f4d3a0;
+}
+#sidePause #sidePauseExit {
+  margin-top: 12px;
+}
+.replay-dialog.side-pilot-replay {
+  width: min(1180px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+}
+.side-pilot-replay .pilot-replay-help {
+  display: inline;
+  font-size: 11px;
+  color: #243d49;
+}
+.side-pilot-replay .replay-views {
+  margin-block: 5px;
+}
+#drive[data-pad-ready] .pilot-keyboard-key,
+#drive:not([data-pad-ready]) .pilot-pad-key {
+  display: none;
+}
+.pilot-mission h1 {
+  margin: 0;
+  font-size: 14px;
+}

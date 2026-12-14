@@ -47,7 +47,11 @@ test("侧方停车的实时与回放右镜同时保留本车侧面和参照车",
     expect(reference).toBeGreaterThan(0.018);
   }
   await expectReference(page.getByRole("img", { name: /侧方停车 3D 驾驶舱/ }));
-  await page.getByRole("button", { name: "交卷", exact: true }).click();
+  await page.keyboard.press("i");
+  await page
+    .getByRole("dialog", { name: "已暂停" })
+    .getByRole("button", { name: "交卷", exact: true })
+    .click();
   await page.getByRole("button", { name: "看失败回放", exact: true }).click();
   await expectReference(page.getByRole("img", { name: /3D 驾驶舱回放/ }));
 });

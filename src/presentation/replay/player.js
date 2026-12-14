@@ -29,6 +29,7 @@ export function createReplayPlayer() {
         <span>本关驾驶用时 <output id="replay-drive-time" for="replay-timeline"></output></span>
         <span>距标记 <output id="replay-offset" for="replay-timeline"></output></span>
       </div>
+      <small class="pilot-replay-help" hidden>LB 标记前 · RB 标记 · B 返回</small>
       <span class="replay-mark" aria-hidden="true">◆ <span></span></span>
       <input id="replay-timeline" type="range" min="0" value="0" step="1" />
     </div>
@@ -56,7 +57,10 @@ export function createReplayPlayer() {
   const jump = $('[data-replay="jump"]');
   const target = $('[data-replay="target"]');
   const retry = $('[data-replay="retry"]');
-  const disposeNavigation = installReviewNavigation(dialog, close);
+  const disposeNavigation = installReviewNavigation(dialog, close, (direction) => {
+    if (!dialog.classList.contains("side-pilot-replay")) return;
+    (direction < 0 && !before.hidden ? before : jump).click();
+  });
   let launcher;
   let item,
     staged,
@@ -180,7 +184,7 @@ export function createReplayPlayer() {
   };
 
   return {
-    open(entry, onRetry, onTarget = null) {
+    open(entry, onRetry, onTarget = null, sidePilot = false) {
       stop();
       comparison.close();
       overview.close();
@@ -222,9 +226,11 @@ export function createReplayPlayer() {
       slider.disabled = play.disabled = jump.disabled = last === 0;
       retry.hidden = !onRetry;
       original.hidden = Boolean(item.compareSide);
-      before.hidden = !(item.compareSide || marker.kind === "incident");
+      before.hidden = !(sidePilot || item.compareSide || marker.kind === "incident");
       before.disabled = last === 0;
       dialog.classList.toggle("is-comparing", Boolean(item.compareSide));
+      dialog.classList.toggle("side-pilot-replay", sidePilot);
+      $(".pilot-replay-help").hidden = !sidePilot;
       if (!dialog.open) dialog.showModal();
       if (item.compareSide) comparison.open();
       else void overview.open(mode, false);

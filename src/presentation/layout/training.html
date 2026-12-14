@@ -37,6 +37,22 @@
         </button>
       </div>
     </div>
+    <div id="sidePilotEdge" hidden>
+      <div class="pilot-mission">
+        <span>练习场 04</span>
+        <h1>侧方停车</h1>
+      </div>
+      <button id="sideOpenPause" type="button" aria-haspopup="dialog" aria-controls="sidePause">
+        <span class="pilot-key" aria-hidden="true">☰</span> 暂停
+      </button>
+      <div class="pilot-shortcuts" aria-label="手柄快捷键">
+        <span><kbd class="pilot-pad-key">X</kbd><kbd class="pilot-keyboard-key">E</kbd> 换挡</span>
+        <span
+          ><kbd class="pilot-pad-key">RB</kbd><kbd class="pilot-keyboard-key">V</kbd> 切视角</span
+        >
+        <span><kbd class="pilot-pad-key">☰</kbd><kbd class="pilot-keyboard-key">I</kbd> 暂停</span>
+      </div>
+    </div>
     <div id="sideDrillStrip" class="side-drill-strip" aria-hidden="true" hidden>
       <span>本次目标</span><b data-drill-name></b><small data-drill-short></small>
     </div>
@@ -194,3 +210,26 @@
   </header>
   <div id="driveManualBody"></div>
 </section>
+
+<dialog id="sidePause" aria-labelledby="sidePauseTitle">
+  <div class="pilot-pause-head">
+    <div>
+      <span>练习场 04 / 侧方停车</span>
+      <h2 id="sidePauseTitle">已暂停</h2>
+    </div>
+    <small><kbd>A</kbd> 确认 <kbd>B</kbd> 返回</small>
+  </div>
+  <div class="pilot-pause-grid">
+    <section aria-label="当前一轮">
+      <h3>当前一轮</h3>
+      <div id="sidePauseRound" class="pilot-pause-options">
+        <button id="sideResume" type="button" autofocus>继续驾驶</button>
+      </div>
+    </section>
+    <section aria-label="驾驶选项">
+      <h3>驾驶选项</h3>
+      <div id="sidePauseOptions" class="pilot-pause-options"></div>
+    </section>
+  </div>
+  <button id="sidePauseExit" type="button">返回训练中心</button>
+</dialog>

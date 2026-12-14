@@ -14,6 +14,7 @@ import { readPad } from "../../domain/input/gamepad.ts";
 import "../../presentation/release/recovery.css";
 import { pollController } from "../../platform/browser/gamepad.ts";
 import "../../presentation/three/side-view.css";
+import "../../presentation/gameplay/side-pilot.css";
 import { createSimulationClock } from "./clock.ts";
 import { LESSONS } from "../../presentation/shell/routes.js";
 
@@ -108,12 +109,35 @@ export function mountGame({
   const replayPlayer = createReplayPlayer();
   const drillPanel = createSideDrillPanel($("sideDrill"), $("sideDrillStrip"));
   let activeDrill = null;
-  const inSideTeaching = () => mode === "side" && !sideChallenge && !examRun();
+  const isSidePilot = () => mode === "side" && !examRun();
+  const inSideTeaching = () => isSidePilot() && !sideChallenge;
+  const sidePause = $("sidePause");
+  const sidePaused = () => sidePause.open;
+  let pilotHintAt = 0;
+  function closeSidePause(restoreFocus = true) {
+    if (!sidePaused()) return;
+    sidePause.close();
+    clearInputs();
+    clock.reset();
+    waitForDriveNeutral = true;
+    if (restoreFocus) {
+      if (padRecovery.isPaused()) focusPadRecovery();
+      else $("sideOpenPause").focus({ preventScroll: true });
+    }
+  }
+  function toggleSidePause() {
+    if (sidePaused()) return closeSidePause();
+    if (!isSidePilot() || !scene3d || padRecovery.isPaused() || replayPlayer.isOpen()) return;
+    clearInputs();
+    clock.reset();
+    sidePause.showModal();
+  }
   function setDrill(goal) {
     activeDrill = goal;
     drillPanel.reset(goal);
   }
   function focusDrive() {
+    if (isSidePilot()) return $("sideOpenPause").focus({ preventScroll: true });
     const title = $("modeTitle");
     title.tabIndex = -1;
     title.focus({ preventScroll: true });
@@ -169,13 +193,18 @@ export function mountGame({
   }
   function openReplay(entry, retry) {
     keys.clear();
-    replayPlayer.open(entry, retry, entry.drill && retry ? () => retryTraining(entry.drill) : null);
+    replayPlayer.open(
+      entry,
+      retry,
+      entry.drill && retry ? () => retryTraining(entry.drill) : null,
+      isSidePilot(),
+    );
   }
   let scene3d = null;
   let loading3d = false;
   let view = "cockpit";
   let viewRequest = 0;
-  let waitForViewNeutral = false;
+  let waitForDriveNeutral = false;
   const lockedCockpit = () => examRun() || (mode === "side" && sideChallenge);
 
   function viewNote(text = "", failed = false) {
@@ -198,7 +227,8 @@ export function mountGame({
   function pauseScene(message) {
     leave3D();
     clearInputs();
-    waitForViewNeutral = true;
+    waitForDriveNeutral = true;
+    closeSidePause(false);
     clock.reset();
     viewNote(message, true);
   }
@@ -247,8 +277,15 @@ export function mountGame({
   }
   function paintHint(message, warn = false) {
     const hint = $("hint");
-    if (hint.textContent !== message) hint.textContent = message;
+    if (hint.textContent !== message || hint.classList.contains("warn") !== warn) {
+      hint.textContent = message;
+      pilotHintAt = performance.now();
+    }
     hint.classList.toggle("warn", warn);
+    hint.toggleAttribute(
+      "data-faded",
+      isSidePilot() && !warn && performance.now() - pilotHintAt > 6500,
+    );
   }
   function msg(s, warn = false) {
     paintHint(s, warn);
@@ -272,6 +309,8 @@ export function mountGame({
     setDrill(inSideTeaching() ? goal : null);
     if (recordsReplay()) recorder.start(state);
     complete = false;
+    pilotHintAt = performance.now();
+    $("hint").removeAttribute("data-faded");
     $("report").hidden = true;
     $("report").textContent = "";
     $("sideReview").hidden = true;
@@ -330,6 +369,7 @@ export function mountGame({
     const locked = lockedCockpit() && !complete;
     $("driveManualButton").hidden = lockedCockpit();
     $("viewBox").disabled = locked || !scene3d;
+    $("drive").toggleAttribute("data-camera-locked", locked);
     $("viewBox").textContent = locked
       ? examRun()
         ? "考试 · 驾驶舱"
@@ -776,6 +816,7 @@ export function mountGame({
   }
   function select(m, { aligned = false, guide = false } = {}) {
     if (m === mode) return;
+    closeSidePause(false);
     guideActive = guide && (m === "free" || m === "practice");
     clearReplay();
     setDrill(null);
@@ -785,7 +826,7 @@ export function mountGame({
     $("examReviewReturn").hidden = !examReviewMode || attempt?.screen !== "summary";
     leave3D();
     view = "cockpit";
-    waitForViewNeutral = false;
+    waitForDriveNeutral = false;
     keys.clear();
     $("garage").hidden = m !== "garage";
     $("drive").hidden = nonDriving.has(m);
@@ -894,10 +935,27 @@ export function mountGame({
     setDrill(null);
     focusDrive();
   };
-  $("reset").onclick = () => restart();
+  $("reset").onclick = () => {
+    closeSidePause();
+    restart();
+  };
   $("align").onclick = () => restart(true);
   $("shift").onclick = () => shift();
-  $("check").onclick = submit;
+  $("check").onclick = () => {
+    closeSidePause();
+    submit();
+  };
+  $("sideOpenPause").onclick = toggleSidePause;
+  $("sideResume").onclick = () => closeSidePause();
+  $("sidePauseExit").onclick = () => select("catalog");
+  sidePause.addEventListener(
+    "cancel",
+    (event) => {
+      event.preventDefault();
+      closeSidePause();
+    },
+    { signal },
+  );
   $("modeBox").onclick = () => {
     manual = !manual;
     if (mode === "side") sideManual = manual;
@@ -906,15 +964,27 @@ export function mountGame({
   };
   $("downGear").onclick = () => shift(-1);
   $("fire").onclick = ignite;
-  $("viewBox").onclick = cycleView;
-  $("view3d").onclick = () => setView(view === "outside" ? "cockpit" : "outside");
+  $("viewBox").onclick = () => {
+    closeSidePause();
+    cycleView();
+  };
+  $("view3d").onclick = () => {
+    closeSidePause();
+    setView(view === "outside" ? "cockpit" : "outside");
+  };
   $("retryScene").onclick = () => void loadScene();
   $("exitScene").onclick = () => {
     if (examRun()) $("exitExam").click();
     else select("catalog");
   };
-  $("teach").onclick = () => configureSide(false);
-  $("challenge").onclick = () => configureSide(true);
+  $("teach").onclick = () => {
+    closeSidePause();
+    configureSide(false);
+  };
+  $("challenge").onclick = () => {
+    closeSidePause();
+    configureSide(true);
+  };
   $("reviewPath").onclick = () => setView("overview");
   $("handbrake").onclick = handbrake;
   const grades = [...document.querySelectorAll("[data-grade]")];
@@ -930,8 +1000,27 @@ export function mountGame({
       }),
   );
   const manualSheet = $("driveManualSheet");
-  const manualOpen = () => manualSheet.matches(":popover-open");
+  const handbookOpen = () => manualSheet.matches(":popover-open");
+  const manualOpen = () => handbookOpen() || sidePaused();
+  $("driveManualButton").addEventListener(
+    "click",
+    (event) => {
+      if (!isSidePilot()) return;
+      event.preventDefault();
+      closeSidePause(false);
+      manualSheet.showPopover();
+    },
+    { signal },
+  );
   const toggleManual = () => {
+    if (isSidePilot()) {
+      if (handbookOpen()) {
+        manualSheet.hidePopover();
+        return;
+      }
+      toggleSidePause();
+      return;
+    }
     if (
       !$("drive").hasAttribute("data-immersive") ||
       lockedCockpit() ||
@@ -942,7 +1031,14 @@ export function mountGame({
     keys.clear();
     manualSheet.togglePopover();
   };
-  manualSheet.addEventListener("beforetoggle", () => keys.clear(), { signal });
+  manualSheet.addEventListener(
+    "beforetoggle",
+    (event) => {
+      clearInputs();
+      if (isSidePilot() && event.newState === "closed") waitForDriveNeutral = true;
+    },
+    { signal },
+  );
   manualSheet.addEventListener(
     "toggle",
     () => {
@@ -1042,6 +1138,7 @@ export function mountGame({
       device,
       status,
     } = pollController(navigator, getControllerProfile());
+    $("drive").toggleAttribute("data-pad-ready", status === "ready");
     if (label !== lastPadLabel) {
       lastPadLabel = label;
       onControllerChange(label);
@@ -1067,6 +1164,8 @@ export function mountGame({
     previousMenu = menu;
     const menuOwnsInput = replayPlayer.navigatePad(status === "ready" ? device : null, {
       parked: visibleDrive && Math.abs(state.v) < 2,
+      closePause: () => closeSidePause(),
+      sidePilot: isSidePilot(),
       examActive: examRun(),
       examDone: examRun() && complete,
       trainingResult: visibleDrive && !examRun() && (complete || Boolean(trainingReplay)),
@@ -1078,11 +1177,11 @@ export function mountGame({
       },
       focusDrive,
     });
-    if (waitForViewNeutral && isNeutral(sample)) waitForViewNeutral = false;
+    if (waitForDriveNeutral && isNeutral(sample)) waitForDriveNeutral = false;
     if (
       visibleDrive &&
       scene3d &&
-      !waitForViewNeutral &&
+      !waitForDriveNeutral &&
       !padRecovery.isPaused() &&
       !manualOpen() &&
       !menuOwnsInput
@@ -1173,6 +1272,7 @@ export function mountGame({
     isExamActive: () => Boolean(examRun()),
     dispose() {
       lifecycle.abort();
+      closeSidePause(false);
       leave3D();
       replayPlayer.dispose();
       cancelAnimationFrame(animation);
