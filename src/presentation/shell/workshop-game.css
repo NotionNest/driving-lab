@@ -496,6 +496,8 @@
     display: none;
   }
   .ui-shell-workshop .pad-mobile-switch .pad-mobile-drive {
+    display: inline-flex;
+    align-items: center;
     flex: none;
     padding-inline: 8px;
     border-color: #af936d;
