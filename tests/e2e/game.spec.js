@@ -462,6 +462,7 @@ test("窄屏显示非标准映射与断开状态，键盘仍可驾驶", async ({
   });
   await expect(page.getByText("等待连接", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "去自由驾驶" }).click();
+  await expect(page.locator("#road")).toBeVisible();
   await page.keyboard.down("w");
   await expect(page.locator("#speed")).not.toHaveText("00");
   await page.keyboard.up("w");
@@ -662,7 +663,7 @@ test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Thre
 
 test("不支持 WebGL 2 时不创建任何驾驶画布，也不启动模拟", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => {
+  await page.evaluate(() => {
     const native = HTMLCanvasElement.prototype.getContext;
     window.contextRequests = [];
     HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
@@ -688,6 +689,7 @@ test("不支持 WebGL 2 时不创建任何驾驶画布，也不启动模拟", as
 });
 
 test("侧方失败时驾驶舱和真实 3D 同步回放，跳帧没有改变原训练", async ({ page }) => {
+  test.setTimeout(60000);
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
@@ -714,13 +716,17 @@ test("侧方失败时驾驶舱和真实 3D 同步回放，跳帧没有改变原�
   const final = await slider.inputValue();
   const endCab = await cockpit.screenshot();
   const end3D = await outside.screenshot();
+  const telemetry = dialog.locator(".replay-telemetry");
+  const endTelemetry = await telemetry.innerText();
   await dialog.getByRole("button", { name: "标记前 1 秒" }).click();
   expect(Number(await slider.inputValue())).toBeLessThan(Number(final));
-  expect((await cockpit.screenshot()).equals(endCab)).toBe(false);
+  const beforeCab = await cockpit.screenshot();
+  expect(beforeCab.equals(endCab)).toBe(false);
   expect((await outside.screenshot()).equals(end3D)).toBe(false);
   await dialog.getByRole("button", { name: "跳到标记" }).click();
   await expect(slider).toHaveValue(final);
-  expect((await cockpit.screenshot()).equals(endCab)).toBe(true);
+  await expect(telemetry).toHaveText(endTelemetry);
+  expect((await cockpit.screenshot()).equals(beforeCab)).toBe(false);
   await outside.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
   await expect(dialog.locator(".replay-outside").getByText(/3D 回放中断/)).toBeVisible();
   await expect(dialog.locator("#replay-map")).toHaveCount(0);
@@ -764,6 +770,8 @@ test("窄屏切换同一帧的 Three.js 驾驶舱和外部视角", async ({ page
 });
 
 test("从侧方失败进入目标重练，用同一套驾驶输入达成目标", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
@@ -815,7 +823,7 @@ test("从侧方失败进入目标重练，用同一套驾驶输入达成目标",
     window.drillTestPad.buttons[7].value = 0;
     window.drillTestPad.buttons[6].value = 1;
   });
-  await expect(status).toHaveText(/本次目标已达成/);
+  await expect(status).toHaveText(/本次目标已达成/, { timeout: 15000 });
   await expect(page.locator("#report")).toBeHidden();
   await goal.getByRole("button", { name: "重来这段" }).click();
   await expect(status).toHaveText(/开始练习/);

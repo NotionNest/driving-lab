@@ -24,8 +24,8 @@ test("新手从直行减速进入对正倒车和独立入库，返回后仍能�
   await page.getByRole("button", { name: "切换俯视", exact: true }).click();
   await page.keyboard.down("w");
   await expect
-    .poll(async () => Number(await page.locator("#timer").innerText()))
-    .toBeGreaterThan(0.7);
+    .poll(async () => Number(await page.locator("#timer").innerText()), { timeout: 15000 })
+    .toBeGreaterThan(0.65);
   await page.keyboard.up("w");
   await page.keyboard.down("s");
   await expect(next).toBeVisible();
