@@ -1,16 +1,6 @@
 .ui-game-station .ui-workspace {
   position: relative;
 }
-.game-station-menu {
-  position: absolute;
-  right: clamp(10px, 2vw, 30px);
-  top: clamp(9px, 2vw, 28px);
-  z-index: 2;
-  display: flex;
-  gap: 3px;
-  max-width: calc(100% - 20px);
-}
-.game-station-menu button,
 #examBackHome {
   color: #ffecd0;
   background: #142732ef;
@@ -20,20 +10,9 @@
   font-size: 12px;
   white-space: nowrap;
 }
-.game-station-menu button[aria-current="page"] {
-  color: #172228;
-  background: #f2d2a1;
-  border-color: #fff0d0;
-}
-.game-station-menu button:focus,
 #examBackHome:focus {
   outline: 2px solid #ffd399;
   outline-offset: 2px;
-}
-@media (max-width: 660px) {
-  .ui-shell-workshop.ui-game-station main.ui-workspace {
-    padding-top: 45px;
-  }
 }
 .ui-shell.ui-exam-game-screen {
   background: #152b36;

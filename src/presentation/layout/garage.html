@@ -1,8 +1,10 @@
 <section class="garage" id="garage" data-workshop-station="garage" hidden aria-label="车辆图解">
-  <header class="garageHeading">
-    <span class="workshop-kicker">驾研场 · 拆解台 02</span>
-    <h1>车辆图解</h1>
-    <p>选一个部件，看看它在哪、怎么工作。</p>
+  <header class="station-heading garageHeading">
+    <span class="station-mark" aria-hidden="true">02</span>
+    <div>
+      <span class="workshop-kicker">拆解工位</span>
+      <h1>车辆图解</h1>
+    </div>
   </header>
   <figure class="garageDrawing">
     <svg
@@ -49,19 +51,54 @@
         <circle cx="280" cy="151" r="15" />
         <path d="M274 145v12m6-12v12m6-12v12" />
       </g>
+      <g class="diagram-hotspots" aria-hidden="true">
+        <g data-diagram-part="steer">
+          <path d="M191 122h-48l-26-25h-28" />
+          <circle cx="89" cy="97" r="14" />
+          <text x="89" y="97">01</text>
+        </g>
+        <g data-diagram-part="drive">
+          <path d="M318 100h51l23-21h29" />
+          <circle cx="421" cy="79" r="14" />
+          <text x="421" y="79">02</text>
+        </g>
+        <g data-diagram-part="brake">
+          <path d="M192 274h-43l-25 24H96" />
+          <circle cx="96" cy="298" r="14" />
+          <text x="96" y="298">03</text>
+        </g>
+        <g data-diagram-part="gear">
+          <path d="M294 238h64l38 26h25" />
+          <circle cx="421" cy="264" r="14" />
+          <text x="421" y="264">04</text>
+        </g>
+        <g data-diagram-part="clutch">
+          <path d="M292 151h71l35 27h23" />
+          <circle cx="421" cy="178" r="14" />
+          <text x="421" y="178">05</text>
+        </g>
+      </g>
     </svg>
-    <figcaption>俯视 · 前置动力 / 前轮转向</figcaption>
+    <figcaption><strong>底盘俯视</strong><span>前置动力 · 前轮转向</span></figcaption>
   </figure>
   <div class="garageNotes">
+    <span class="workshop-kicker">部件索引</span>
     <h2>一辆车怎么转、怎么停？</h2>
     <div class="parts" aria-label="选择车辆部件">
-      <button data-part="steer" aria-pressed="true">方向盘与前轮</button
-      ><button data-part="drive" aria-pressed="false">油门与动力</button
-      ><button data-part="brake" aria-pressed="false">刹车系统</button
-      ><button data-part="gear" aria-pressed="false">自动挡</button
-      ><button data-part="clutch" aria-pressed="false">离合与半联动</button>
+      <button data-part="steer" aria-pressed="true">
+        <span aria-hidden="true">01</span>方向盘与前轮</button
+      ><button data-part="drive" aria-pressed="false">
+        <span aria-hidden="true">02</span>油门与动力</button
+      ><button data-part="brake" aria-pressed="false">
+        <span aria-hidden="true">03</span>刹车系统</button
+      ><button data-part="gear" aria-pressed="false">
+        <span aria-hidden="true">04</span>自动挡</button
+      ><button data-part="clutch" aria-pressed="false">
+        <span aria-hidden="true">05</span>离合与半联动
+      </button>
     </div>
     <div class="partread" aria-live="polite">
+      <span class="part-tag">工作原理</span>
       <h3 id="partTitle"></h3>
       <p id="partCopy"></p>
     </div>

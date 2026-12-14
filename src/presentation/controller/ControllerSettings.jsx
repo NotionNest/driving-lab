@@ -158,12 +158,14 @@ function ControllerMonitor({ profile }) {
   const ready = frame.status === "ready";
   return (
     <section className="pad-panel" aria-labelledby="pad-monitor">
-      <h2 id="pad-monitor">实时输入</h2>
-      <div className="pad-status" data-ready={ready}>
-        <strong role="status">{title}</strong>
-        {frame.device && <small>{frame.device.id}</small>}
-        <p>{help}</p>
+      <div className="pad-monitor-head">
+        <h2 id="pad-monitor">实时输入</h2>
+        <div className="pad-status" data-ready={ready}>
+          <strong role="status">{title}</strong>
+          {frame.device && <small title={frame.device.id}>{frame.device.id}</small>}
+        </div>
       </div>
+      <p className="pad-status-help">{help}</p>
       <ControllerDrawing pad={frame.pad} />
       <table className="pad-table">
         <thead>
@@ -205,6 +207,7 @@ function ControllerMonitor({ profile }) {
 export function ControllerSettings({ profile, onApply, onDrive }) {
   const [draft, setDraft] = useState(profile);
   const [notice, setNotice] = useState("");
+  const [panel, setPanel] = useState("monitor");
   const dirty = controls.some(({ key }) => draft[key] !== profile[key]);
   function apply() {
     setNotice(
@@ -219,26 +222,38 @@ export function ControllerSettings({ profile, onApply, onDrive }) {
       data-workshop-station="controller"
       aria-labelledby="pad-title"
     >
-      <header className="ui-catalog-head">
+      <header className="station-heading pad-heading">
+        <span className="station-mark" aria-hidden="true">
+          03
+        </span>
         <div>
-          <span className="workshop-kicker">驾研场 · 校准台 03</span>
+          <span className="workshop-kicker">校准工位</span>
           <h1 id="pad-title">手柄校准</h1>
-          <p>先确认手柄读数，再把转向和离合调到顺手。</p>
         </div>
-        <button type="button" className="ui-outline" onClick={onDrive}>
-          <Icon name="wheel" size={18} /> 去自由驾驶
-        </button>
       </header>
-      <div className="pad-grid">
+      <div className="pad-mobile-switch" role="group" aria-label="校准视图">
+        <button
+          type="button"
+          aria-pressed={panel === "monitor"}
+          onClick={() => setPanel("monitor")}
+        >
+          实时输入
+        </button>
+        <button type="button" aria-pressed={panel === "tuning"} onClick={() => setPanel("tuning")}>
+          手感调整
+        </button>
+      </div>
+      <div className="pad-grid" data-mobile-panel={panel}>
         <ControllerMonitor profile={draft} />
         <section className="pad-panel" aria-labelledby="pad-tuning">
           <h2 id="pad-tuning">手感调整</h2>
-          <p className="pad-intro">
-            「实时输入」会即时预览。保存后才会改变驾驶手感，键盘不受影响。
-          </p>
-          {controls.map(({ key, label, hint }) => (
+          <p className="pad-intro">拖动滑块，左侧即时对比。保存后才会用于驾驶，键盘不受影响。</p>
+          {controls.map(({ key, label, hint }, index) => (
             <div className="pad-slider" key={key}>
-              <label htmlFor={"pad-" + key}>{label}</label>
+              <label htmlFor={"pad-" + key}>
+                <span aria-hidden="true">0{index + 1}</span>
+                {label}
+              </label>
               <output htmlFor={"pad-" + key}>{draft[key]}%</output>
               <input
                 type="range"
@@ -269,6 +284,9 @@ export function ControllerSettings({ profile, onApply, onDrive }) {
               }}
             >
               恢复默认值
+            </button>
+            <button type="button" className="ui-outline pad-drive" onClick={onDrive}>
+              <Icon name="wheel" size={18} /> 去自由驾驶
             </button>
           </div>
           <p className="pad-notice" role="status">

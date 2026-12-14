@@ -8,8 +8,8 @@
   --bench-deep: #10232d;
   --bench-paper: #e3ebdf;
   --bench-print: #183642;
-  max-width: 1540px;
-  margin-inline: auto;
+  max-width: none;
+  margin: 0;
   padding: 0;
 }
 .benchHeading {
@@ -549,5 +549,65 @@
     top: 0;
     width: 300px;
     max-height: 65dvh;
+  }
+}
+
+/* Expand vertically with the same game shell; an SVG preserves its measurement scale. */
+.ui-shell.ui-game-station .ui-view-lab #lab.labConsole:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.benchLayout {
+  flex: 1;
+  align-items: stretch;
+}
+.benchStage {
+  display: flex;
+  flex-direction: column;
+}
+.benchGraphics {
+  flex: 1;
+  min-height: 0;
+}
+.benchSample {
+  display: flex;
+  flex-direction: column;
+}
+.benchSample svg {
+  flex: 1;
+  max-height: none;
+}
+@media (max-height: 500px) and (min-width: 701px) {
+  .benchSample svg {
+    height: clamp(65px, calc(100dvh - 312px), 185px);
+  }
+}
+
+@media (min-width: 701px) and (min-height: 370px) {
+  .benchLayout,
+  .benchStage,
+  .benchSample {
+    min-height: 0;
+  }
+  .benchSample svg {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 580px) {
+  .benchSample svg {
+    height: clamp(145px, 20dvh, 230px);
+  }
+  .benchTools {
+    padding-block: 6px;
+  }
+}
+
+@media (max-width: 580px) {
+  .benchSample svg {
+    flex: none;
+    min-height: 0;
   }
 }

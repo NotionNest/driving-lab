@@ -68,5 +68,5 @@ test("短横屏保留双图和播放控制，无横向滚动", async ({ page }) 
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(740);
   const title = await page.getByRole("heading", { name: "车辆实验室" }).boundingBox();
   const navigation = await page.getByRole("navigation", { name: "功能站导航" }).boundingBox();
-  expect(title.x + title.width).toBeLessThan(navigation.x);
+  expect(navigation.y + navigation.height).toBeLessThanOrEqual(title.y);
 });
