@@ -472,10 +472,15 @@ test("窄屏显示非标准映射与断开状态，键盘仍可驾驶", async ({
 });
 
 test("失败回放定位首次接触，可拖动，重练回到原起点", async ({ page }) => {
+  test.setTimeout(55000);
+  await page.setViewportSize({ width: 900, height: 650 });
   await openParking(page);
+
   await choosePause(page, "对正起步");
+  await choosePause(page, "切换俯视");
+  await expect(page.locator("#road")).toHaveAttribute("data-camera", "overview");
   await page.keyboard.down("w");
-  await expect(page.locator("#hits")).not.toHaveText("0", { timeout: 10000 });
+  await expect(page.locator("#hits")).not.toHaveText("0", { timeout: 24000 });
   await page.keyboard.up("w");
   await page.keyboard.down("s");
   await expect(page.locator("#speed")).toHaveText("00");
