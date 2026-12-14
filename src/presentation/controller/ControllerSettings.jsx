@@ -242,6 +242,9 @@ export function ControllerSettings({ profile, onApply, onDrive }) {
         <button type="button" aria-pressed={panel === "tuning"} onClick={() => setPanel("tuning")}>
           手感调整
         </button>
+        <button type="button" className="pad-mobile-drive" onClick={onDrive}>
+          去自由驾驶
+        </button>
       </div>
       <div className="pad-grid" data-mobile-panel={panel}>
         <ControllerMonitor profile={draft} />

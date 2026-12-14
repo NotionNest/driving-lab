@@ -206,7 +206,11 @@ export function installReviewNavigation(dialog, close, replayShoulder) {
       if (scope.canArm === false) return true;
       const actions = enabled(scope);
       if (scope.key === "exam-quick" || scope.key === "retrain-quick") quick = null;
-      (actions.includes(document.activeElement) ? document.activeElement : actions[0])?.click();
+      const fallback =
+        scope.key === node("examScreen")
+          ? (actions.find((action) => action.id !== "examBackHome") ?? actions[0])
+          : actions[0];
+      (actions.includes(document.activeElement) ? document.activeElement : fallback)?.click();
     }
     return true;
   }
@@ -214,7 +218,10 @@ export function installReviewNavigation(dialog, close, replayShoulder) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input")) return;
     const scope = scopeFor();
     if (!scope) return;
-    if (["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].includes(event.key)) {
+    if (event.key === "Escape" && scope.key === node("examScreen")) {
+      event.preventDefault();
+      scope.back?.();
+    } else if (["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].includes(event.key)) {
       event.preventDefault();
       move(scope, event.key);
     }

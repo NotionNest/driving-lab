@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { mountGame } from "../../application/game/controller.js";
+import { HomeReturn } from "./HomeReturn.jsx";
 import { ControllerSettings } from "../controller/ControllerSettings.jsx";
 import {
   loadControllerProfile,
@@ -46,9 +47,7 @@ const STATIONS = [
 function StationMenu({ mode, onNavigate }) {
   return (
     <nav className="game-station-menu" aria-label="功能站导航">
-      <button type="button" className="station-home" onClick={() => onNavigate("home")}>
-        <span aria-hidden="true">←</span> 返回首页
-      </button>
+      <HomeReturn onClick={() => onNavigate("home")} />
       <div className="station-switch" role="group" aria-label="选择工位">
         {STATIONS.map(([id, number, label]) => (
           <button
