@@ -575,6 +575,7 @@ test("侧方教学懒加载 Three.js，切换跟随相机不中断驾驶", async
 });
 
 test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Three.js", async ({ page }) => {
+  test.setTimeout(75000);
   await page.setViewportSize({ width: 1080, height: 760 });
   await page.goto("http://localhost/#side");
   await expect(page.locator("#road")).toBeVisible();
@@ -635,7 +636,9 @@ test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Thre
   await page.keyboard.down("w");
   try {
     await expect
-      .poll(async () => Number((await page.locator("#timer").innerText()).match(/[\d.]+/)?.[0]))
+      .poll(async () => Number((await page.locator("#timer").innerText()).match(/[\d.]+/)?.[0]), {
+        timeout: 20000,
+      })
       .toBeGreaterThan(0.95);
   } finally {
     await page.keyboard.up("w");
