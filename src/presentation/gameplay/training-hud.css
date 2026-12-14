@@ -243,7 +243,7 @@
 #driveManualButton {
   display: none;
 }
-.ui-shell-driving #driveManualButton {
+.ui-shell-driving #driveManualButton:not([hidden]) {
   display: inline-flex;
   align-items: center;
   background: var(--hud-ink);
@@ -607,4 +607,18 @@ body:has(.ui-shell-driving) {
   box-sizing: border-box;
   box-shadow: 0 0 0 100vmax #0c1a24b8;
   border-color: #cf9e6e;
+}
+
+/* Keep the uphill sightline visible on a short landscape screen. The same
+   readings remain in view, but their labels sit beside the numbers. */
+@media (min-width: 580px) and (max-height: 440px) {
+  .ui-shell-driving .hillPanel > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+  }
+  .ui-shell-driving .hillPanel b {
+    font-size: 13px;
+  }
 }

@@ -65,6 +65,84 @@ function Meter({ value, signed }) {
   );
 }
 
+function ControllerDrawing({ pad }) {
+  const active = (value) => (Math.abs(value) > 0.025 ? "#a3371d" : "#29495a");
+  return (
+    <svg className="pad-drawing" viewBox="0 0 600 270" aria-hidden="true">
+      <path
+        d="M154 66 Q174 38 208 45 L225 59 H377 L395 44 Q427 38 450 66"
+        fill="#baaa82"
+        stroke="#173443"
+        strokeWidth="4"
+      />
+      <path
+        d="M145 86 Q168 55 217 60 H380 Q433 57 458 89 Q483 120 499 208 Q509 259 479 255 Q463 253 445 230 L409 191 Q400 178 377 178 H224 Q205 178 193 192 L157 235 Q125 276 105 245 Q91 226 108 163Z"
+        fill="#fdf1d0"
+        stroke="#173443"
+        strokeWidth="5"
+      />
+      <path
+        d="M108 215 Q114 243 127 241 L168 200 M491 215 Q489 245 475 242 L432 200"
+        fill="none"
+        stroke="#879e9d"
+        strokeWidth="7"
+      />
+      <path d="M224 69 H375" stroke="#c4b38c" strokeWidth="3" />
+      <g fill="#254655" stroke="#173443" strokeWidth="3">
+        <circle cx="190" cy="116" r="31" />
+        <circle cx="340" cy="153" r="28" />
+        <circle cx="245" cy="157" r="23" />
+        <circle cx="299" cy="91" r="15" />
+      </g>
+      <g fill="#57747b" stroke="#a9bcb1" strokeWidth="2">
+        <circle cx={190 + pad.steer * 10} cy="116" r="19" />
+        <circle cx="340" cy={153 + pad.clutch * 9} r="17" />
+      </g>
+      <path d="M245 142v30m-15-15h30 M292 97l14-13m-14 0 14 13" stroke="#fbebc9" strokeWidth="3" />
+      {[
+        [413, 95, "Y", pad.reset],
+        [435, 117, "B", pad.lower],
+        [413, 139, "A", pad.submit],
+        [391, 117, "X", pad.shift],
+      ].map(([x, y, label, pressed]) => (
+        <g key={label}>
+          <circle
+            cx={x}
+            cy={y}
+            r="11"
+            fill={active(Number(pressed))}
+            stroke="#173443"
+            strokeWidth="2"
+          />
+          <text x={x} y={y + 4} fill="#fff0ce" textAnchor="middle" fontSize="11" fontWeight="800">
+            {label}
+          </text>
+        </g>
+      ))}
+      <g fill="none" strokeWidth="2">
+        <path d="M23 111 H134l17 5h13" stroke={active(pad.steer)} />
+        <path d="M577 175 H425l-43-22h-14" stroke={active(pad.clutch)} />
+        <path d="M23 43 H116l35 20" stroke={active(pad.brake)} />
+        <path d="M577 43 H484l-35 20" stroke={active(pad.gas)} />
+      </g>
+      <g fill="#173443" fontSize="14" fontWeight="750" fontFamily="system-ui,sans-serif">
+        <text x="23" y="36">
+          LT 刹车
+        </text>
+        <text x="23" y="103">
+          左摇杆 · 转向
+        </text>
+        <text x="577" y="36" textAnchor="end">
+          RT 油门
+        </text>
+        <text x="577" y="168" textAnchor="end">
+          右摇杆 · 离合
+        </text>
+      </g>
+    </svg>
+  );
+}
+
 function ControllerMonitor({ profile }) {
   const [frame, setFrame] = useState(() => pollController(navigator, profile));
   useEffect(() => {
@@ -86,6 +164,7 @@ function ControllerMonitor({ profile }) {
         {frame.device && <small>{frame.device.id}</small>}
         <p>{help}</p>
       </div>
+      <ControllerDrawing pad={frame.pad} />
       <table className="pad-table">
         <thead>
           <tr>
@@ -138,9 +217,6 @@ export function ControllerSettings({ profile, onApply, onDrive }) {
     <section className="pad-workspace" aria-labelledby="pad-title">
       <header className="ui-catalog-head">
         <div>
-          <div className="ui-eyebrow">
-            <span /> 设备设置
-          </div>
           <h1 id="pad-title">手柄校准</h1>
           <p>先确认手柄读数，再把转向和离合调到顺手。</p>
         </div>

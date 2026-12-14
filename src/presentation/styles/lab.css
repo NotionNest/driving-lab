@@ -272,3 +272,208 @@
     font-size: 16px;
   }
 }
+
+/* Paper, ink and workshop drawings match the training handbook. */
+.ui-view-lab .ui-game-host #lab,
+.ui-view-garage .ui-game-host #garage {
+  --shop-ink: #173443;
+  --shop-paper: #fff1d1;
+  --shop-rule: #a89670;
+  --shop-muted: #495d61;
+  --shop-red: #a3371d;
+  color: var(--shop-ink);
+}
+.ui-view-lab .ui-game-host #lab {
+  --edge: var(--shop-rule);
+  --panel: var(--shop-paper);
+  --sub: var(--shop-muted);
+  --a: var(--shop-red);
+  --b: #18566e;
+}
+.ui-view-lab .ui-game-host #lab .labHead,
+.ui-view-garage .ui-game-host #garage .garageHeading {
+  margin: 18px 0 16px;
+}
+.ui-view-lab .ui-game-host #lab .labHead h1,
+.ui-view-garage .ui-game-host #garage .garageHeading h1 {
+  display: inline-block;
+  padding: 4px 27px 8px 14px;
+  margin: 0;
+  background: var(--shop-ink);
+  color: #fff4d7;
+  clip-path: polygon(2% 3%, 100% 0, 95% 97%, 0 100%);
+  font-size: clamp(26px, 4vw, 44px);
+  font-weight: 950;
+  font-style: italic;
+  line-height: 1.2;
+}
+.ui-view-lab .ui-game-host #lab .labPageNote,
+.ui-view-garage .ui-game-host #garage .garageHeading p {
+  margin: 7px 0 0;
+  color: var(--shop-muted);
+}
+.ui-view-lab .ui-game-host #lab .labPanel,
+.ui-view-garage .ui-game-host #garage .garageDrawing,
+.ui-view-garage .ui-game-host #garage .garageNotes {
+  border: 1px solid var(--shop-rule);
+  border-radius: 6px;
+  background: var(--shop-paper);
+  box-shadow: 0 3px #1734431f;
+}
+.ui-view-lab .ui-game-host #lab .labControls {
+  background: repeating-linear-gradient(0deg, #fdf0d0, #fdf0d0 23px, #eee1bf 24px);
+}
+.ui-view-lab .ui-game-host #lab .labControls h2,
+.ui-view-garage .ui-game-host #garage .garageNotes h2 {
+  margin: 4px 0 12px;
+  font-size: 20px;
+}
+.ui-view-lab .ui-game-host #lab input[type="range"] {
+  accent-color: var(--shop-red);
+}
+.ui-view-lab .ui-game-host #lab .labFrame {
+  border-color: #728d91;
+  border-radius: 6px;
+  background: #e4ece2;
+}
+.ui-view-lab .ui-game-host #lab .labFrame h3 {
+  color: var(--shop-ink);
+  background: #dde6d8;
+  border-bottom: 1px solid #aabfbb;
+}
+.ui-view-lab .ui-game-host #lab .labFrame h3 b {
+  display: inline-block;
+  padding: 2px 7px;
+  color: #fff8e6;
+  background: var(--shop-red);
+  border-radius: 2px;
+}
+.ui-view-lab .ui-game-host #lab .labMetrics {
+  border-color: #adc2ba;
+}
+.ui-view-lab .ui-game-host #lab .labMetrics dt,
+.ui-view-lab .ui-game-host #lab .labMute {
+  color: var(--shop-muted);
+}
+.ui-view-lab .ui-game-host #lab .labMetrics dd {
+  color: var(--shop-ink);
+}
+.ui-view-lab .ui-game-host #lab .labResult {
+  background: #ecd59e;
+  color: #542a16;
+  border-radius: 0 0 5px 5px;
+}
+.ui-view-lab .ui-game-host #lab .labFormula summary {
+  color: var(--shop-ink);
+}
+.ui-view-lab .ui-game-host #lab button,
+.ui-view-garage .ui-game-host #garage button {
+  min-height: 38px;
+  border: 1px solid var(--shop-ink);
+  border-radius: 4px;
+  background: #fff4d6;
+  color: var(--shop-ink);
+  font-weight: 750;
+}
+.ui-view-lab .ui-game-host #lab button:hover,
+.ui-view-garage .ui-game-host #garage button:hover {
+  background: #f0dca9;
+}
+.ui-view-lab .ui-game-host #lab button[aria-pressed="true"],
+.ui-view-lab .ui-game-host #lab button.primary,
+.ui-view-garage .ui-game-host #garage button[aria-pressed="true"],
+.ui-view-garage .ui-game-host #garage button.primary {
+  border-color: #813018;
+  background: var(--shop-red);
+  color: #fff8e9;
+}
+.ui-view-lab .ui-game-host #lab button:focus-visible,
+.ui-view-garage .ui-game-host #garage button:focus-visible {
+  outline: 2px solid var(--shop-ink);
+  outline-offset: 2px;
+}
+.ui-view-garage .ui-game-host #garage:not(.examScreen) {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 14px 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.ui-view-garage .ui-game-host #garage .garageHeading {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+.ui-view-garage .ui-game-host #garage .garageDrawing {
+  margin: 0;
+  padding: 8px;
+}
+.ui-view-garage .ui-game-host #garage svg {
+  border: 1px solid #8da7a6;
+  border-radius: 4px;
+}
+.ui-view-garage .ui-game-host #garage figcaption,
+.ui-view-garage .ui-game-host #garage p {
+  color: var(--shop-muted);
+  line-height: 1.55;
+}
+.ui-view-garage .ui-game-host #garage figcaption {
+  padding: 6px 4px 2px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.ui-view-garage .ui-game-host #garage .garageNotes {
+  padding: clamp(12px, 2.5vw, 28px);
+}
+.ui-view-garage .ui-game-host #garage .parts {
+  margin-top: 0;
+}
+.ui-view-garage .ui-game-host #garage .partread {
+  border-color: var(--shop-rule);
+  background: #f6e3b7;
+  border-radius: 4px;
+}
+.ui-view-garage .ui-game-host #garage #tryPart {
+  margin-top: 12px;
+}
+.ui-view-garage .ui-game-host #garage .garageNotes > p {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .ui-view-garage .ui-game-host #garage:not(.examScreen) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ui-view-lab .ui-game-host #lab .labControls {
+    grid-row: auto;
+  }
+}
+
+.ui-view-lab .ui-game-host #lab .labPicks {
+  border-color: #bfad81;
+  background: #eeddb0;
+}
+.ui-view-lab .ui-game-host #lab .labPicks button:not([aria-pressed="true"]) {
+  background: #fff4d6;
+  border-color: #bfad81;
+}
+.ui-view-lab .ui-game-host #lab .labControls fieldset {
+  border-top-color: #a89670;
+}
+.ui-view-lab .ui-game-host #lab .labControls legend {
+  color: #5d422b;
+}
+.ui-view-lab .ui-game-host #lab input[type="range"] {
+  background: linear-gradient(
+    to right,
+    var(--shop-red) var(--range-progress, 0%),
+    #c5ad82 var(--range-progress, 0%)
+  );
+}
+.ui-view-lab .ui-game-host #lab input[type="range"]::-webkit-slider-thumb {
+  background: #fff2d2;
+  border-color: var(--shop-red);
+}
+.ui-view-lab .ui-game-host #lab input[type="range"]::-moz-range-thumb {
+  background: #fff2d2;
+  border-color: var(--shop-red);
+}

@@ -9,13 +9,13 @@ import exam from "../layout/exam.html?raw";
 import training from "../layout/training.html?raw";
 import garage from "../layout/garage.html?raw";
 import lab from "../lab/lab.html?raw";
-import { CHANNELS, channelFor, lessonFor, routeFromHash } from "./routes.js";
+import { channelFor, lessonFor, routeFromHash } from "./routes.js";
 import { Icon } from "./Icon.jsx";
 import { DrivingBar } from "../gameplay/DrivingBar.jsx";
 import { layoutTrainingChrome } from "../gameplay/training-chrome.js";
 import { TrainingCatalog } from "../catalog/TrainingCatalog.jsx";
 import { HandbookHome } from "../home/HandbookHome.jsx";
-import { version } from "../../../package.json";
+import { HandbookBar } from "./HandbookBar.jsx";
 
 const LAST_KEY = "driving-lab:last-lesson:v1";
 const STATIC = new Set(["home", "catalog", "controller"]);
@@ -34,44 +34,6 @@ const storeLast = (mode) => {
     // Storage policy must not interfere with navigation.
   }
 };
-
-function Sidebar({ active, locked, onNavigate }) {
-  return (
-    <aside className="ui-sidebar">
-      <button
-        type="button"
-        className="ui-brand"
-        onClick={() => onNavigate("home")}
-        disabled={locked}
-        aria-label="驾研场首页"
-      >
-        <span className="ui-mark">
-          <Icon name="wheel" size={24} />
-        </span>
-        <span>
-          <b>驾研场</b>
-          <small>DRIVING LAB</small>
-        </span>
-      </button>
-      <nav className="ui-nav" aria-label="主导航">
-        {CHANNELS.map((item) => (
-          <button
-            type="button"
-            key={item.id}
-            disabled={locked}
-            className={"ui-nav-link" + (active === item.id ? " is-current" : "")}
-            aria-current={active === item.id ? "page" : undefined}
-            onClick={() => onNavigate(item.id)}
-          >
-            <Icon name={item.icon} size={20} />
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </nav>
-      <span className="ui-version">V{version}</span>
-    </aside>
-  );
-}
 
 function WorkspaceBar({ mode, onNavigate }) {
   if (mode !== "lab" && mode !== "garage") return null;
@@ -174,24 +136,27 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [view.mode]);
   const channel = channelFor(view.mode, view.examActive);
-  const section =
-    view.mode === "controller"
-      ? "设置 / 手柄"
-      : CHANNELS.find((item) => item.id === channel)?.label;
   const activeLesson = !view.examActive ? lessonFor(view.mode) : null;
   const isHome = view.mode === "home";
   const isCatalog = view.mode === "catalog";
   const isHandbook = isHome || isCatalog;
   const isTraining = Boolean(activeLesson);
+  const isExam = view.mode === "exam" || view.examActive;
+  const isImmersive = isTraining || view.examActive;
+  const shell = isHandbook
+    ? "ui-shell-home"
+    : isTraining
+      ? "ui-shell-driving"
+      : view.examActive
+        ? "ui-shell-driving ui-shell-exam ui-shell-exam-active"
+        : isExam
+          ? "ui-shell-exam"
+          : "ui-shell-workshop";
   useLayoutEffect(() => {
-    return layoutTrainingChrome(host.current, isTraining);
-  }, [isTraining]);
+    return layoutTrainingChrome(host.current, isImmersive);
+  }, [isImmersive]);
   return (
-    <div
-      className={
-        "ui-shell" + (isHandbook ? " ui-shell-home" : isTraining ? " ui-shell-driving" : "")
-      }
-    >
+    <div className={"ui-shell " + shell}>
       <a
         href="#workspace"
         className="ui-skip"
@@ -202,33 +167,15 @@ export default function App() {
       >
         跳到内容
       </a>
-      {!isHandbook && !isTraining && (
-        <Sidebar active={channel} locked={view.examActive} onNavigate={navigate} />
-      )}
       <div className="ui-column">
         {!isHandbook && !isTraining && (
-          <header className="ui-topbar">
-            <div className="ui-crumb">
-              <span>{section}</span>
-              {activeLesson && (
-                <>
-                  <i>/</i>
-                  <b>{activeLesson.label}</b>
-                </>
-              )}
-            </div>
-            <button
-              type="button"
-              className={"ui-device" + (device.includes("已连接") ? " is-connected" : "")}
-              disabled={view.examActive}
-              aria-current={view.mode === "controller" ? "page" : undefined}
-              aria-label={"手柄设置 · " + device}
-              onClick={() => navigate("controller")}
-            >
-              <Icon name="pad" size={19} />
-              <span>{device}</span>
-            </button>
-          </header>
+          <HandbookBar
+            active={channel}
+            device={device}
+            locked={view.examActive}
+            mode={view.mode}
+            onNavigate={navigate}
+          />
         )}
         <main
           id="workspace"

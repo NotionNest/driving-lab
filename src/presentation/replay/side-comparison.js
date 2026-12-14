@@ -8,7 +8,8 @@ export const comparisonMarkup = `
     </div>
     <div class="replay-compare-grid" data-view="cockpit">
       <figure id="replay-cockpit-figure" class="replay-figure replay-cockpit">
-        <figcaption><b>驾驶舱</b><span>观察后视镜里的参照物</span></figcaption>
+        <figcaption><b id="replay-cabin-title">驾驶舱</b><span>观察后视镜里的参照物</span></figcaption>
+        <div class="replay-3d-host replay-cabin-host" hidden></div>
         <canvas id="replay-cockpit" role="img" width="880" height="560" aria-label="驾驶舱回放：前窗和三面后视镜"></canvas>
       </figure>
       <figure id="replay-outside-figure" class="replay-figure replay-outside">
@@ -37,11 +38,16 @@ const incidentCues = {
 
 export function createSideComparison(root, map, originalSlot) {
   const $ = (selector) => root.querySelector(selector);
-  const host = $(".replay-3d-host");
+  const host = $(".replay-outside .replay-3d-host");
+  const cabinHost = $(".replay-cabin-host");
   const grid = $(".replay-compare-grid");
   const status = $(".replay-render-status");
-  const cockpit = $("#replay-cockpit").getContext("2d");
+  const cockpit = $("#replay-cockpit");
+  const fallbackContext = cockpit.getContext("2d");
   let scene = null;
+  let cabin = null;
+  let cabinNote = "";
+  let outsideNote = "";
   let serial = 0;
   let last = null;
 
@@ -53,22 +59,55 @@ export function createSideComparison(root, map, originalSlot) {
       fallback("3D 回放中断，已切到同一帧的俯视轨迹。");
     }
   }
-  const observer = new ResizeObserver(repaintOutside);
+  function drawCabinFallback() {
+    if (last)
+      Cockpit.draw(fallbackContext, last.state, "side", {
+        teach: true,
+        replay: true,
+        trainingHud: true,
+      });
+  }
+
+  function fallbackCabin(message) {
+    cabin?.dispose();
+    cabin = null;
+    cabinHost.hidden = true;
+    cockpit.hidden = false;
+    $("#replay-cabin-title").textContent = "2D 驾驶舱";
+    cabinNote = message;
+    drawCabinFallback();
+    note();
+  }
+
+  function repaintCabin() {
+    if (!cabin || !last || cabinHost.clientWidth === 0) return;
+    try {
+      cabin.draw(last.state, null, false, true);
+    } catch {
+      fallbackCabin("3D 驾驶舱回放中断，已保留同一帧的 2D 三面镜。");
+    }
+  }
+
+  function repaint() {
+    repaintOutside();
+    repaintCabin();
+  }
+  const observer = new ResizeObserver(repaint);
 
   function select(view) {
     grid.dataset.view = view;
     for (const button of root.querySelectorAll("button[data-view]"))
       button.setAttribute("aria-pressed", String(button.dataset.view === view));
-    repaintOutside();
+    repaint();
   }
   root.querySelector(".replay-views").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-view]");
     if (button) select(button.dataset.view);
   });
 
-  function note(message) {
-    status.textContent = message;
-    status.hidden = !message;
+  function note() {
+    status.textContent = [cabinNote, outsideNote].filter(Boolean).join(" ");
+    status.hidden = !status.textContent;
   }
   function fallback(message) {
     scene?.dispose();
@@ -77,7 +116,8 @@ export function createSideComparison(root, map, originalSlot) {
     map.hidden = false;
     $("#replay-outside-title").textContent = "俯视轨迹";
     last?.drawMap();
-    note(message);
+    outsideNote = message;
+    note();
   }
 
   function close() {
@@ -85,10 +125,15 @@ export function createSideComparison(root, map, originalSlot) {
     observer.disconnect();
     scene?.dispose();
     scene = null;
+    cabin?.dispose();
+    cabin = null;
+    cabinHost.hidden = true;
+    cockpit.hidden = false;
     last = null;
     host.hidden = true;
     root.hidden = true;
-    note("");
+    cabinNote = outsideNote = "";
+    note();
     originalSlot.append(map);
     map.hidden = false;
   }
@@ -99,10 +144,36 @@ export function createSideComparison(root, map, originalSlot) {
     select("cockpit");
     $(".replay-map-slot").append(map);
     $("#replay-outside-title").textContent = "外部视角";
-    note("正在加载 3D，暂时显示俯视轨迹。");
+    $("#replay-cabin-title").textContent = "驾驶舱";
+    outsideNote = "正在加载 3D，暂时显示俯视轨迹。";
+    note();
+    let createSideScene;
     try {
-      const { createSideScene } = await import("../three/side-scene.js");
-      if (id !== serial) return;
+      ({ createSideScene } = await import("../three/side-scene.js"));
+    } catch {
+      if (id === serial) {
+        fallbackCabin("当前浏览器无法播放 3D 驾驶舱，已保留 2D 三面镜。");
+        fallback("当前浏览器无法播放 3D，已用俯视轨迹对照。");
+      }
+      return;
+    }
+    if (id !== serial) return;
+    try {
+      cabin = createSideScene(
+        cabinHost,
+        () => {
+          if (id === serial) fallbackCabin("3D 驾驶舱回放中断，已保留同一帧的 2D 三面镜。");
+        },
+        { replay: true, view: "cockpit" },
+      );
+      cabinHost.hidden = false;
+      cockpit.hidden = true;
+      $("#replay-cabin-title").textContent = "3D 驾驶舱";
+      observer.observe(cabinHost);
+    } catch {
+      fallbackCabin("当前浏览器无法播放 3D 驾驶舱，已保留 2D 三面镜。");
+    }
+    try {
       scene = createSideScene(
         host,
         () => {
@@ -113,12 +184,13 @@ export function createSideComparison(root, map, originalSlot) {
       host.hidden = false;
       map.hidden = true;
       $("#replay-outside-title").textContent = "3D 外部视角";
-      note("");
+      outsideNote = "";
       observer.observe(host);
-      repaintOutside();
     } catch {
-      if (id === serial) fallback("当前浏览器无法播放 3D，已用俯视轨迹对照。");
+      fallback("当前浏览器无法播放 3D，已用俯视轨迹对照。");
     }
+    note();
+    repaint();
   }
 
   return {
@@ -126,12 +198,14 @@ export function createSideComparison(root, map, originalSlot) {
     open,
     draw({ state, frame, marker, drawMap }) {
       state.side.stage = frame.sideStage ?? 0;
-      Cockpit.draw(cockpit, state, "side", { teach: true, replay: true });
+
       $(".replay-focus span").textContent =
         (marker?.kind === "incident" && incidentCues[marker.label]) ||
         cues[frame.sideStage] ||
         cues[0];
-      last = { frame, marker, drawMap };
+      last = { state, frame, marker, drawMap };
+      if (cabin) repaintCabin();
+      else drawCabinFallback();
       if (scene) repaintOutside();
       else drawMap();
     },

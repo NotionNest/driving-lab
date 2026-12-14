@@ -2,11 +2,11 @@ import LabModel from "../../domain/lab/model.js";
 import Manual from "../../domain/vehicle/manual.js";
 const M = LabModel,
   $ = (id) => document.getElementById(id);
-const mint = "#caf482",
-  teal = "#7be6de",
-  amber = "#ffcb87",
-  pale = "#dce9df",
-  sub = "#a9c0b5";
+const brick = "#a63d22",
+  blue = "#176781",
+  amber = "#a15a19",
+  pale = "#173746",
+  sub = "#44616b";
 const settings = {
   turn: { preset: "angle", speed: 10, aAngle: 18, bAngle: 34, aWheel: 2.7, bWheel: 2.7 },
   brake: { preset: "road", speed: 45, reaction: 1, aMu: 0.78, bMu: 0.42 },
@@ -25,7 +25,7 @@ const definitions = {
   },
   brake: {
     title: "什么决定车能不能在同一个位置停住？",
-    copy: "两条车道使用同一比例。琥珀色是反应距离，青色是踩下刹车后的距离。",
+    copy: "两条车道使用同一比例。琥珀色是反应距离，蓝色是踩下刹车后的距离。",
     picks: [
       ["road", "较高 / 较低抓地"],
       ["speed", "速度翻倍"],
@@ -42,7 +42,7 @@ const definitions = {
       ["open", "离合踩到底"],
     ],
     formula:
-      "使用游戏里的手动挡模型。绿线表示转速，青线表示车速。两条线的刻度不同；关注它们变化的时机。",
+      "使用游戏里的手动挡模型。红线表示转速，蓝线表示车速。两条线的刻度不同；关注它们变化的时机。",
   },
 };
 let name = "turn",
@@ -79,11 +79,11 @@ const tag = (x, y, r, color) =>
 const grid = (w, h, step = 20) =>
   Array.from(
     { length: Math.ceil(w / step) },
-    (_, i) => '<path d="M' + i * step + " 0v" + h + '" stroke="#293c34" stroke-width="1"/>',
+    (_, i) => '<path d="M' + i * step + " 0v" + h + '" stroke="#bfd0cc" stroke-width="1"/>',
   ).join("") +
   Array.from(
     { length: Math.ceil(h / step) },
-    (_, i) => '<path d="M0 ' + i * step + "h" + w + '" stroke="#293c34" stroke-width="1"/>',
+    (_, i) => '<path d="M0 ' + i * step + "h" + w + '" stroke="#bfd0cc" stroke-width="1"/>',
   ).join("");
 const svg = (w, h, title, html) =>
   '<svg viewBox="0 0 ' +
@@ -96,7 +96,7 @@ const svg = (w, h, title, html) =>
   w +
   '" height="' +
   h +
-  '" fill="#16241f"/>' +
+  '" fill="#e4ece2"/>' +
   grid(w, h) +
   html +
   "</svg>";
@@ -307,17 +307,17 @@ function turn() {
     const full =
       outline(
         trail(D, "insideFront"),
-        mint,
+        brick,
         'opacity=".30" stroke-width="2" stroke-dasharray="4 5"',
       ) +
       outline(
         trail(D, "insideRear"),
-        teal,
+        blue,
         'opacity=".30" stroke-width="2" stroke-dasharray="4 5"',
       );
     const past =
-      outline(trail(d, "insideFront"), mint, 'stroke-width="3"') +
-      outline(trail(d, "insideRear"), teal, 'stroke-width="3"');
+      outline(trail(d, "insideFront"), brick, 'stroke-width="3"') +
+      outline(trail(d, "insideRear"), blue, 'stroke-width="3"');
     const vehicle =
       '<g transform="translate(' +
       x +
@@ -333,7 +333,7 @@ function turn() {
       (c.L + 1.72) * z +
       '" height="' +
       track * 1.32 +
-      '" rx="7" fill="#263f45" stroke="#bfdbd0" stroke-width="1.8"/><path d="M0 ' +
+      '" rx="7" fill="#244b61" stroke="#fff4d5" stroke-width="1.8"/><path d="M0 ' +
       -track * 0.52 +
       "v" +
       track * 1.04 +
@@ -343,9 +343,9 @@ function turn() {
       -track * 1.04 +
       "v" +
       track * 1.04 +
-      '" stroke="#7ca29d" stroke-width="2"/><path d="M' +
+      '" stroke="#87a8ac" stroke-width="2"/><path d="M' +
       (c.L * z + 7) +
-      ' -4l6 4-6 4" fill="none" stroke="#dceade" stroke-width="2"/></g>';
+      ' -4l6 4-6 4" fill="none" stroke="#fff0cf" stroke-width="2"/></g>';
     const [fx, fy] = sc(a.insideFront),
       [rx, ry] = sc(a.insideRear);
     const scale =
@@ -354,7 +354,7 @@ function turn() {
           [16, h - 19],
           [16 + 2 * z, h - 19],
         ],
-        "#bed9cc",
+        "#214455",
         'stroke-width="2"',
       ) + tl(16, h - 25, "2 m");
     const label = i ? "B" : "A",
@@ -367,7 +367,7 @@ function turn() {
         w,
         h,
         label + " 车的内侧前后轮轨迹",
-        full + past + vehicle + tag(fx, fy, 4, mint) + tag(rx, ry, 4, teal) + scale,
+        full + past + vehicle + tag(fx, fy, 4, brick) + tag(rx, ry, 4, blue) + scale,
       ),
       [
         ["后轴中心转弯半径", format(c.R, 2) + " m", "lab-r" + label],
@@ -376,15 +376,15 @@ function turn() {
     );
   };
   $("labResult").textContent =
-    "看青线：内侧后轮比内侧前轮更靠里。" +
+    "看蓝线：内侧后轮比内侧前轮更靠里。" +
     (p.aAngle === p.bAngle
       ? "前轮角相同，轴距越长，转弯半径越大。"
       : p.aWheel === p.bWheel
         ? "轴距相同，前轮角越大，转弯半径越小。"
         : "前轮角、轴距都不同。只改一个条件，才能看清它的影响。");
   $("labLegend").innerHTML =
-    info("front", "内侧前轮", mint) +
-    info("rear", "内侧后轮", teal) +
+    info("front", "内侧前轮", brick) +
+    info("rear", "内侧后轮", blue) +
     info("future", "虚线是随后会走过的轨迹", sub);
   $("labGraphics").innerHTML = cfg.map(draw).join("");
 }
@@ -404,7 +404,7 @@ function brake() {
         format(result, 2) +
         " 倍。可以交换抓地系数看看。";
   $("labLegend").innerHTML =
-    info("r", "发现情况 → 踩刹车", amber) + info("b", "踩下刹车 → 停稳", teal);
+    info("r", "发现情况 → 踩刹车", amber) + info("b", "踩下刹车 → 停稳", blue);
   $("labGraphics").innerHTML = pair
     .map((p, i) => {
       const label = i ? "B" : "A",
@@ -414,7 +414,7 @@ function brake() {
         last = x0 + p.total * z,
         Y = 133;
       const body =
-        '<rect x="11" y="75" width="413" height="95" rx="10" fill="#25373b"/>' +
+        '<rect x="11" y="75" width="413" height="95" rx="10" fill="#d1ded3"/>' +
         outline(
           [
             [x0, Y],
@@ -428,7 +428,7 @@ function brake() {
             [mid, Y],
             [last, Y],
           ],
-          teal,
+          blue,
           'stroke-width="5"',
         ) +
         outline(
@@ -444,12 +444,12 @@ function brake() {
             [last, 91],
             [last, 154],
           ],
-          teal,
+          blue,
           'stroke-width="1.5" stroke-dasharray="3 4"',
         ) +
         '<rect x="' +
         (x - 12) +
-        '" y="109" rx="5" width="24" height="14" fill="#e4f4cb" stroke="#111f1c" stroke-width="2"/>' +
+        '" y="109" rx="5" width="24" height="14" fill="#fcf0d0" stroke="#142d3d" stroke-width="2"/>' +
         tl(
           16,
           32,
@@ -459,7 +459,7 @@ function brake() {
         tl(x0, 199, "0 m") +
         tl(last, 199, format(p.total, 1) + " m", pale, 'text-anchor="middle"') +
         tl(mid, 68, "踩刹车", amber, 'text-anchor="middle"') +
-        tl(last, 177, "停稳", teal, 'text-anchor="middle"');
+        tl(last, 177, "停稳", blue, 'text-anchor="middle"');
       return card(
         label,
         "刹车对照",
@@ -495,48 +495,48 @@ function clutch() {
   const graph =
     outline(
       clutchData.map(rpmPlot),
-      mint,
+      brick,
       'opacity=".25" stroke-width="2" stroke-dasharray="4 4"',
     ) +
     outline(
       clutchData.map(speedPlot),
-      teal,
+      blue,
       'opacity=".25" stroke-width="2" stroke-dasharray="4 4"',
     ) +
-    outline(clutchData.slice(0, i + 1).map(rpmPlot), mint, 'stroke-width="3"') +
-    outline(clutchData.slice(0, i + 1).map(speedPlot), teal, 'stroke-width="3"') +
+    outline(clutchData.slice(0, i + 1).map(rpmPlot), brick, 'stroke-width="3"') +
+    outline(clutchData.slice(0, i + 1).map(speedPlot), blue, 'stroke-width="3"') +
     outline(
       [
         [40 + t * 236, 67],
         [40 + t * 236, 211],
       ],
-      "#a1c7ab",
+      "#456b79",
       'stroke-width="1" stroke-dasharray="4 4"',
     ) +
-    tag(...rpmPlot(d), 4, mint) +
-    tag(...speedPlot(d), 4, teal) +
+    tag(...rpmPlot(d), 4, brick) +
+    tag(...speedPlot(d), 4, blue) +
     outline(
       [
         [40, 69],
         [40, 211],
         [748, 211],
       ],
-      "#6c8d80",
+      "#587986",
       'stroke-width="1"',
     ) +
     tl(40, 55, "转速 / 车速随时间", pale) +
     tl(40, 235, "0 s") +
     tl(748, 235, "3 s", pale, 'text-anchor="end"');
   const coupling =
-    '<rect x="39" y="271" width="180" height="34" rx="7" fill="#2d4238"/><rect x="308" y="271" width="177" height="34" rx="7" fill="' +
-    (bite > 0.05 ? "#42674d" : "#2d4238") +
-    '"/><rect x="578" y="271" width="180" height="34" rx="7" fill="#2d4238"/>' +
+    '<rect x="39" y="271" width="180" height="34" rx="7" fill="#cfddd3"/><rect x="308" y="271" width="177" height="34" rx="7" fill="' +
+    (bite > 0.05 ? "#b9cec4" : "#cfddd3") +
+    '"/><rect x="578" y="271" width="180" height="34" rx="7" fill="#cfddd3"/>' +
     outline(
       [
         [219, 288],
         [308, 288],
       ],
-      d.on ? mint : sub,
+      d.on ? brick : sub,
       'stroke-width="3"',
     ) +
     outline(
@@ -544,7 +544,7 @@ function clutch() {
         [485, 288],
         [578, 288],
       ],
-      d.on && bite > 0.1 ? teal : sub,
+      d.on && bite > 0.1 ? blue : sub,
       'stroke-width="' + (2 + 6 * bite) + '" ' + (bite < 0.15 ? 'stroke-dasharray="4 4"' : ""),
     ) +
     tl(129, 293, "发动机", pale, 'text-anchor="middle"') +
@@ -555,7 +555,7 @@ function clutch() {
     : d.d >= 0.84
       ? "离合踩到底，发动机可以升转速，但车轮没有接到驱动力。"
       : "慢抬离合时，发动机与驱动轮逐渐接合。看转速和车速不是同时、同幅度变化。";
-  $("labLegend").innerHTML = info("rpm", "发动机转速", mint) + info("speed", "车辆速度", teal);
+  $("labLegend").innerHTML = info("rpm", "发动机转速", brick) + info("speed", "车辆速度", blue);
   $("labGraphics").innerHTML = card(
     "1",
     "起步过程",

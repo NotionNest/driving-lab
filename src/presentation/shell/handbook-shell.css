@@ -1,0 +1,135 @@
+.ui-shell.ui-shell-exam,
+.ui-shell.ui-shell-workshop {
+  --station-ink: #172f3d;
+  --station-paper: #f3e5c6;
+  --station-rule: #aa8c62;
+  --station-accent: #a33621;
+  display: block;
+  background: #f3e5c6;
+  color: #172f3d;
+}
+.handbook-station-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-width: 0;
+  padding: 8px clamp(8px, 3vw, 44px);
+  background: var(--station-ink);
+  color: var(--station-paper);
+  border-bottom: 2px solid var(--station-rule);
+}
+.handbook-station-sign {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px 0 0;
+  border-right: 1px solid #889391;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.handbook-station-sign > svg {
+  color: #e9ba81;
+}
+.handbook-station-links {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.handbook-station-bar button {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: #233e4c;
+  border: 1px solid #6b7880;
+  border-radius: 3px;
+  color: var(--station-paper);
+  white-space: nowrap;
+  font-size: 13px;
+}
+.handbook-station-bar button:hover:not(:disabled) {
+  background: #355060;
+  border-color: #ead0a0;
+}
+.handbook-station-bar button[aria-current="page"] {
+  background: var(--station-paper);
+  border-color: var(--station-paper);
+  color: var(--station-ink);
+  font-weight: 800;
+}
+.handbook-station-bar button:focus-visible {
+  outline-color: #ffca85;
+}
+.handbook-station-bar button:disabled {
+  opacity: 0.65;
+}
+.ui-shell-workshop .ui-workspace-bar {
+  border-block-end: 1px solid #b69b73;
+  padding-block-end: 7px;
+}
+.ui-shell-workshop .ui-workspace-tabs button {
+  background: #263f4b;
+  border-color: #4e6269;
+  color: #fff0ce;
+  border-radius: 4px;
+}
+.ui-shell-workshop .ui-workspace-tabs button[aria-current="page"] {
+  color: #fff5df;
+  background: #973722;
+  border-color: #973722;
+}
+.ui-shell-workshop .ui-workspace-tabs button:focus-visible {
+  outline-color: #973722;
+}
+.ui-shell-exam:not(.ui-shell-exam-active) main.ui-workspace {
+  max-width: 1200px;
+}
+.ui-shell.ui-shell-exam-active {
+  display: block;
+  background: #132a36;
+  color: #f9edd2;
+}
+.ui-shell-exam-active .ui-column {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.ui-shell-exam-active main.ui-workspace {
+  grid-template-rows: minmax(0, 1fr);
+}
+.ui-shell-exam-active .ui-game-host {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.ui-shell-exam-active .titlebar {
+  min-height: 0;
+  padding: 4px 12px;
+}
+.ui-shell-exam-active #driveManualButton {
+  display: none;
+}
+.ui-shell-exam-active #examRibbon {
+  margin: 0;
+  border-radius: 0;
+}
+@media (max-width: 660px) {
+  .handbook-station-sign,
+  .handbook-station-links > button svg,
+  .handbook-station-pad span {
+    display: none;
+  }
+  .handbook-station-bar {
+    gap: 4px;
+    padding-block: 5px;
+  }
+  .handbook-station-bar button {
+    min-height: 32px;
+    padding-inline: 6px;
+  }
+}
+.ui-shell-exam-active #examRibbon .examNext {
+  margin: 0;
+}

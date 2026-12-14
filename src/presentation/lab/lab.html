@@ -1,6 +1,9 @@
 <section id="lab" hidden aria-label="车辆实验室">
   <header class="labHead">
-    <h1>车辆实验室</h1>
+    <div>
+      <h1>车辆实验室</h1>
+      <p class="labPageNote">每次只改一个条件，看车会怎么动。</p>
+    </div>
     <div class="labTabs" aria-label="选择实验">
       <button type="button" data-lab="turn" aria-pressed="true">转弯轨迹</button
       ><button type="button" data-lab="brake" aria-pressed="false">刹车距离</button
@@ -8,7 +11,7 @@
     </div>
   </header>
   <div class="labWrap">
-    <section class="labPanel">
+    <section class="labPanel labWorkbench">
       <div class="labBar">
         <h2 id="labQuestion"></h2>
         <p class="labCopy" id="labDescription"></p>

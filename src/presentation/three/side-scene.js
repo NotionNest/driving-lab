@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import Side from "../../domain/training/side.js";
 import DriveCore from "../../domain/vehicle/simulation.js";
+import Hill from "../../domain/training/hill.js";
+import { courseGeometry, courseNames } from "./course-geometry.js";
 import { createSideProjection } from "./side-coordinates.js";
 
 import { createSideCockpit } from "./side-cockpit.js";
@@ -11,16 +13,24 @@ const ratio = 880 / 560;
 const color = (tone, roughness = 0.72) =>
   new THREE.MeshStandardMaterial({ color: tone, roughness });
 
-export function createSideScene(host, onLost, { replay = false, view = "outside" } = {}) {
+export function createSideScene(
+  host,
+  onLost,
+  { replay = false, view = "outside", course = "side", coaching = true } = {},
+) {
   const driver = view === "cockpit";
+  const slope = course === "hill";
+  const side = course === "side";
   const screen = document.createElement("canvas");
   screen.setAttribute("role", "img");
   screen.setAttribute(
     "aria-label",
     replay
-      ? "3D 外部回放：练习车、参照车辆和橙色标记"
+      ? driver
+        ? "3D 驾驶舱回放：前窗和三面实时后视镜"
+        : "3D 外部回放：练习车、参照车辆和橙色标记"
       : driver
-        ? "侧方停车 3D 驾驶舱：前方视野与三面实时后视镜"
+        ? `${courseNames[course]} 3D 驾驶舱：前方视野与三面实时后视镜`
         : "侧方停车 3D 外部视角：绿色练习车、两辆参照车和车位",
   );
   const context = screen.getContext("webgl2", { alpha: false, antialias: true });
@@ -147,26 +157,145 @@ export function createSideScene(host, onLost, { replay = false, view = "outside"
   sun.position.set(-14, 22, 12);
   scene.add(sun);
   box(scene, 130, 0.24, 120, base, 0, -0.22, 0);
-  floorRect(30, 45, 820, 483, asphalt);
-  floorRect(30, curb, 820, 114, apron, 0.036);
-  floorRect(30, curb, 820, 5, curbTop, 0.084);
-  floorRect(bay.x, bay.y, bay.w, bay.h, parking, 0.024);
-  floorRect(bay.x, bay.y, 2.6, bay.h, painted, 0.052);
-  floorRect(bay.x + bay.w - 2.6, bay.y, 2.6, bay.h, painted, 0.052);
-  floorRect(bay.x, bay.y + bay.h - 2.6, bay.w, 2.6, painted, 0.052);
-  for (let x = bay.x; x + 8 < bay.x + bay.w; x += 17) floorRect(x, bay.y, 8, 2.2, painted, 0.052);
-  for (let x = 45; x < 820; x += 48) floorRect(x, 192, 23, 2.6, white, 0.046);
-  for (const y of [57, 514]) floorRect(33, y, 813, 2.3, trim, 0.045);
-  for (let x = 50; x <= 810; x += 46) {
-    box(scene, 0.21, 0.34, 0.35, trim, plane.x(x), 0.22, plane.z(430));
-    floorRect(x, 456, 20, 2, white, 0.054);
-  }
-  for (const parked of cars) {
-    const { root } = vehicle(plane.length(parked.h), plane.length(parked.w), paint(parked.color));
-    root.position.set(plane.x(parked.x + parked.w / 2), 0, plane.z(parked.y + parked.h / 2));
-    root.rotation.y = plane.heading(Math.PI / 2);
-  }
 
+  const { x: left, y: top, w: span, h: depth } = DriveCore.boundary;
+  let syncSlope = () => {};
+  if (!slope) floorRect(left, top, span, depth, asphalt);
+  if (side) {
+    floorRect(30, curb, 820, 114, apron, 0.036);
+    floorRect(30, curb, 820, 5, curbTop, 0.084);
+    floorRect(bay.x, bay.y, bay.w, bay.h, parking, 0.024);
+    floorRect(bay.x, bay.y, 2.6, bay.h, painted, 0.052);
+    floorRect(bay.x + bay.w - 2.6, bay.y, 2.6, bay.h, painted, 0.052);
+    floorRect(bay.x, bay.y + bay.h - 2.6, bay.w, 2.6, painted, 0.052);
+    for (let x = bay.x; x + 8 < bay.x + bay.w; x += 17) floorRect(x, bay.y, 8, 2.2, painted, 0.052);
+    for (let x = 45; x < 820; x += 48) floorRect(x, 192, 23, 2.6, white, 0.046);
+    for (const y of [57, 514]) floorRect(33, y, 813, 2.3, trim, 0.045);
+    for (let x = 50; x <= 810; x += 46) {
+      box(scene, 0.21, 0.34, 0.35, trim, plane.x(x), 0.22, plane.z(430));
+      floorRect(x, 456, 20, 2, white, 0.054);
+    }
+    for (const parked of cars) {
+      const { root } = vehicle(plane.length(parked.h), plane.length(parked.w), paint(parked.color));
+      root.position.set(plane.x(parked.x + parked.w / 2), 0, plane.z(parked.y + parked.h / 2));
+      root.rotation.y = plane.heading(Math.PI / 2);
+    }
+  } else {
+    const { panels, lines } = courseGeometry(course, coaching);
+    const slopes = [];
+    function surface(points, indices, material, elevation) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(
+          points.flatMap(([x, y]) => [plane.x(x), elevation, plane.z(y)]),
+          3,
+        ),
+      );
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      if (slope) {
+        const position = geo.getAttribute("position");
+        slopes.push((grade) => {
+          points.forEach(([x], i) =>
+            position.setY(i, elevation + plane.length(Hill.height(x, grade))),
+          );
+          position.needsUpdate = true;
+          geo.computeVertexNormals();
+          geo.computeBoundingSphere();
+        });
+      }
+      return mesh(scene, geo, material, 0, 0, 0);
+    }
+    function rectangle(x, y, w, h, material, elevation) {
+      surface(
+        [
+          [x, y],
+          [x + w, y],
+          [x + w, y + h],
+          [x, y + h],
+        ],
+        [0, 2, 1, 0, 3, 2],
+        material,
+        elevation,
+      );
+    }
+    if (slope) {
+      let lastGrade;
+      for (const [a, b] of [
+        [left, Hill.road.left],
+        [Hill.road.left, Hill.road.right],
+        [Hill.road.right, left + span],
+      ])
+        rectangle(a, top, b - a, depth, asphalt, 0.015);
+      const q = Hill.road;
+      for (const z of [top, top + depth]) {
+        const topEdge = [];
+        for (const x of [left, q.left, q.right, left + span]) topEdge.push([x, z]);
+        for (let i = 1; i < topEdge.length; i++) {
+          const [a, b] = [topEdge[i - 1], topEdge[i]];
+          const skirt = box(
+            scene,
+            plane.length(b[0] - a[0]),
+            1,
+            0.07,
+            apron,
+            plane.x((a[0] + b[0]) / 2),
+            -0.5,
+            plane.z(z),
+          );
+          slopes.push((grade) => {
+            const aY = plane.length(Hill.height(a[0], grade));
+            const bY = plane.length(Hill.height(b[0], grade));
+            const average = (aY + bY) / 2;
+            skirt.scale.y = average + 0.03;
+            skirt.position.y = average / 2;
+            skirt.rotation.z = Math.atan2(bY - aY, plane.length(b[0] - a[0]));
+          });
+        }
+      }
+      syncSlope = (grade) => {
+        if (grade === lastGrade) return;
+        lastGrade = grade;
+        for (const update of slopes) update(grade);
+      };
+    }
+    const fill = paint(0x404d4e);
+    fill.side = THREE.DoubleSide;
+    for (const panel of panels) {
+      const polygon = panel.map(([x, z]) => new THREE.Vector2(x, z));
+      surface(panel, THREE.ShapeUtils.triangulateShape(polygon, []).flat(), fill, 0.036);
+    }
+    const palette = { lime: 0xbde683, ivory: 0xd4ddcb, quiet: 0x8ea99d, amber: 0xe1ac6d };
+    const outline = [
+      [left, top],
+      [left + span, top],
+      [left + span, top + depth],
+      [left, top + depth],
+    ];
+    outline.forEach((a, i) => lines.quiet.push([a, outline[(i + 1) % outline.length], 2.8]));
+    for (const [color, segments] of Object.entries(lines)) {
+      if (!segments.length) continue;
+      const points = [];
+      const indices = [];
+      for (const [a, b, width] of segments) {
+        const dx = b[0] - a[0],
+          dz = b[1] - a[1];
+        const half = width / (2 * Math.hypot(dx, dz));
+        const offX = -dz * half,
+          offY = dx * half;
+        const k = points.length;
+        points.push(
+          [a[0] - offX, a[1] - offY],
+          [b[0] - offX, b[1] - offY],
+          [b[0] + offX, b[1] + offY],
+          [a[0] + offX, a[1] + offY],
+        );
+        indices.push(k, k + 2, k + 1, k, k + 3, k + 2);
+      }
+      surface(points, indices, paint(palette[color]), 0.057);
+    }
+  }
   if (driver) {
     // A low, quiet perimeter leaves the parking lines and reference cars easy to read.
     const wall = paint(0x9b997b);
@@ -219,7 +348,7 @@ export function createSideScene(host, onLost, { replay = false, view = "outside"
   }
   const cabin = driver ? createSideCockpit(renderer, scene, car.root) : null;
   let pin = null;
-  if (replay) {
+  if (replay && !driver) {
     pin = new THREE.Group();
     scene.add(pin);
     const ring = (inside, outside, color, order) => {
@@ -269,12 +398,21 @@ export function createSideScene(host, onLost, { replay = false, view = "outside"
         lastWidth = width;
         lastHeight = height;
       }
-      car.root.position.set(plane.x(x), 0, plane.z(y));
-      car.root.rotation.y = plane.heading(a);
+      const grade = state.hill?.grade ?? 0;
+      syncSlope(grade);
+      const elevation = slope ? plane.length(Hill.height(x, grade)) : 0;
+      const gradient = slope && x > Hill.road.left && x < Hill.road.right ? grade / 100 : 0;
+      car.root.position.set(plane.x(x), elevation, plane.z(y));
+      car.root.rotation.set(
+        Math.atan(gradient * Math.sin(a)),
+        plane.heading(a),
+        Math.atan(gradient * Math.cos(a)),
+        "YXZ",
+      );
       bodyPaint.color.setHex(contact ? 0xffa87c : 0xc6f478);
       for (const wheel of car.frontWheels) wheel.rotation.y = plane.heading(steer);
       if (cabin) {
-        const frame = [width, height, x, y, a, steer, state.side?.stage, teach];
+        const frame = [width, height, x, y, a, steer, state.side?.stage, teach, grade];
         if (cockpitFrame && frame.every((value, i) => value === cockpitFrame[i])) return;
         hood.position.copy(car.root.position);
         hood.rotation.copy(car.root.rotation);

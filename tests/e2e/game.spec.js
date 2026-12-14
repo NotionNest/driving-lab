@@ -695,7 +695,7 @@ test("侧方 3D 驾驶舱的三面镜独立更新，可原位回退到 2D", asyn
   await expect(page.locator("#gear")).toHaveText("R");
 });
 
-test("窄屏无 WebGL 2 时保留原驾驶舱和挡位，考试不提供 3D", async ({ page }) => {
+test("窄屏无 WebGL 2 时保留原驾驶舱和挡位，考试不提供 3D 外部视角", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => {
     const native = HTMLCanvasElement.prototype.getContext;
@@ -738,7 +738,7 @@ test("侧方失败时驾驶舱和真实 3D 同步回放，跳帧没有改变原�
   await page.getByRole("button", { name: "交卷", exact: true }).click();
   await page.getByRole("button", { name: "看失败回放", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "失败回放" });
-  const cockpit = dialog.getByRole("img", { name: /驾驶舱回放/ });
+  const cockpit = dialog.getByRole("img", { name: /3D 驾驶舱回放/ });
   const outside = dialog.getByRole("img", { name: /3D 外部回放/ });
   await expect(cockpit).toBeVisible();
   await expect(outside).toBeVisible({ timeout: 15000 });
@@ -760,6 +760,10 @@ test("侧方失败时驾驶舱和真实 3D 同步回放，跳帧没有改变原�
   expect((await cockpit.screenshot()).equals(endCab)).toBe(true);
   await outside.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
   await expect(dialog.getByText(/已切到同一帧的俯视轨迹/)).toBeVisible();
+  await expect(slider).toHaveValue(final);
+  await cockpit.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
+  await expect(dialog.getByText(/已保留同一帧的 2D 三面镜/)).toBeVisible();
+  await expect(dialog.locator("#replay-cockpit")).toBeVisible();
   await expect(slider).toHaveValue(final);
   await dialog.getByRole("button", { name: "关闭", exact: true }).click();
   await expect(outside).toHaveCount(0);

@@ -175,7 +175,12 @@ export function mountGame({
   let view3dMode = null;
   let skipCockpit3dOnCycle = false;
   let viewRequest = 0;
-  const mayShow3D = inSideTeaching;
+  const lockedCockpit = () => examRun() || (mode === "side" && sideChallenge);
+  const mayShow3D = (view) => (view === "outside" ? inSideTeaching() : !nonDriving.has(mode));
+  function enterLockedCockpit() {
+    if (!lockedCockpit() || view3dMode === "cockpit" || skipCockpit3dOnCycle) return;
+    void toggle3D("cockpit");
+  }
   function viewNote(text = "") {
     $("side3dStatus").textContent = text;
     $("side3dStatus").hidden = !text;
@@ -200,7 +205,7 @@ export function mountGame({
     draw();
   }
   async function toggle3D(view) {
-    if (!mayShow3D()) return;
+    if (!mayShow3D(view)) return;
     if (view3dMode === view) {
       leave3D();
       draw();
@@ -215,13 +220,13 @@ export function mountGame({
     updateViewButton();
     try {
       const { createSideScene } = await import("../../presentation/three/side-scene.js");
-      if (request !== viewRequest || !mayShow3D()) return;
+      if (request !== viewRequest || !mayShow3D(view)) return;
       scene3d = createSideScene(
         $("side3dSurface"),
         () => {
           if (request === viewRequest) fallback3D("3D 连接中断，已切回原视角。可以再试一次。");
         },
-        { view },
+        { view, course: mode, coaching: !lockedCockpit() },
       );
       if (view === "cockpit") skipCockpit3dOnCycle = false;
       loading3d = false;
@@ -240,7 +245,12 @@ export function mountGame({
   function draw() {
     if (scene3d) {
       try {
-        scene3d.draw(state, null, $("drive").hasAttribute("data-immersive"), !complete);
+        scene3d.draw(
+          state,
+          null,
+          $("drive").hasAttribute("data-immersive"),
+          inSideTeaching() && !complete,
+        );
       } catch {
         fallback3D("3D 绘制中断，已切回原视角。当前训练不受影响。");
       }
@@ -251,8 +261,8 @@ export function mountGame({
       Cockpit.draw(c, state, mode, {
         width: render.width,
         teach: mode === "side" && !sideChallenge && !complete && !examRun(),
-        roadGuide: !examRun(),
-        trainingHud: !examRun(),
+        roadGuide: !lockedCockpit(),
+        trainingHud: true,
       });
       render.end();
       return;
@@ -344,20 +354,23 @@ export function mountGame({
           : "全景驾驶舱：前方视野与左、右、车内三面实时后视镜"
         : "俯视驾驶场地与车辆位置",
     );
-    const locked = ((mode === "side" && sideChallenge) || examRun()) && !complete;
+    const locked = lockedCockpit() && !complete;
+    $("driveManualButton").hidden = lockedCockpit();
     for (const [id, view, label] of [
       ["view3d", "outside", "3D 外部视角"],
       ["view3dCockpit", "cockpit", "3D 驾驶舱"],
     ]) {
       const control = $(id);
-      control.hidden = !mayShow3D();
+      control.hidden = !mayShow3D(view) || lockedCockpit();
       control.setAttribute("aria-pressed", String(Boolean(scene3d) && view3dMode === view));
       control.textContent = loading3d && view3dMode === view ? "取消加载 3D" : label;
     }
     $("viewBox").disabled = locked;
     $("viewBox").setAttribute("aria-pressed", String(!scene3d && cockpit));
     $("viewBox").textContent = locked
-      ? "挑战 · 驾驶舱"
+      ? examRun()
+        ? "考试 · 驾驶舱"
+        : "挑战 · 驾驶舱"
       : scene3d
         ? cockpit
           ? view3dMode === "cockpit"
@@ -380,7 +393,8 @@ export function mountGame({
     draw();
   }
   function cycleView() {
-    if (mayShow3D()) {
+    if (lockedCockpit() && !complete) return;
+    if (mayShow3D("cockpit")) {
       if (view3dMode === "cockpit") {
         cockpit = false;
         leave3D();
@@ -397,9 +411,10 @@ export function mountGame({
   function configureSide(challenge) {
     if (mode !== "side" || examRun() || sideChallenge === challenge) return;
     sideChallenge = challenge;
-    if (challenge) leave3D();
+    leave3D();
     sideControls();
     restart();
+    if (challenge) enterLockedCockpit();
   }
   function sideControls() {
     const active = mode === "side";
@@ -516,6 +531,7 @@ export function mountGame({
       if (!cockpit) flipView(true);
       transmission();
       restart();
+      enterLockedCockpit();
     } else select(target);
   }
   function startExam() {
@@ -903,6 +919,7 @@ export function mountGame({
     $("align").hidden = m !== "practice";
     $("check").hidden = $("submitKey").hidden = m !== "practice" && m !== "side";
     restart();
+    enterLockedCockpit();
   }
   $("startExam").onclick = startExam;
   $("resumePad").onclick = () => resumeDrive(true);
@@ -979,6 +996,7 @@ export function mountGame({
   const toggleManual = () => {
     if (
       !$("drive").hasAttribute("data-immersive") ||
+      lockedCockpit() ||
       replayPlayer.isOpen() ||
       (padRecovery.isPaused() && !manualOpen())
     )
