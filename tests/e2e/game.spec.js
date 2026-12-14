@@ -575,7 +575,7 @@ test("侧方教学懒加载 Three.js，切换跟随相机不中断驾驶", async
 });
 
 test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Three.js", async ({ page }) => {
-  test.setTimeout(75000);
+  test.setTimeout(110000);
   await page.setViewportSize({ width: 1080, height: 760 });
   await page.goto("http://localhost/#side");
   await expect(page.locator("#road")).toBeVisible();
@@ -617,22 +617,29 @@ test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Thre
 
   const bounds = await cockpit.boundingBox();
   const crops = [
-    ["left", 0.3, 0.42],
-    ["center", 0.65, 0.32],
-    ["right", 0.91, 0.42],
+    ["left", "j", "-60.0", 0.68, 0.54],
+    ["center", null, "0.0", 0.66, 0.3],
+    ["right", "l", "60.0", 0.473, 0.495],
   ];
-  const capture = (x, y) =>
-    page.screenshot({
-      clip: {
-        x: Math.round(bounds.x + bounds.width * x - 33),
-        y: Math.round(bounds.y + bounds.height * y - 19),
-        width: 66,
-        height: 38,
-      },
-      timeout: 12000,
-    });
+  const capture = async ([, key, yaw, x, y]) => {
+    if (key) await page.keyboard.down(key);
+    try {
+      await expect(cockpit).toHaveAttribute("data-look", yaw, { timeout: 12000 });
+      return await page.screenshot({
+        clip: {
+          x: Math.round(bounds.x + bounds.width * x - 21),
+          y: Math.round(bounds.y + bounds.height * y - 10),
+          width: 42,
+          height: 20,
+        },
+        timeout: 12000,
+      });
+    } finally {
+      if (key) await page.keyboard.up(key);
+    }
+  };
   const before = [];
-  for (const [, x, y] of crops) before.push(await capture(x, y));
+  for (const crop of crops) before.push(await capture(crop));
   await page.keyboard.down("w");
   try {
     await expect
@@ -646,10 +653,11 @@ test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Thre
   await page.keyboard.down("s");
   await expect(page.locator("#speed")).toHaveText("00");
   await page.keyboard.up("s");
-  for (const [i, [name, x, y]] of crops.entries()) {
-    expect((await capture(x, y)).equals(before[i]), `${name} mirror updates after reversing`).toBe(
-      false,
-    );
+  for (const [i, crop] of crops.entries()) {
+    expect(
+      (await capture(crop)).equals(before[i]),
+      `${crop[0]} mirror updates after reversing`,
+    ).toBe(false);
   }
 
   await page.setViewportSize({ width: 740, height: 390 });

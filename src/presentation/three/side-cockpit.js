@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mirrorRig } from "./mirror-rig.js";
 import { installDriverInterior } from "./driver-interior.js";
 import { DRIVER_EYE, DRIVER_REST_PITCH, driverVerticalFov } from "./driver-view.js";
 
@@ -71,7 +72,7 @@ export function createSideCockpit(renderer, world, car) {
     );
     if (side) reflection.layers.enable(mirrorCarLayer);
     const glass = material(new THREE.MeshBasicMaterial({ map: target.texture, toneMapped: false }));
-    return { side, target, reflection, glass };
+    return { side, target, reflection, glass, rig: mirrorRig(side) };
   });
   const driverWheel = installDriverInterior(
     car,
@@ -114,16 +115,16 @@ export function createSideCockpit(renderer, world, car) {
         state.steer,
         state.hill?.grade,
       ].join(":");
-      for (const { side, target, reflection, rim } of mirrors) {
+      for (const { side, target, reflection, rim, rig } of mirrors) {
         const stage = state.side?.stage;
         rim.material =
           teach && ((side === 1 && stage <= 2) || (side === -1 && stage === 3)) ? hint : frame;
         if (mirrorFrame === frameKey) continue;
         place(
           reflection,
-          side * 1.39,
-          side ? 1.11 : 1.37,
-          side ? -0.61 : 0.4,
+          rig.eye.x,
+          rig.eye.y,
+          rig.eye.z,
           Math.PI - side * 0.34,
           side ? 0.26 : 0.11,
         );

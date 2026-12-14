@@ -4,6 +4,7 @@ import DriveCore from "../../domain/vehicle/simulation.js";
 import Hill from "../../domain/training/hill.js";
 import { courseGeometry, courseNames } from "./course-geometry.js";
 import { createDrivingCamera } from "./driving-cameras.js";
+import { SIDE_REPLAY_LOOK } from "./mirror-rig.js";
 import { createSideProjection } from "./side-coordinates.js";
 
 import { landmarkBoards } from "./course-landmarks.js";
@@ -433,7 +434,7 @@ export function createCourseScene(
       "aria-label",
       replay
         ? next === "cockpit"
-          ? "3D 驾驶舱回放：前窗和三面实时后视镜"
+          ? "3D 驾驶舱回放：从驾驶座观察右侧后视镜"
           : next === "overview"
             ? "3D 俯视回放：青色为轨迹，橙圈为标记"
             : "3D 外部回放：练习车、参照车辆和橙色标记"
@@ -538,7 +539,7 @@ export function createCourseScene(
           screen.dataset.lookPitch = ((pitch * 180) / Math.PI).toFixed(1);
           screen.toggleAttribute("data-looking", Math.abs(look) > 0.38 || pitch > 0.18);
         }
-        cabin.draw(state, width / height, teach, look, pitch);
+        cabin.draw(state, width / height, teach, replay && side ? SIDE_REPLAY_LOOK : look, pitch);
         return;
       }
       if (activeView === "overview") {

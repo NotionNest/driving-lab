@@ -56,13 +56,19 @@ export function installDriverInterior(car, styles, tools, mirrors) {
     const housing = new THREE.Group();
     const w = side ? 0.41 : 0.49,
       h = side ? 0.223 : 0.17;
-    const mountX = side < 0 ? -1.13 : side * 1.24;
-    housing.position.set(mountX, side ? 1.365 : 1.55, side ? -2.04 : -1.48);
-    housing.rotation.y = side ? side * -0.4 : -0.24;
+    const { center, mount, yaw } = mirror.rig;
+    housing.position.set(center.x, center.y, center.z);
+    housing.rotation.y = yaw;
     interior.add(housing);
-    if (side)
-      beam(point(side * 0.99, 1.04, -1.52), point(mountX, 1.245, -2.08), 0.052, 0.056, black);
-    else box(interior, 0.055, 0.083, 0.065, black, 0, 1.651, -1.464);
+    if (mount) {
+      beam(
+        point(mount.x, mount.y, mount.z),
+        point(center.x, center.y - h / 2 + 0.008, center.z - 0.054),
+        0.042,
+        0.05,
+        black,
+      );
+    } else box(interior, 0.055, 0.083, 0.065, black, 0, 1.651, -1.464);
     box(housing, w + 0.027, h + 0.03, 0.06, black, 0, 0, -0.035);
     mirror.rim = mesh(housing, roundedGeometry(w + 0.03, h + 0.03, 0.032), frame);
     mesh(housing, roundedGeometry(w, h, 0.027), glass, 0, 0, 0.003);
