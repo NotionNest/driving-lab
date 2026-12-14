@@ -24,8 +24,11 @@
         <div id="driveScenarioSlot"></div>
         <button id="modeBox" aria-pressed="false">切到手动挡</button
         ><button id="viewBox" type="button" aria-controls="side3d">切换俯视</button>
-        <button id="view3d" type="button" aria-pressed="false" aria-controls="side3d" hidden>
-          3D 外部视角
+        <button id="viewBumper" type="button" aria-pressed="false" aria-controls="side3d">
+          保险杠视角
+        </button>
+        <button id="viewChase" type="button" aria-pressed="false" aria-controls="side3d">
+          车尾跟随视角
         </button>
         <button
           id="driveManualButton"
@@ -74,10 +77,6 @@
               <button id="exitScene" type="button" hidden>离开本轮</button>
             </div>
           </section>
-          <div class="side-3d-caption">
-            <b>3D 外部视角</b>
-            <span>绿色是练习车。观察车尾、车位边线和路沿的距离。</span>
-          </div>
         </div>
       </div>
       <div id="driveFeedbackSlot" aria-label="训练结果与目标"></div>

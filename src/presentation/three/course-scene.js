@@ -3,6 +3,7 @@ import Side from "../../domain/training/side.js";
 import DriveCore from "../../domain/vehicle/simulation.js";
 import Hill from "../../domain/training/hill.js";
 import { courseGeometry, courseNames } from "./course-geometry.js";
+import { createDrivingCamera } from "./driving-cameras.js";
 import { createSideProjection } from "./side-coordinates.js";
 
 import { landmarkBoards } from "./course-landmarks.js";
@@ -115,7 +116,7 @@ export function createCourseScene(
     const frontWheels = [];
     for (const sign of [-1, 1]) {
       box(root, width * 0.26, 0.105, 0.055, lamps, sign * width * 0.3, 0.78, -length * 0.5 + 0.03);
-      box(root, width * 0.22, 0.1, 0.055, tail, sign * width * 0.32, 0.74, length * 0.5 - 0.03);
+      box(root, width * 0.22, 0.1, 0.055, tail, sign * width * 0.32, 0.74, length * 0.5 + 0.02);
       for (const front of [true, false]) {
         const pivot = new THREE.Group();
         root.add(pivot);
@@ -373,10 +374,10 @@ export function createCourseScene(
     ridge.rotation.x = hoodTop.rotation.x;
     hood.traverse((object) => object.layers.set(1));
   }
-  const sideLook = course === "free" && !replay;
-  const cabin = createSideCockpit(renderer, scene, car.root, sideLook);
+  const cabin = createSideCockpit(renderer, scene, car.root);
   camera.layers.enable(mirrorCarLayer);
   overhead.layers.enable(mirrorCarLayer);
+  const aimDrivingCamera = createDrivingCamera(plane.length(halfLength), mirrorCarLayer);
   let pin = null;
   {
     pin = new THREE.Group();
@@ -422,7 +423,7 @@ export function createCourseScene(
     delete screen.dataset.look;
     delete screen.dataset.lookPitch;
     screen.removeAttribute("data-looking");
-    if (sideLook && next === "cockpit")
+    if (!replay && next === "cockpit")
       screen.setAttribute(
         "aria-description",
         "按住十字键左右或 J / L 看侧窗，也可按住鼠标右键拖动环顾。",
@@ -440,7 +441,9 @@ export function createCourseScene(
           ? `${courseNames[course]} 3D 驾驶舱：前方视野与三面实时后视镜`
           : next === "overview"
             ? `${courseNames[course]} 3D 俯视：场地和车辆位置`
-            : "侧方停车 3D 外部视角：绿色练习车、两辆参照车和车位",
+            : next === "bumper"
+              ? `${courseNames[course]} 3D 保险杠视角：贴近路面的车头视野`
+              : `${courseNames[course]} 3D 车尾跟随视角：整车与前方道路`,
     );
   }
   setView(view);
@@ -487,8 +490,8 @@ export function createCourseScene(
       const lastPoint = trail.at(-1);
       const signature = [
         activeView,
-        sideLook && activeView === "cockpit" ? look : 0,
-        sideLook && activeView === "cockpit" ? pitch : 0,
+        !replay && activeView === "cockpit" ? look : 0,
+        !replay && activeView === "cockpit" ? pitch : 0,
         width,
         height,
         x,
@@ -509,8 +512,9 @@ export function createCourseScene(
       bodyPaint.color.setHex(contact ? 0xffa87c : 0xc6f478);
       for (const wheel of car.frontWheels) wheel.rotation.y = plane.heading(steer);
       const direct = activeView === "cockpit";
-      scene.fog = direct ? fog : null;
-      renderer.setClearColor(direct ? sky : 0x243331);
+      const followsCar = activeView === "bumper" || activeView === "chase";
+      scene.fog = direct || followsCar ? fog : null;
+      renderer.setClearColor(direct || followsCar ? sky : 0x243331);
       pin.visible = !direct && Boolean(marker);
       if (pin.visible)
         pin.position.set(plane.x(marker.x), heightAt(marker.x, grade) + 0.14, plane.z(marker.y));
@@ -529,7 +533,7 @@ export function createCourseScene(
       if (direct) {
         hood.position.copy(car.root.position);
         hood.rotation.copy(car.root.rotation);
-        if (sideLook) {
+        if (!replay) {
           screen.dataset.look = ((look * 180) / Math.PI).toFixed(1);
           screen.dataset.lookPitch = ((pitch * 180) / Math.PI).toFixed(1);
           screen.toggleAttribute("data-looking", Math.abs(look) > 0.38 || pitch > 0.18);
@@ -555,7 +559,11 @@ export function createCourseScene(
         renderer.render(scene, overhead);
         return;
       }
-      // Keep the parking bay in frame around the useful part of the maneuver.
+      if (followsCar) {
+        renderer.render(scene, aimDrivingCamera(activeView, car.root, width / height));
+        return;
+      }
+      // Only the side-parking replay uses this fixed framing around the bay.
       const xMix = THREE.MathUtils.clamp(car.root.position.x, -8, 12);
       const zMix = THREE.MathUtils.clamp(car.root.position.z, -10, 4);
       focus.set(

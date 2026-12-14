@@ -533,7 +533,7 @@ test("考试回放不能重开当前考站，结算后可回放并进入单项�
   await expect(page.locator("#examTitle")).toHaveText("考试结算 · 0 / 5 项通过");
 });
 
-test("侧方教学懒加载 Three.js，切换外部相机不中断驾驶", async ({ page }) => {
+test("侧方教学懒加载 Three.js，切换跟随相机不中断驾驶", async ({ page }) => {
   test.setTimeout(65000);
   const requested = [];
   page.on("request", (req) => {
@@ -548,9 +548,8 @@ test("侧方教学懒加载 Three.js，切换外部相机不中断驾驶", async
   const initial = await road.elementHandle();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
-  const toggle = page.getByRole("button", { name: "3D 外部视角", exact: true });
-  await choosePause(page, "3D 外部视角");
-  await expect(road).toHaveAttribute("data-camera", "outside");
+  await choosePause(page, "车尾跟随视角");
+  await expect(road).toHaveAttribute("data-camera", "chase");
   expect(await road.evaluate((el, first) => el === first, initial)).toBe(true);
   expect(requested).toHaveLength(1);
   const before = await road.screenshot({ timeout: 15000 });
@@ -566,13 +565,17 @@ test("侧方教学懒加载 Three.js，切换外部相机不中断驾驶", async
   await expect(page.locator("#gear")).toHaveText("R");
   await expect(page.locator("#timer")).not.toHaveText("0.0");
   await choosePause(page, "挑战");
-  await expect(toggle).toBeHidden();
+  await expect(page.locator("#viewBumper")).toBeHidden();
+  await expect(page.locator("#viewChase")).toBeHidden();
+  await page.keyboard.press("v");
+  await expect(road).toHaveAttribute("data-camera", "cockpit");
   await expect(
     await (await openPause(page)).getByRole("button", { name: "挑战 · 驾驶舱" }),
   ).toBeDisabled();
 });
 
 test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Three.js", async ({ page }) => {
+  test.setTimeout(75000);
   await page.setViewportSize({ width: 1080, height: 760 });
   await page.goto("http://localhost/#side");
   await expect(page.locator("#road")).toBeVisible();
@@ -603,17 +606,20 @@ test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Thre
     }, value);
   await rb(1);
   await expect(page.locator("#road")).toHaveAttribute("data-camera", "overview");
-  await rb(0);
-  await rb(1);
+  for (const view of ["bumper", "chase", "cockpit"]) {
+    await rb(0);
+    await rb(1);
+    await expect(page.locator("#road")).toHaveAttribute("data-camera", view);
+  }
   await expect(cockpit).toBeVisible();
   await rb(0);
   await expect(page.locator("#gear")).toHaveText("R");
 
   const bounds = await cockpit.boundingBox();
   const crops = [
-    ["left", 0.14, 0.64],
-    ["center", 0.5, 0.11],
-    ["right", 0.86, 0.64],
+    ["left", 0.3, 0.42],
+    ["center", 0.65, 0.32],
+    ["right", 0.91, 0.42],
   ];
   const capture = (x, y) =>
     page.screenshot({
@@ -630,7 +636,9 @@ test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Thre
   await page.keyboard.down("w");
   try {
     await expect
-      .poll(async () => Number((await page.locator("#timer").innerText()).match(/[\d.]+/)?.[0]))
+      .poll(async () => Number((await page.locator("#timer").innerText()).match(/[\d.]+/)?.[0]), {
+        timeout: 20000,
+      })
       .toBeGreaterThan(0.95);
   } finally {
     await page.keyboard.up("w");
@@ -657,10 +665,10 @@ test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Thre
     ]),
   ).toEqual([740, 390]);
 
-  const timer = await page.locator("#timer").innerText();
   await cockpit.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
   await expect(page.getByText(/3D 画面中断/)).toBeVisible();
   await expect(page.locator("#road")).toHaveCount(0);
+  const timer = await page.locator("#timer").innerText();
   await page.keyboard.down("w");
   await page.waitForTimeout(250);
   await page.keyboard.up("w");

@@ -213,6 +213,7 @@ export function mountGame({
   }
   let scene3d = null;
   let loading3d = false;
+  const trainingViews = ["cockpit", "overview", "bumper", "chase"];
   let view = "cockpit";
   let viewRequest = 0;
   let waitForDriveNeutral = false;
@@ -381,6 +382,7 @@ export function mountGame({
     $("driveManualButton").hidden = lockedCockpit();
     $("viewBox").disabled = locked || !scene3d;
     $("drive").toggleAttribute("data-camera-locked", locked);
+    $("quickLookHelp").hidden = !scene3d || view !== "cockpit";
     $("viewBox").textContent = locked
       ? examRun()
         ? "考试 · 驾驶舱"
@@ -388,23 +390,30 @@ export function mountGame({
       : view === "cockpit"
         ? "切换俯视"
         : "进驾驶舱";
-    $("view3d").hidden = !inSideTeaching();
-    $("view3d").disabled = !scene3d;
-    $("view3d").setAttribute("aria-pressed", String(view === "outside"));
-    $("side3d").querySelector(".side-3d-caption").hidden = view !== "outside";
+    for (const [id, camera] of [
+      ["viewBumper", "bumper"],
+      ["viewChase", "chase"],
+    ]) {
+      const button = $(id);
+      button.hidden = lockedCockpit();
+      button.disabled = !scene3d;
+      button.setAttribute("aria-pressed", String(view === camera));
+    }
   }
   function setView(next, force = false) {
     if (lockedCockpit() && !complete && !force) return;
     view = next;
     headAngle = headPitch = 0;
     pointerLook?.cancel();
-    $("quickLookHelp").hidden = mode !== "free" || view !== "cockpit";
+
     scene3d?.setView(next);
     updateViewButton();
     draw();
   }
   function cycleView() {
-    if (scene3d) setView(view === "cockpit" ? "overview" : "cockpit");
+    if (!scene3d || lockedCockpit()) return;
+    const next = (trainingViews.indexOf(view) + 1) % trainingViews.length;
+    setView(trainingViews[next]);
   }
   function configureSide(challenge) {
     if (mode !== "side" || examRun() || sideChallenge === challenge) return;
@@ -423,7 +432,7 @@ export function mountGame({
     $("challenge").setAttribute("aria-pressed", String(sideChallenge));
     $("sideRules").textContent = sideChallenge
       ? "只用驾驶舱和后视镜。车身入框、与路沿平行后停车交卷。结果会在交卷后显示。"
-      : "驾驶舱里用后视镜。教学可切换驾驶舱、俯视或 3D 外部视角；切到挑战会重开本轮。";
+      : "驾驶舱里用后视镜。教学可切换俯视、保险杠和车尾跟随视角；切到挑战会重开本轮。";
     updateViewButton();
   }
   function transmission() {
@@ -847,7 +856,7 @@ export function mountGame({
     view = "cockpit";
     headAngle = headPitch = 0;
     pointerLook?.cancel();
-    $("quickLookHelp").hidden = m !== "free";
+
     waitForDriveNeutral = false;
     keys.clear();
     $("garage").hidden = m !== "garage";
@@ -1037,12 +1046,17 @@ export function mountGame({
   $("fire").onclick = ignite;
   $("viewBox").onclick = () => {
     closeDrivePause();
-    cycleView();
+    setView(view === "cockpit" ? "overview" : "cockpit");
   };
-  $("view3d").onclick = () => {
-    closeDrivePause();
-    setView(view === "outside" ? "cockpit" : "outside");
-  };
+  for (const [id, camera] of [
+    ["viewBumper", "bumper"],
+    ["viewChase", "chase"],
+  ]) {
+    $(id).onclick = () => {
+      closeDrivePause();
+      if (!lockedCockpit()) setView(camera);
+    };
+  }
   $("retryScene").onclick = () => void loadScene();
   $("exitScene").onclick = () => {
     if (examRun()) $("exitExam").click();
@@ -1146,7 +1160,7 @@ export function mountGame({
         padRecovery.isPaused() ||
         nonDriving.has(mode) ||
         !drivingKeys.has(e.code) ||
-        ((e.code === "KeyJ" || e.code === "KeyL") && (mode !== "free" || view !== "cockpit")) ||
+        ((e.code === "KeyJ" || e.code === "KeyL") && view !== "cockpit") ||
         e.metaKey ||
         e.ctrlKey ||
         e.altKey
@@ -1170,7 +1184,6 @@ export function mountGame({
   pointerLook = installPointerLook(
     $("side3dSurface"),
     () =>
-      mode === "free" &&
       view === "cockpit" &&
       !!scene3d &&
       !manualOpen() &&
@@ -1270,7 +1283,7 @@ export function mountGame({
       if (pad.shift && !prevPad.shift) shift();
       if (manual && pad.lower && !prevPad.lower) shift(-1);
       if (pad.view && !prevPad.view) cycleView();
-      if (mode === "free" && view === "cockpit") {
+      if (view === "cockpit") {
         const keyboardLook = Number(keys.has("KeyL")) - Number(keys.has("KeyJ"));
         const direction = keyboardLook || pad.look;
         if (direction) pointerLook.cancel();

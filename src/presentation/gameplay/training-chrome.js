@@ -21,7 +21,6 @@ export function layoutTrainingChrome(host, active, exam = false) {
     ["#sideTools", "#sidePauseOptions"],
     ["#modeBox", "#sidePauseOptions"],
     ["#viewBox", "#sidePauseOptions"],
-    ["#view3d", "#sidePauseOptions"],
     ["#driveManualButton", "#sidePauseOptions"],
     ["#check", "#sidePauseRound"],
     ["#reset", "#sidePauseRound"],
@@ -34,6 +33,8 @@ export function layoutTrainingChrome(host, active, exam = false) {
     ["#downGear", "#sidePauseOptions"],
     ["#fire", "#sidePauseOptions"],
     ["#handbrake", "#sidePauseOptions"],
+    ["#viewBumper", "#sidePauseOptions"],
+    ["#viewChase", "#sidePauseOptions"],
   );
   if (exam)
     placements.push(["#examProgress", "#driveExamBadge"], ["#endStation", "#sidePauseRound"]);

@@ -23,28 +23,32 @@ test("侧方停车的实时与回放右镜同时保留本车侧面和参照车",
       canvas.height = frame.height;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(frame, 0, 0);
-      const { data: rgba } = ctx.getImageData(
-        frame.width * 0.748,
-        frame.height * 0.572,
-        frame.width * 0.221,
-        frame.height * 0.162,
-      );
-      let green = 0;
-      let tan = 0;
-      for (let i = 0; i < rgba.length; i += 4) {
-        const [r, g, b] = rgba.subarray(i, i + 3);
-        if (g > 125 && g - r > 15 && g - b > 55) green++;
-        if (r > 110 && r - g > 15 && g - b > 12) tan++;
+      // Probe inside the real right mirror, excluding the orange teaching rim.
+      function ratio(x, y, w, h, predicate) {
+        const { data: rgba } = ctx.getImageData(
+          frame.width * x,
+          frame.height * y,
+          frame.width * w,
+          frame.height * h,
+        );
+        let pixels = 0;
+        for (let i = 0; i < rgba.length; i += 4) {
+          if (predicate(rgba[i], rgba[i + 1], rgba[i + 2])) pixels++;
+        }
+        return (pixels * 4) / rgba.length;
       }
-      return [green, tan].map((count) => (count * 4) / rgba.length);
+      return [
+        ratio(0.852, 0.378, 0.021, 0.052, (r, g, b) => g > 125 && g - r > 15 && g - b > 55),
+        ratio(0.93, 0.378, 0.041, 0.029, (r, g, b) => r > 110 && r - g > 15 && g - b > 12),
+      ];
     }, png.toString("base64"));
   }
 
   async function expectReference(cabin) {
     await expect(cabin).toBeVisible();
     const [body, reference] = await mirrorColors(cabin);
-    expect(body).toBeGreaterThan(0.04);
-    expect(reference).toBeGreaterThan(0.018);
+    expect(body).toBeGreaterThan(0.35);
+    expect(reference).toBeGreaterThan(0.1);
   }
   await expectReference(page.getByRole("img", { name: /侧方停车 3D 驾驶舱/ }));
   await page.keyboard.press("i");
