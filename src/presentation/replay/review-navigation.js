@@ -1,10 +1,24 @@
 const visible = (el) =>
   Boolean(el && !el.closest("[hidden], [inert]") && el.getClientRects().length);
-const padDirection = (pressed) =>
-  Number(pressed(13) || pressed(15)) - Number(pressed(12) || pressed(14));
+function padDirection(pressed, axes) {
+  if (pressed(12)) return "ArrowUp";
+  if (pressed(13)) return "ArrowDown";
+  if (pressed(14)) return "ArrowLeft";
+  if (pressed(15)) return "ArrowRight";
+  const x = axes?.[0] ?? 0;
+  const y = axes?.[1] ?? 0;
+  if (Math.max(Math.abs(x), Math.abs(y)) < 0.6) return null;
+  return Math.abs(x) > Math.abs(y)
+    ? x > 0
+      ? "ArrowRight"
+      : "ArrowLeft"
+    : y > 0
+      ? "ArrowDown"
+      : "ArrowUp";
+}
 
 /** One input owner per frame. The driver supplies the same raw pad sample it uses for driving. */
-export function installReviewNavigation(dialog, close) {
+export function installReviewNavigation(dialog, close, replayShoulder) {
   const node = (id) => document.getElementById(id);
   let scopeBefore = null;
   let deviceBefore = null;
@@ -14,13 +28,17 @@ export function installReviewNavigation(dialog, close) {
   let armed = false;
   let confirm = false;
   let back = false;
+  let shoulderBefore = 0;
   let quick = null;
   let options = {};
 
   const actionsIn = (root) => [...root.querySelectorAll("button")];
   const byIds = (...ids) => ids.map(node);
   function scopeFor() {
-    if (dialog.open) return { key: dialog, actions: actionsIn(dialog), back: close };
+    if (dialog.open)
+      return { key: dialog, actions: actionsIn(dialog), back: close, shoulder: replayShoulder };
+    const pause = node("sidePause");
+    if (pause?.open) return { key: pause, actions: actionsIn(pause), back: options.closePause };
     const handbook = node("driveManualSheet");
     if (handbook?.matches(":popover-open"))
       return { key: handbook, actions: actionsIn(handbook), back: () => handbook.hidePopover() };
@@ -77,9 +95,32 @@ export function installReviewNavigation(dialog, close) {
   function enabled(scope) {
     return scope.actions.filter((el) => visible(el) && !el.disabled);
   }
-  function move(scope, step) {
+  function move(scope, direction) {
     const actions = enabled(scope);
     const i = actions.indexOf(document.activeElement);
+    const step = direction === "ArrowRight" || direction === "ArrowDown" ? 1 : -1;
+    if (i >= 0 && scope.key === node("sidePause")) {
+      const horizontal = direction === "ArrowRight" || direction === "ArrowLeft";
+      const center = (el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return [x + width / 2, y + height / 2];
+      };
+      const [a, b] = center(actions[i]);
+      let best = Infinity;
+      let target;
+      for (const action of actions) {
+        const [x, y] = center(action);
+        const primary = step * (horizontal ? x - a : y - b);
+        if (primary < 3) continue;
+        const across = Math.abs(horizontal ? y - b : x - a);
+        const score = primary + across * 4;
+        if (score >= best) continue;
+        best = score;
+        target = action;
+      }
+      target?.focus();
+      return;
+    }
     actions[
       i < 0 ? (step > 0 ? 0 : actions.length - 1) : (i + actions.length + step) % actions.length
     ]?.focus({ preventScroll: scope.key === "training-result" || scope.key === "exam-result" });
@@ -126,10 +167,16 @@ export function installReviewNavigation(dialog, close) {
         enabled(scope)[0]?.focus({ preventScroll: true });
       }
     }
-    const direction = padDirection(pressed);
+    const pilotInputs =
+      scope.key === node("sidePause") ||
+      (options.sidePilot && !dialog.open) ||
+      (scope.key === dialog && dialog.classList.contains("side-pilot-replay"));
+    const direction = padDirection(pressed, pilotInputs ? device.axes : null);
+    const shoulder = pilotInputs ? Number(pressed(5)) - Number(pressed(4)) : 0;
     const a = pressed(0);
     if (!armed) {
-      armed = !direction && !a && !b && scope.canArm !== false;
+      armed = !direction && !a && !b && !shoulder && scope.canArm !== false;
+      shoulderBefore = shoulder;
       // Recovery starts with a heading focus; once neutral, show A's default target visibly.
       if (
         armed &&
@@ -140,6 +187,8 @@ export function installReviewNavigation(dialog, close) {
       return true;
     }
     if (direction && direction !== directionBefore) move(scope, direction);
+    if (shoulder && !shoulderBefore) scope.shoulder?.(shoulder);
+    shoulderBefore = shoulder;
     directionBefore = direction;
     if (!b && a) confirm = true;
     if (b && scope.back) {
@@ -162,11 +211,9 @@ export function installReviewNavigation(dialog, close) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input")) return;
     const scope = scopeFor();
     if (!scope) return;
-    const story = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
-    const direction = story[event.key];
-    if (direction) {
+    if (["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].includes(event.key)) {
       event.preventDefault();
-      move(scope, direction);
+      move(scope, event.key);
     }
   };
   window.addEventListener("keydown", keydown);

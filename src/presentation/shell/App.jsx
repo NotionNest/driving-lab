@@ -161,18 +161,21 @@ export default function App() {
   const isTraining = Boolean(activeLesson);
   const isExam = view.mode === "exam" || view.examActive;
   const isImmersive = isTraining || view.examActive;
+  const sidePilot = isTraining && view.mode === "side";
   const shell = isHandbook
     ? "ui-shell-home"
     : isTraining
-      ? "ui-shell-driving"
+      ? sidePilot
+        ? "ui-shell-driving ui-shell-side-pilot"
+        : "ui-shell-driving"
       : view.examActive
         ? "ui-shell-driving ui-shell-exam ui-shell-exam-active"
         : isExam
           ? "ui-shell-exam"
           : "ui-shell-workshop";
   useLayoutEffect(() => {
-    return layoutTrainingChrome(host.current, isImmersive);
-  }, [isImmersive]);
+    return layoutTrainingChrome(host.current, isImmersive, sidePilot);
+  }, [isImmersive, sidePilot]);
   return (
     <div className={"ui-shell " + shell}>
       <a
@@ -230,7 +233,7 @@ export default function App() {
               onDrive={() => navigate("free")}
             />
           )}
-          {isTraining && <DrivingBar device={device} onNavigate={navigate} />}
+          {isTraining && !sidePilot && <DrivingBar device={device} onNavigate={navigate} />}
           {!isTraining && !STATIC.has(view.mode) && (
             <WorkspaceBar mode={view.mode} onNavigate={navigate} />
           )}
