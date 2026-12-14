@@ -213,6 +213,7 @@ export function mountGame({
   }
   let scene3d = null;
   let loading3d = false;
+  const trainingViews = ["cockpit", "overview", "bumper", "chase"];
   let view = "cockpit";
   let viewRequest = 0;
   let waitForDriveNeutral = false;
@@ -388,10 +389,15 @@ export function mountGame({
       : view === "cockpit"
         ? "切换俯视"
         : "进驾驶舱";
-    $("view3d").hidden = !inSideTeaching();
-    $("view3d").disabled = !scene3d;
-    $("view3d").setAttribute("aria-pressed", String(view === "outside"));
-    $("side3d").querySelector(".side-3d-caption").hidden = view !== "outside";
+    for (const [id, camera] of [
+      ["viewBumper", "bumper"],
+      ["viewChase", "chase"],
+    ]) {
+      const button = $(id);
+      button.hidden = lockedCockpit();
+      button.disabled = !scene3d;
+      button.setAttribute("aria-pressed", String(view === camera));
+    }
   }
   function setView(next, force = false) {
     if (lockedCockpit() && !complete && !force) return;
@@ -404,7 +410,9 @@ export function mountGame({
     draw();
   }
   function cycleView() {
-    if (scene3d) setView(view === "cockpit" ? "overview" : "cockpit");
+    if (!scene3d || lockedCockpit()) return;
+    const next = (trainingViews.indexOf(view) + 1) % trainingViews.length;
+    setView(trainingViews[next]);
   }
   function configureSide(challenge) {
     if (mode !== "side" || examRun() || sideChallenge === challenge) return;
@@ -423,7 +431,7 @@ export function mountGame({
     $("challenge").setAttribute("aria-pressed", String(sideChallenge));
     $("sideRules").textContent = sideChallenge
       ? "只用驾驶舱和后视镜。车身入框、与路沿平行后停车交卷。结果会在交卷后显示。"
-      : "驾驶舱里用后视镜。教学可切换驾驶舱、俯视或 3D 外部视角；切到挑战会重开本轮。";
+      : "驾驶舱里用后视镜。教学可切换俯视、保险杠和车尾跟随视角；切到挑战会重开本轮。";
     updateViewButton();
   }
   function transmission() {
@@ -1037,12 +1045,17 @@ export function mountGame({
   $("fire").onclick = ignite;
   $("viewBox").onclick = () => {
     closeDrivePause();
-    cycleView();
+    setView(view === "cockpit" ? "overview" : "cockpit");
   };
-  $("view3d").onclick = () => {
-    closeDrivePause();
-    setView(view === "outside" ? "cockpit" : "outside");
-  };
+  for (const [id, camera] of [
+    ["viewBumper", "bumper"],
+    ["viewChase", "chase"],
+  ]) {
+    $(id).onclick = () => {
+      closeDrivePause();
+      if (!lockedCockpit()) setView(camera);
+    };
+  }
   $("retryScene").onclick = () => void loadScene();
   $("exitScene").onclick = () => {
     if (examRun()) $("exitExam").click();

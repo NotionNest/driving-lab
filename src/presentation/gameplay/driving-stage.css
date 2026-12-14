@@ -27,9 +27,6 @@
 #drive[data-game-hud] .drive-picture {
   grid-area: 1 / 1;
 }
-#drive[data-game-hud] .side-3d-caption {
-  display: none;
-}
 #sidePilotEdge:not([hidden]) {
   position: absolute;
   inset: 0;

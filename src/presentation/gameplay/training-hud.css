@@ -278,11 +278,6 @@
   height: 100%;
   aspect-ratio: auto;
 }
-.ui-shell-driving .side-3d-caption {
-  position: absolute;
-  inset: auto auto 7px 7px;
-  max-width: calc(100% - 14px);
-}
 .ui-shell-driving #side3dStatus {
   margin: 0;
   padding-block: 4px;
@@ -583,12 +578,6 @@ body:has(.ui-shell-driving) {
   .ui-shell-driving .drive-gauges {
     flex-wrap: nowrap;
   }
-}
-
-.ui-shell-driving .titlebar #view3d[aria-pressed="true"] {
-  border-color: #e7b57c;
-  background: #4e4034;
-  color: #ffe6b7;
 }
 
 /* Recovery floats over the paused game instead of pushing controls below the viewport. */

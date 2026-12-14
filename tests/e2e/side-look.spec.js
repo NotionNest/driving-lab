@@ -119,3 +119,50 @@ test("自由驾驶右键拖动可横看和抬头，左键不接管，松开回�
   await expect(page.locator("#gear")).toHaveText("D");
   await expect(page.locator("#speed")).toHaveText("00");
 });
+
+test("自由驾驶用 RB 循环四个机位，短横屏仍全屏且相机切换不重置车况", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 740, height: 390 });
+  await page.addInitScript(() => {
+    window.cameraPad = {
+      id: "Xbox Camera",
+      index: 0,
+      connected: true,
+      mapping: "standard",
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ value: 0 })),
+    };
+    Object.defineProperty(navigator, "getGamepads", {
+      configurable: true,
+      value: () => [window.cameraPad],
+    });
+  });
+  await page.goto("http://localhost/#free");
+  const road = page.locator("#road");
+  await expect(road).toHaveAttribute("data-camera", "cockpit");
+  await page.keyboard.press("e");
+  await expect(page.locator("#gear")).toHaveText("R");
+  const setRB = (value) => page.evaluate((v) => (window.cameraPad.buttons[5].value = v), value);
+  const screenshots = [];
+  for (const view of ["overview", "bumper", "chase", "cockpit"]) {
+    await setRB(1);
+    await expect(road).toHaveAttribute("data-camera", view);
+    await expect(page.locator("#gear")).toHaveText("R");
+    await expect(page.locator("#timer")).toHaveText("0.0");
+    expect(await road.boundingBox()).toEqual({ x: 0, y: 0, width: 740, height: 390 });
+    if (view === "bumper" || view === "chase") screenshots.push(await road.screenshot());
+    await setRB(0);
+    // The loop must observe a released sample before another press is a new action.
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+  }
+  expect(screenshots[0].equals(screenshots[1])).toBe(false);
+  await page.keyboard.press("i");
+  await page
+    .getByRole("dialog", { name: "已暂停" })
+    .getByRole("button", { name: "保险杠视角" })
+    .click();
+  await expect(road).toHaveAttribute("data-camera", "bumper");
+  await expect(road).not.toHaveAttribute("data-look");
+});

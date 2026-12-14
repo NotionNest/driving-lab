@@ -55,7 +55,10 @@ test("五个考试站自动进入 Three.js，失去 WebGL 暂停而非降级", a
     const canvas = page.getByRole("img", { name: name + " 3D 驾驶舱：前方视野与三面实时后视镜" });
     await expect(canvas).toBeVisible();
     await expect(page.locator("#viewBox")).toBeDisabled();
-    await expect(page.locator("#view3d")).toBeHidden();
+    await expect(page.locator("#viewBumper")).toBeHidden();
+    await expect(page.locator("#viewChase")).toBeHidden();
+    await page.keyboard.press("v");
+    await expect(page.locator("#road")).toHaveAttribute("data-camera", "cockpit");
     await expect(page.locator("#hint")).toBeHidden();
     await expect(page.locator("#driveManualSheet")).toBeHidden();
     if (i === names.length - 1) {

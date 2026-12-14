@@ -533,7 +533,7 @@ test("考试回放不能重开当前考站，结算后可回放并进入单项�
   await expect(page.locator("#examTitle")).toHaveText("考试结算 · 0 / 5 项通过");
 });
 
-test("侧方教学懒加载 Three.js，切换外部相机不中断驾驶", async ({ page }) => {
+test("侧方教学懒加载 Three.js，切换跟随相机不中断驾驶", async ({ page }) => {
   test.setTimeout(65000);
   const requested = [];
   page.on("request", (req) => {
@@ -548,9 +548,8 @@ test("侧方教学懒加载 Three.js，切换外部相机不中断驾驶", async
   const initial = await road.elementHandle();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
-  const toggle = page.getByRole("button", { name: "3D 外部视角", exact: true });
-  await choosePause(page, "3D 外部视角");
-  await expect(road).toHaveAttribute("data-camera", "outside");
+  await choosePause(page, "车尾跟随视角");
+  await expect(road).toHaveAttribute("data-camera", "chase");
   expect(await road.evaluate((el, first) => el === first, initial)).toBe(true);
   expect(requested).toHaveLength(1);
   const before = await road.screenshot({ timeout: 15000 });
@@ -566,7 +565,10 @@ test("侧方教学懒加载 Three.js，切换外部相机不中断驾驶", async
   await expect(page.locator("#gear")).toHaveText("R");
   await expect(page.locator("#timer")).not.toHaveText("0.0");
   await choosePause(page, "挑战");
-  await expect(toggle).toBeHidden();
+  await expect(page.locator("#viewBumper")).toBeHidden();
+  await expect(page.locator("#viewChase")).toBeHidden();
+  await page.keyboard.press("v");
+  await expect(road).toHaveAttribute("data-camera", "cockpit");
   await expect(
     await (await openPause(page)).getByRole("button", { name: "挑战 · 驾驶舱" }),
   ).toBeDisabled();
