@@ -2,8 +2,21 @@ import DriveCore from "../../domain/vehicle/simulation.js";
 import Hill from "../../domain/training/hill.js";
 import Side from "../../domain/training/side.js";
 import Roads from "../../domain/training/roads.js";
+import { drawYardHorizon, drawAsphaltGrain } from "./cockpit-landscape.js";
+import { drawPanoramaCabin } from "./panorama-cabin.js";
+
 function draw(c, s, mode, options = {}) {
-  c.clearRect(0, 0, 880, 560);
+  const width = options.width ?? 880;
+  const ratio = width / 880;
+  const inset = (x) => x * ratio;
+  const scaleMirror = Math.min(1.16, ratio);
+  const placeMirror = (x, y, w, h) => ({
+    x: inset(x + w / 2) - (w * scaleMirror) / 2,
+    y,
+    w: w * scaleMirror,
+    h: h * scaleMirror,
+  });
+  c.clearRect(0, 0, width, 560);
   const practice = mode === "practice";
   function scene(rect, heading, flipped, lateral = 0, longitudinal = flipped ? -26 : 10) {
     const { x, y, w, h } = rect;
@@ -11,19 +24,23 @@ function draw(c, s, mode, options = {}) {
     c.beginPath();
     c.rect(x, y, w, h);
     c.clip();
-    const horizon = y + h * (flipped ? 0.39 : 0.42),
-      focal = w * (flipped ? 0.42 : 0.46),
+    const horizon = y + h * (flipped ? 0.39 : options.trainingHud ? 0.43 : 0.42),
+      focal = (flipped ? w : Math.min(w, 880)) * (flipped ? 0.42 : 0.46),
       cameraH = flipped ? 19 : 24;
     const sky = c.createLinearGradient(0, y, 0, horizon);
-    sky.addColorStop(0, "#233c47");
-    sky.addColorStop(1, "#647f81");
+    sky.addColorStop(0, options.trainingHud ? "#65abc4" : "#233c47");
+    sky.addColorStop(1, options.trainingHud ? "#b8d8d1" : "#647f81");
     c.fillStyle = sky;
     c.fillRect(x, y, w, h);
+    if (options.trainingHud) {
+      drawYardHorizon(c, x, y, w, horizon - y, focal, heading, flipped);
+    }
     const floor = c.createLinearGradient(0, horizon, 0, y + h);
-    floor.addColorStop(0, "#485958");
-    floor.addColorStop(1, "#202a2e");
+    floor.addColorStop(0, options.trainingHud ? "#898985" : "#485958");
+    floor.addColorStop(1, options.trainingHud ? "#556171" : "#202a2e");
     c.fillStyle = floor;
     c.fillRect(x, horizon, w, h);
+    if (options.trainingHud) drawAsphaltGrain(c, x, horizon, w, h);
     const si = Math.sin(heading),
       co = Math.cos(heading);
     const cx = s.x + Math.sin(s.a) * longitudinal + Math.cos(s.a) * lateral,
@@ -64,8 +81,10 @@ function draw(c, s, mode, options = {}) {
       c.lineTo(...g);
       c.stroke();
     }
-    for (let i = 50; i < 850; i += 40) mark([i, 50], [i, 526], "#435253", 0.5);
-    for (let i = 50; i < 530; i += 37) mark([34, i], [846, i], "#435253", 0.5);
+    if (!options.trainingHud) {
+      for (let i = 50; i < 850; i += 40) mark([i, 50], [i, 526], "#435253", 0.5);
+      for (let i = 50; i < 530; i += 37) mark([34, i], [846, i], "#435253", 0.5);
+    }
     const boundary = DriveCore.boundary;
     const l = boundary.x,
       t = boundary.y,
@@ -180,7 +199,14 @@ function draw(c, s, mode, options = {}) {
     }
     c.restore();
   }
-  scene({ x: 0, y: 0, w: 880, h: 560 }, s.a, false);
+  scene({ x: 0, y: 0, w: width, h: 560 }, s.a, false);
+  if (options.trainingHud) {
+    drawPanoramaCabin(c, s, width, scene, options.teach);
+    return;
+  }
+  // Shape the cabin to the viewport without stretching the projected road or mirrors.
+  c.save();
+  c.scale(ratio, 1);
   c.fillStyle = "#131c20";
   c.beginPath();
   c.moveTo(0, 0);
@@ -207,19 +233,27 @@ function draw(c, s, mode, options = {}) {
   c.moveTo(122, 435);
   c.quadraticCurveTo(442, 403, 748, 435);
   c.stroke();
-  const mirror = s.side ? { x: 353, y: 18, w: 174, h: 78 } : { x: 564, y: 25, w: 229, h: 103 };
+  c.restore();
+  const mirror = s.side ? placeMirror(353, 18, 174, 78) : placeMirror(564, 25, 229, 103);
+  const labelHeight = 20 * Math.min(1, scaleMirror);
+  const mirrorFont = "700 " + 12 * Math.min(1, scaleMirror) + "px system-ui";
   c.lineWidth = 7;
   c.strokeStyle = "#142023";
   c.strokeRect(mirror.x - 3, mirror.y - 3, mirror.w + 6, mirror.h + 6);
   scene(mirror, s.a + Math.PI, true);
   c.fillStyle = "#132329d9";
-  c.fillRect(mirror.x, mirror.y, mirror.w, 20);
-  c.font = "700 12px system-ui";
+  c.fillRect(mirror.x, mirror.y, mirror.w, labelHeight);
+  c.font = mirrorFont;
   c.fillStyle = "#edf4ed";
   c.textAlign = "center";
-  c.fillText(s.side ? "车内后视镜" : "后视镜", mirror.x + mirror.w / 2, mirror.y + 14);
+  c.fillText(
+    s.side ? "车内后视镜" : "后视镜",
+    mirror.x + mirror.w / 2,
+    mirror.y + labelHeight * 0.7,
+  );
   c.save();
-  c.translate(249, 555);
+  c.translate(inset(249), 555);
+  if (ratio < 1) c.scale(ratio, ratio);
   c.rotate(s.steer * 1.4);
   c.strokeStyle = "#0e181e";
   c.lineWidth = 19;
@@ -251,21 +285,21 @@ function draw(c, s, mode, options = {}) {
   );
   c.font = "13px system-ui";
   c.fillStyle = "#b4c9c6";
-  c.fillText("回看后视镜，绿色线是目标车位", 503, 504);
-  if (s.road) {
-    c.fillStyle = "#101c22";
-    c.fillRect(497, 488, 221, 28);
-    c.fillStyle = "#b4c9c6";
-    c.fillText(s.road.type === "curve" ? "曲线行驶 · 通过绿线" : "直角转弯 · 通过绿线", 503, 504);
-  } else if (s.side) {
-    c.fillStyle = "#101c22";
-    c.fillRect(497, 488, 221, 28);
-    c.fillStyle = "#b4c9c6";
-    c.fillText(
-      options.replay ? "侧方停车 · 后视镜回放" : "侧方停车 · 两侧后视镜实时更新",
-      503,
-      504,
-    );
+  const detail = s.road
+    ? s.road.type === "curve"
+      ? "曲线行驶 · 通过绿线"
+      : "直角转弯 · 通过绿线"
+    : s.side
+      ? options.replay
+        ? "侧方停车 · 后视镜回放"
+        : "侧方停车 · 两侧后视镜实时更新"
+      : s.hill
+        ? (s.hill.hand ? "手刹已拉起" : "手刹已松开") + " · 坡度 " + s.hill.grade + "%"
+        : practice
+          ? "回看后视镜，绿色线是目标车位"
+          : "练习车速和换挡";
+  c.fillText(detail, 503, 504);
+  if (s.side) {
     const sideMirror = (rect, turn, offset, label, active) => {
       c.fillStyle = "#121e23";
       c.beginPath();
@@ -278,38 +312,25 @@ function draw(c, s, mode, options = {}) {
         c.strokeRect(rect.x - 1, rect.y - 1, rect.w + 2, rect.h + 2);
       }
       c.fillStyle = "#132329df";
-      c.fillRect(rect.x, rect.y, rect.w, 21);
-      c.font = "700 12px system-ui";
+      c.fillRect(rect.x, rect.y, rect.w, labelHeight);
+      c.font = mirrorFont;
       c.fillStyle = active ? "#dafc9d" : "#e6eeee";
       c.textAlign = "center";
-      c.fillText(label, rect.x + rect.w / 2, rect.y + 15);
+      c.fillText(label, rect.x + rect.w / 2, rect.y + labelHeight * 0.73);
     };
     sideMirror(
-      { x: 37, y: 344, w: 185, h: 99 },
+      placeMirror(37, 344, 185, 99),
       0.4,
       -21,
       "左后视镜",
       options.teach && s.side.stage === 3,
     );
     sideMirror(
-      { x: 658, y: 344, w: 185, h: 99 },
+      placeMirror(658, 344, 185, 99),
       -0.4,
       21,
       "右后视镜",
       options.teach && s.side.stage <= 2,
-    );
-  } else if (mode !== "practice") {
-    c.fillStyle = "#101c22";
-    c.fillRect(497, 488, 221, 28);
-    c.fillStyle = "#b4c9c6";
-    c.fillText(
-      s.hill
-        ? s.hill.hand
-          ? "手刹已拉起 · 坡度 " + s.hill.grade + "%"
-          : "手刹已松开 · 坡度 " + s.hill.grade + "%"
-        : "练习车速和换挡",
-      503,
-      504,
     );
   }
 }
