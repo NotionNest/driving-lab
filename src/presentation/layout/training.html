@@ -5,7 +5,7 @@
   </div>
 </div>
 <div class="exam-review-return" id="examReviewReturn" hidden>
-  <p>这是单项重练，不改成绩。停车后可按十字键 ↑，再按 A 返回。</p>
+  <p>这是单项重练，不会改动刚才的考试成绩。停车后按 ↑，再按 A 返回。</p>
   <button id="returnExam" type="button">返回本轮成绩</button>
 </div>
 <section id="padRecovery" class="pad-recovery" aria-labelledby="pad-recovery-title" hidden>
@@ -154,6 +154,9 @@
         <button id="openReplay" type="button">看失败回放</button>
         <button id="retryTraining" type="button">重练本项</button>
         <button id="resumeTraining" type="button" hidden>继续当前尝试</button>
+        <small class="feedback-pad-help"
+          >手柄：十字键选项 · A 确认<span class="feedback-pad-back"> · B 返回</span></small
+        >
       </div>
       <button id="nextStation" class="primary examNext" hidden>下一项</button>
       <div class="reviewbar" id="sideReview" hidden>

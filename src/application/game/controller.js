@@ -747,6 +747,8 @@ export function mountGame({
     hint.hidden = Boolean(
       examRun() || (mode === "side" && sideChallenge) || complete || trainingReplay,
     );
+    $("check").hidden =
+      (mode !== "side" && mode !== "practice") || complete || Boolean(trainingReplay);
     if (state.hits > shownHits) {
       shownHits = state.hits;
       const reason = state.side?.events.at(-1)?.reason ?? "碰线或越界";

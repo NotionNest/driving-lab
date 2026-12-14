@@ -622,3 +622,14 @@ body:has(.ui-shell-driving) {
     font-size: 13px;
   }
 }
+
+.feedback-pad-help {
+  align-self: center;
+  padding-inline: 4px;
+  color: #f0ddb7;
+  font-size: 11px;
+}
+
+.ui-shell-exam-active .feedback-pad-back {
+  display: none;
+}
