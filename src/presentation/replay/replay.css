@@ -315,3 +315,22 @@
     font-size: 11px;
   }
 }
+
+.replay-dialog .replay-drill h3 {
+  color: var(--review-ink);
+}
+.replay-dialog .replay-drill p {
+  color: #384d57;
+}
+.replay-clocks {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: #384d57;
+}
+.replay-clocks output {
+  color: var(--review-ink);
+}

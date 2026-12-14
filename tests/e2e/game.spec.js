@@ -14,6 +14,12 @@ test.beforeEach(async ({ page }) => {
   await page.goto("http://localhost/");
 });
 
+async function openParking(page) {
+  await page.getByRole("button", { name: "训练选关", exact: true }).click();
+  await page.getByRole("button", { name: "倒车入库", exact: true }).click();
+  await page.getByRole("button", { name: "开始训练：倒车入库", exact: true }).click();
+}
+
 test("车辆实验能切换对照、更新图表并播放", async ({ page }) => {
   await page
     .getByRole("navigation", { name: "主导航" })
@@ -33,7 +39,7 @@ test("车辆实验能切换对照、更新图表并播放", async ({ page }) => 
 });
 
 test("自动挡完成一次倒车入库", async ({ page }) => {
-  await page.getByRole("button", { name: "开始训练：倒车入库", exact: true }).click();
+  await openParking(page);
   await page.getByRole("button", { name: "对正起步" }).click();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
@@ -85,7 +91,7 @@ test("首页首层四个入口，训练分类及上次练习可恢复", async ({
 
 test("手册首页不显示工作台侧栏，键盘可选关并打开手柄设置", async ({ page }) => {
   await expect(page.locator(".ui-sidebar")).toHaveCount(0);
-  const first = page.getByRole("button", { name: "开始训练：倒车入库", exact: true });
+  const first = page.getByRole("button", { name: "开始驾驶：新手引导", exact: true });
   await page.keyboard.press("ArrowDown");
   await expect(first).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -129,7 +135,7 @@ test("手册首页 Xbox 十字键可移动，A 松开只进入训练、不交卷
   await expect(page.getByRole("button", { name: "训练选关", exact: true })).toBeFocused();
   await press(13, 0);
   await press(12, 1);
-  await expect(page.getByRole("button", { name: "开始训练：倒车入库", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "开始驾驶：新手引导", exact: true })).toBeFocused();
   await press(12, 0);
   await press(0, 1);
   // Give the held button time to be sampled before release.
@@ -138,8 +144,9 @@ test("手册首页 Xbox 十字键可移动，A 松开只进入训练、不交卷
   );
   await expect(page.getByRole("heading", { name: "驾研场", exact: true })).toBeVisible();
   await press(0, 0);
-  await expect(page).toHaveURL(/#practice$/);
-  await expect(page.getByRole("button", { name: "交卷", exact: true })).toBeEnabled();
+  await expect(page).toHaveURL(/#free$/);
+  await expect(page.getByRole("complementary", { name: "新手引导" })).toContainText("直行并停车");
+  await expect(page.locator("#report")).toBeHidden();
 });
 
 test("场地图预览七项任务，返回选关恢复上次项目", async ({ page }) => {
@@ -408,7 +415,7 @@ test("车辆图解返回实操，链接与实际画面同步", async ({ page }) 
     .click();
   await expect(page.getByRole("heading", { name: "一辆车怎么转、怎么停？" })).toBeVisible();
   await page.getByRole("button", { name: "回训练场试试" }).click();
-  await expect(page.locator("#modeTitle")).toHaveText("场地 01 / 倒车入库");
+  await expect(page.locator("#modeTitle")).toHaveText("场地 03 / 倒车入库");
   await expect(page).toHaveURL(/#practice$/);
 });
 
@@ -502,7 +509,7 @@ test("窄屏显示非标准映射与断开状态，键盘仍可驾驶", async ({
 });
 
 test("失败回放定位首次接触，可拖动，重练回到原起点", async ({ page }) => {
-  await page.getByRole("button", { name: "开始训练：倒车入库", exact: true }).click();
+  await openParking(page);
   await page.getByRole("button", { name: "对正起步" }).click();
   await page.keyboard.down("w");
   await expect(page.locator("#hits")).not.toHaveText("0", { timeout: 10000 });
@@ -897,7 +904,7 @@ test("窄屏保留普通重练，挑战不显示目标重练推荐", async ({ pa
 
 test("使用中的手柄断连暂停，重连须回中且不重置本轮", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "开始训练：倒车入库", exact: true }).click();
+  await openParking(page);
   await page.evaluate(() => {
     const pad = {
       id: "Xbox Test Controller",
@@ -968,7 +975,7 @@ test("使用中的手柄断连暂停，重连须回中且不重置本轮", async
 
 test("发布验收主流程：训练、考试、复盘、重练后可直接回同一份成绩", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: "主导航" });
-  await page.getByRole("button", { name: "开始训练：倒车入库", exact: true }).click();
+  await openParking(page);
   await page.getByRole("button", { name: "交卷", exact: true }).click();
   await page.getByRole("button", { name: "看失败回放", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "重练本项" }).click();

@@ -18,10 +18,12 @@ import "../../presentation/release/recovery.css";
 import { pollController } from "../../platform/browser/gamepad.ts";
 import "../../presentation/three/side-view.css";
 import { createSimulationClock } from "./clock.ts";
+import { LESSONS } from "../../presentation/shell/routes.js";
 
 export function mountGame({
   initialMode = "home",
   onModeChange = () => {},
+  onLessonSignal = () => {},
   onControllerChange = () => {},
   getControllerProfile = () => undefined,
 } = {}) {
@@ -46,6 +48,12 @@ export function mountGame({
     prevPad = {},
     previous = performance.now(),
     flashUntil = 0,
+    impactUntil = 0,
+    impactMessage = "",
+    shownHits = 0,
+    guideActive = false,
+    guideStraight = 0,
+    guideReported = false,
     part = "steer";
   const nonDriving = new Set(["home", "catalog", "garage", "lab", "exam", "controller"]);
   const isRoad = (m) => m === "curve" || m === "corner";
@@ -79,7 +87,7 @@ export function mountGame({
     const ready = padRecovery.canResumeWithPad();
     $("resumePad").disabled = !ready;
     const message = ready
-      ? "手柄已回中，可以继续。挡位、车况和计时都已保留。"
+      ? "手柄已回中。按 A 或选「用手柄继续」恢复，原车况和计时不变。"
       : padRecovery.hasPad()
         ? "请松开扳机和所有按键，并让摇杆回中。也可以用键盘继续。"
         : "重新连接手柄，或用键盘继续。挡位、车况和计时都已保留。";
@@ -130,6 +138,7 @@ export function mountGame({
     replayPlayer.close();
     trainingReplay = null;
     $("failureReview").hidden = true;
+    $("resumeTraining").hidden = true;
   }
   function captureIncident() {
     if (state.road?.first) {
@@ -157,6 +166,7 @@ export function mountGame({
     };
     $("failureReview").hidden = false;
     $("retryTraining").hidden = Boolean(examRun());
+    $("resumeTraining").hidden = complete || Boolean(examRun());
     return trainingReplay;
   }
   function retryTraining(goal = null) {
@@ -270,10 +280,13 @@ export function mountGame({
     drawMap({ state, mode, sideChallenge, complete, grade, examRunning: examRun() });
     render.end();
   }
-  const defaultHint = "先停车再切 R 挡。想先试油门和刹车，可点「对正起步」。";
+  function paintHint(message, warn = false) {
+    const hint = $("hint");
+    if (hint.textContent !== message) hint.textContent = message;
+    hint.classList.toggle("warn", warn);
+  }
   function msg(s, warn = false) {
-    $("hint").textContent = s;
-    $("hint").classList.toggle("warn", warn);
+    paintHint(s, warn);
     flashUntil = performance.now() + 2400;
   }
   function restart(align = false, goal = activeDrill) {
@@ -300,7 +313,11 @@ export function mountGame({
     $("reviewPath").textContent = isRoad(mode) ? "看行驶轨迹" : "看倒车轨迹";
     if (((mode === "side" && sideChallenge) || examRun()) && !cockpit) flipView(true);
     updateViewButton();
-    flashUntil = 0;
+    flashUntil = impactUntil = 0;
+    impactMessage = "";
+    shownHits = 0;
+    guideStraight = 0;
+    guideReported = false;
     sideControls();
     examChrome();
     if (align)
@@ -623,7 +640,10 @@ export function mountGame({
       : "未通过：" + errors.join("；") + "。";
     if (complete) recordStation(passed, passed ? "车身入框、车头朝外、未压线" : errors.join("；"));
     else if (a.stopped && !examRun()) showFailure(errors.join("；"));
-    if (passed && !examRun()) msg("入库完成。可以重开，试试从默认位置自己调整。");
+    if (passed && !examRun() && guideActive && !guideReported) {
+      guideReported = true;
+      onLessonSignal({ type: "park-pass", mode });
+    }
   }
   function stats() {
     if (activeDrill) drillPanel.draw(state, complete);
@@ -721,66 +741,76 @@ export function mountGame({
                   : a.inside
                     ? "车身已进框"
                     : "车位 01";
-    if (performance.now() >= flashUntil) {
-      const m = state.manual;
-      const s =
-        m && !m.on
-          ? "已熄火：踩住离合，按 F / A 重新点火。"
-          : state.contact
-            ? state.side
-              ? state.side.events.at(-1)?.reason || "碰线或越界。"
-              : "碰线或越界。"
-            : state.side
-              ? complete
-                ? "可以查看俯视轨迹，红圈标记首次接触点。"
-                : scene3d
-                  ? [
-                      "先挂 R，观察绿色车尾和前车尾角。",
-                      "向右打方向倒车，留意车尾与前车的间距。",
-                      "回正后继续低速倒，让车尾进入车位。",
-                      "向左修正，观察车头和前车的间距。",
-                      "车身平行后回正、刹停，确认整车入框再交卷。",
-                    ][state.side.stage]
-                  : Side.hints[state.side.stage]
-              : state.road
-                ? complete
-                  ? "可以切回俯视查看行驶轨迹和首次压线点。"
-                  : mode === "curve"
-                    ? "低速沿车道走，提前看下一段弯。通过绿线后自动结算。"
-                    : state.road.gate === 0
-                      ? "直行至黄色标记附近再向右转。"
-                      : state.road.gate === 1
-                        ? "低速向右转，留意内侧车轮别切角。"
-                        : "车头朝向出口时回正，直行通过绿线。"
-                : h
-                  ? h.finished
-                    ? "已到达绿线。"
-                    : h.rollback > Hill.limit
-                      ? "已超过本关溜车限值，踩刹车或拉手刹停住。"
-                      : !h.hand
-                        ? "稳住油门，慢抬离合，直行越过绿线。"
-                        : state.gear !== "1"
-                          ? "手刹先别松。踩离合，挂 1 挡。"
-                          : h.ready
-                            ? "动力足够，保持油门，松手刹。"
-                            : "带一点油，慢抬离合，等状态显示「可松手刹」。"
-                  : mode === "manual"
-                    ? [
-                        "按住 C / LB，等离合到底，再按 E / X 挂 1 挡。",
-                        "带一点油，松开 C / LB。观察离合百分比和转速。",
-                        "稳住车速，踩离合，按 E / X 升到 2 挡，再抬离合。",
-                        "同时踩下离合和刹车，把车停稳。",
-                        "练习完成。",
-                      ][m.stage]
-                    : mode === "free"
-                      ? "先试直行、转向和刹停，再换 R 挡感受倒车。"
-                      : a.inside
-                        ? "车身已进框。刹停、确认车头朝外，再交卷。"
-                        : defaultHint;
-      if ($("hint").textContent !== s) {
-        $("hint").textContent = s;
-        $("hint").classList.toggle("warn", state.contact || !!(m && !m.on));
-      }
+    const now = performance.now();
+    const m = state.manual;
+    const hint = $("hint");
+    hint.hidden = Boolean(
+      examRun() || (mode === "side" && sideChallenge) || complete || trainingReplay,
+    );
+    if (state.hits > shownHits) {
+      shownHits = state.hits;
+      const reason = state.side?.events.at(-1)?.reason ?? "碰线或越界";
+      impactMessage = reason + "。先刹停，再继续调整或交卷看回放。";
+      impactUntil = now + 4200;
+    }
+    if (hint.hidden) return;
+    if (m && !m.on) {
+      paintHint("已熄火：踩住离合，按 F / A 重新点火。", true);
+      return;
+    }
+    if (impactMessage && (state.contact || now < impactUntil)) {
+      paintHint(impactMessage, true);
+      return;
+    }
+    if (now >= flashUntil) {
+      const s = state.side
+        ? scene3d
+          ? [
+              "先挂 R。看右镜：找到本车绿色车侧和前车后角。",
+              "向右打方向倒车，留意车尾与前车的间距。",
+              "回正后继续低速倒，让车尾进入车位。",
+              "向左修正，观察车头和前车的间距。",
+              "车身平行后回正、刹停，确认整车入框再交卷。",
+            ][state.side.stage]
+          : Side.hints[state.side.stage]
+        : state.road
+          ? complete
+            ? "可以切回俯视查看行驶轨迹和首次压线点。"
+            : mode === "curve"
+              ? "低速沿车道走，提前看下一段弯。通过绿线后自动结算。"
+              : state.road.gate === 0
+                ? "直行至黄色标记附近再向右转。"
+                : state.road.gate === 1
+                  ? "低速向右转，留意内侧车轮别切角。"
+                  : "车头朝向出口时回正，直行通过绿线。"
+          : h
+            ? h.finished
+              ? "已到达绿线。"
+              : h.rollback > Hill.limit
+                ? "已超过本关溜车限值，踩刹车或拉手刹停住。"
+                : !h.hand
+                  ? "稳住油门，慢抬离合，直行越过绿线。"
+                  : state.gear !== "1"
+                    ? "手刹先别松。踩离合，挂 1 挡。"
+                    : h.ready
+                      ? "动力足够，保持油门，松手刹。"
+                      : "带一点油，慢抬离合，等状态显示「可松手刹」。"
+            : mode === "manual"
+              ? [
+                  "按住 C / LB，等离合到底，再按 E / X 挂 1 挡。",
+                  "带一点油，松开 C / LB。观察离合百分比和转速。",
+                  "稳住车速，踩离合，按 E / X 升到 2 挡，再抬离合。",
+                  "同时踩下离合和刹车，把车停稳。",
+                  "练习完成。",
+                ][m.stage]
+              : mode === "free"
+                ? "先试直行、转向和刹停，再换 R 挡感受倒车。"
+                : a.inside
+                  ? "车身已进框。刹停、确认车头朝外，再交卷。"
+                  : state.gear === "R"
+                    ? "已挂 R 挡。低速倒车，观察车尾与两侧车位线。"
+                    : "停稳后挂 R（E / X）。第一次可先点「对正起步」。";
+      paintHint(s);
     }
   }
   const parts = {
@@ -815,8 +845,9 @@ export function mountGame({
     $("partTitle").textContent = parts[p][0];
     $("partCopy").textContent = parts[p][1];
   }
-  function select(m) {
+  function select(m, { aligned = false, guide = false } = {}) {
     if (m === mode) return;
+    guideActive = guide && (m === "free" || m === "practice");
     clearReplay();
     setDrill(null);
     resetPadRecovery();
@@ -866,45 +897,12 @@ export function mountGame({
     sideControls();
     $("lessonSteps").hidden = m !== "manual";
     transmission();
-    $("modeTitle").textContent = isRoad(m)
-      ? m === "curve"
-        ? "场地 05 / 曲线行驶"
-        : "场地 06 / 直角转弯"
-      : m === "side"
-        ? "场地 04 / 侧方停车"
-        : m === "hill"
-          ? "场地 03 / 坡道起步"
-          : m === "manual"
-            ? "场地 02 / 手动挡起步"
-            : m === "practice"
-              ? "场地 01 / 倒车入库"
-              : "场地 01 / 自由驾驶";
-    $("briefNo").textContent = isRoad(m)
-      ? m === "curve"
-        ? "TRAINING / 05"
-        : "TRAINING / 06"
-      : m === "side"
-        ? "TRAINING / 04"
-        : m === "hill"
-          ? "TRAINING / 03"
-          : m === "manual"
-            ? "TRAINING / 02"
-            : m === "practice"
-              ? "TRAINING / 01"
-              : "FREE DRIVE / 01";
-    $("briefTitle").textContent = isRoad(m)
-      ? m === "curve"
-        ? "曲线行驶"
-        : "直角转弯"
-      : m === "side"
-        ? "侧方停车"
-        : m === "hill"
-          ? "坡道起步"
-          : m === "manual"
-            ? "手动挡起步"
-            : m === "practice"
-              ? "倒车入库"
-              : "自由驾驶";
+    const index = LESSONS.findIndex((lesson) => lesson.id === m);
+    const lesson = LESSONS[index];
+    const station = String(index + 1).padStart(2, "0");
+    $("modeTitle").textContent = "场地 " + station + " / " + lesson.label;
+    $("briefNo").textContent = "TRAINING / " + station;
+    $("briefTitle").textContent = lesson.label;
     $("brief").textContent = isRoad(m)
       ? "沿车道走完，从绿线驶出。车身碰到边线算压线。"
       : m === "side"
@@ -918,12 +916,24 @@ export function mountGame({
               : "熟悉起步、低速转向、停车和倒车，不进行车位评分。";
     $("align").hidden = m !== "practice";
     $("check").hidden = $("submitKey").hidden = m !== "practice" && m !== "side";
-    restart();
+    if (guideActive) {
+      manual = false;
+      transmission();
+    }
+    restart(m === "practice" && aligned);
     enterLockedCockpit();
   }
   $("startExam").onclick = startExam;
   $("resumePad").onclick = () => resumeDrive(true);
   $("resumeKeys").onclick = () => resumeDrive(false);
+  $("resumeTraining").onclick = () => {
+    if (complete || examRun()) return;
+    clearReplay();
+    $("report").hidden = true;
+    flashUntil = 0;
+    focusDrive();
+    stats();
+  };
   $("returnExam").onclick = () => {
     if (attempt?.screen !== "summary") return;
     select("exam");
@@ -1032,6 +1042,7 @@ export function mountGame({
   addEventListener(
     "keydown",
     (e) => {
+      if (e.defaultPrevented) return;
       if (
         e.code === "KeyI" &&
         !e.repeat &&
@@ -1125,15 +1136,27 @@ export function mountGame({
     )
       toggleManual();
     previousMenu = menu;
-    if (visibleDrive && !padRecovery.isPaused() && !manualOpen()) {
+    const menuOwnsInput = replayPlayer.navigatePad(status === "ready" ? device : null, {
+      parked: visibleDrive && Math.abs(state.v) < 2,
+      examActive: examRun(),
+      examDone: examRun() && complete,
+      trainingResult: visibleDrive && !examRun() && (complete || Boolean(trainingReplay)),
+      recoveryReady: padRecovery.canResumeWithPad(),
+      guideAuto: guideActive && !manual,
+      trainingBack: () => {
+        if (examReviewMode && !$("examReviewReturn").hidden) $("returnExam").click();
+        else select("catalog");
+      },
+      focusDrive,
+    });
+    if (visibleDrive && !padRecovery.isPaused() && !manualOpen() && !menuOwnsInput) {
       if (pad.reset && !prevPad.reset && !examRun()) restart();
       if (pad.shift && !prevPad.shift) shift();
       if (manual && pad.lower && !prevPad.lower) shift(-1);
       if (pad.view && !prevPad.view) cycleView();
       if (pad.hand && !prevPad.hand) handbrake();
       if (pad.submit && !prevPad.submit) {
-        if (examRun() && complete) nextStation();
-        else if (manual && !state.manual.on) ignite();
+        if (manual && !state.manual.on) ignite();
         else submit();
       }
       if (!complete) {
@@ -1141,17 +1164,27 @@ export function mountGame({
         const keyboardSteer = Number(has("KeyD", "ArrowRight")) - Number(has("KeyA", "ArrowLeft"));
         clock.advance(dt, (stepSeconds) => {
           if (!state.hill?.finished && !state.road?.done) {
+            const brake = Math.max(Number(has("KeyS", "ArrowDown")), pad.brake);
+            const steer = keyboardSteer || pad.steer;
             E.step(
               state,
               {
-                steer: keyboardSteer || pad.steer,
+                steer,
                 gas: Math.max(Number(has("KeyW", "ArrowUp")), pad.gas),
-                brake: Math.max(Number(has("KeyS", "ArrowDown")), pad.brake),
+                brake,
                 clutch: Math.max(Number(keys.has("KeyC")), pad.clutch),
               },
               stepSeconds,
               mode === "practice",
             );
+            if (guideActive && mode === "free" && !guideReported) {
+              if (state.gear === "D" && state.v > 13 && Math.abs(steer) < 0.24)
+                guideStraight += stepSeconds;
+              if (guideStraight >= 0.2 && brake > 0.25 && Math.abs(state.v) < 2) {
+                guideReported = true;
+                onLessonSignal({ type: "drive-stop", mode });
+              }
+            }
             if (recordsReplay()) {
               recorder.step(state, stepSeconds);
               captureIncident();
@@ -1163,7 +1196,21 @@ export function mountGame({
         draw();
         stats();
       }
-    } else clock.reset();
+    } else {
+      clock.reset();
+      // Also keep the view and HUD fresh while a result/guide is in control.
+      if (
+        visibleDrive &&
+        !nonDriving.has(mode) &&
+        !padRecovery.isPaused() &&
+        !manualOpen() &&
+        !replayPlayer.isOpen()
+      ) {
+        draw();
+        stats();
+      }
+      if (menuOwnsInput) clearInputs();
+    }
     prevPad = pad;
     animation = requestAnimationFrame(frame);
   }
@@ -1171,9 +1218,19 @@ export function mountGame({
   select(initialMode);
   animation = requestAnimationFrame(frame);
   return {
-    navigate(next) {
-      if (examRun() || next === mode) return false;
-      select(next);
+    navigate(next, options = {}) {
+      if (examRun()) return false;
+      if (next === mode) {
+        if (next !== "practice" || typeof options.aligned !== "boolean") return false;
+        guideActive = options.guide === true;
+        if (guideActive) {
+          manual = false;
+          transmission();
+        }
+        restart(options.aligned);
+        return true;
+      }
+      select(next, options);
       return true;
     },
     isExamActive: () => Boolean(examRun()),

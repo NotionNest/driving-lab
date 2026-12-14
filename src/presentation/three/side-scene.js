@@ -5,7 +5,8 @@ import Hill from "../../domain/training/hill.js";
 import { courseGeometry, courseNames } from "./course-geometry.js";
 import { createSideProjection } from "./side-coordinates.js";
 
-import { createSideCockpit } from "./side-cockpit.js";
+import { landmarkBoards } from "./course-landmarks.js";
+import { createSideCockpit, mirrorCarLayer } from "./side-cockpit.js";
 
 const { bay, cars, curb } = Side;
 const plane = createSideProjection(bay.x + bay.w / 2, bay.y + bay.h / 2);
@@ -47,6 +48,7 @@ export function createSideScene(
   const focus = new THREE.Vector3();
   const geometries = new Set();
   const materials = new Set();
+  const textures = new Set();
   const paint = (tone, roughness) => {
     const material = color(tone, roughness);
     materials.add(material);
@@ -160,6 +162,7 @@ export function createSideScene(
 
   const { x: left, y: top, w: span, h: depth } = DriveCore.boundary;
   let syncSlope = () => {};
+  const gradeFollowers = [];
   if (!slope) floorRect(left, top, span, depth, asphalt);
   if (side) {
     floorRect(30, curb, 820, 114, apron, 0.036);
@@ -257,7 +260,7 @@ export function createSideScene(
       syncSlope = (grade) => {
         if (grade === lastGrade) return;
         lastGrade = grade;
-        for (const update of slopes) update(grade);
+        for (const update of [...slopes, ...gradeFollowers]) update(grade);
       };
     }
     const fill = paint(0x404d4e);
@@ -299,6 +302,37 @@ export function createSideScene(
   if (driver) {
     // A low, quiet perimeter leaves the parking lines and reference cars easy to read.
     const wall = paint(0x9b997b);
+    for (const { x, z, title, code, yaw } of landmarkBoards(course)) {
+      const sign = new THREE.Group();
+      sign.position.set(plane.x(x), 0, plane.z(z));
+      if (slope)
+        gradeFollowers.push((grade) => (sign.position.y = plane.length(Hill.height(x, grade))));
+      sign.rotation.y = yaw;
+      scene.add(sign);
+      const backing = paint(0x243e49);
+      box(sign, 1.95, 0.75, 0.09, backing, 0, 1.08, 0);
+      for (const leg of [-0.75, 0.75]) box(sign, 0.08, 0.72, 0.09, wall, leg, 0.36, 0);
+      const label = document.createElement("canvas");
+      label.width = 384;
+      label.height = 144;
+      const ctx = label.getContext("2d");
+      ctx.fillStyle = "#203944";
+      ctx.fillRect(0, 0, 384, 144);
+      ctx.strokeStyle = "#d8c59f";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, 368, 128);
+      ctx.fillStyle = "#dbc8a2";
+      ctx.font = "700 24px monospace";
+      ctx.fillText(code, 22, 47);
+      ctx.font = "700 38px sans-serif";
+      ctx.fillText(title, 22, 104, 340);
+      const texture = new THREE.CanvasTexture(label);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      textures.add(texture);
+      const mat = new THREE.MeshBasicMaterial({ map: texture });
+      materials.add(mat);
+      mesh(sign, new THREE.PlaneGeometry(1.92, 0.72), mat, 0, 1.08, 0.046);
+    }
     const pale = paint(0xb2ad91);
     const roof = paint(0x5d726d);
     const tree = paint(0x526e60);
@@ -336,7 +370,9 @@ export function createSideScene(
   const car = vehicle(plane.length(2 * halfWidth), plane.length(2 * halfLength), bodyPaint, true);
   let hood = null;
   if (driver) {
-    car.root.visible = false;
+    // Reflections use the same moving geometry as the exterior view. Keep it
+    // out of the forward and cabin-center cameras so it does not obstruct them.
+    car.root.traverse((object) => object.layers.set(mirrorCarLayer));
     hood = new THREE.Group();
     scene.add(hood);
     const enamel = paint(0x6d8c54, 0.38);
@@ -443,6 +479,7 @@ export function createSideScene(
       cabin?.dispose();
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
+      for (const texture of textures) texture.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       screen.remove();

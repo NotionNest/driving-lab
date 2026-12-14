@@ -24,7 +24,11 @@ export function createReplayPlayer() {
     ${comparisonMarkup}
     <div class="replay-scrubber">
       <label id="replay-position" for="replay-timeline">回放进度</label>
-      <output id="replay-elapsed" for="replay-timeline"></output>
+      <div class="replay-clocks">
+        <span>片段进度 <output id="replay-elapsed" for="replay-timeline"></output></span>
+        <span>本关驾驶用时 <output id="replay-drive-time" for="replay-timeline"></output></span>
+        <span>距标记 <output id="replay-offset" for="replay-timeline"></output></span>
+      </div>
       <span class="replay-mark" aria-hidden="true">◆ <span></span></span>
       <input id="replay-timeline" type="range" min="0" value="0" step="1" />
     </div>
@@ -69,9 +73,21 @@ export function createReplayPlayer() {
     const { frames, marker } = item.clip;
     const frame = frames[i];
     const relative = frame.at - frames[0].at;
-    slider.setAttribute("aria-valuetext", relative.toFixed(2) + " 秒");
-    $("#replay-elapsed").textContent =
-      relative.toFixed(2) + " / " + (frames.at(-1).at - frames[0].at).toFixed(2) + " 秒";
+    const end = frames.at(-1);
+    const elapsed = relative.toFixed(2) + " / " + (end.at - frames[0].at).toFixed(2) + " 秒";
+    const driveTime = frame.time.toFixed(2) + " 秒";
+    const offset = frame.at - end.at;
+    const markerOffset =
+      i === frames.length - 1
+        ? "0.00 秒 · 标记帧"
+        : (offset < 0 ? "−" : "+") + Math.abs(offset).toFixed(2) + " 秒";
+    $("#replay-elapsed").textContent = elapsed;
+    $("#replay-drive-time").textContent = driveTime;
+    $("#replay-offset").textContent = markerOffset;
+    slider.setAttribute(
+      "aria-valuetext",
+      "片段进度 " + elapsed + "，本关驾驶用时 " + driveTime + "，距标记 " + markerOffset,
+    );
     $(".replay-telemetry").textContent =
       "车速 " +
       Math.round(Math.abs(frame.v) * 0.24) +
@@ -148,7 +164,9 @@ export function createReplayPlayer() {
     comparison.close();
     if (dialog.open) {
       dialog.close();
-      if (launcher?.isConnected) launcher.focus({ preventScroll: true });
+      const origin = launcher;
+      launcher = null;
+      if (origin?.isConnected) origin.focus({ preventScroll: true });
     }
   }
   $('[data-replay="close"]').onclick = close;
@@ -220,6 +238,7 @@ export function createReplayPlayer() {
       (play.disabled ? $('[data-replay="close"]') : play).focus({ preventScroll: true });
     },
     isOpen: () => dialog.open,
+    navigatePad: disposeNavigation.step,
     close,
     dispose() {
       close();

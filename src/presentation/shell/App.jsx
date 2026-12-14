@@ -14,6 +14,7 @@ import { Icon } from "./Icon.jsx";
 import { DrivingBar } from "../gameplay/DrivingBar.jsx";
 import { layoutTrainingChrome } from "../gameplay/training-chrome.js";
 import { TrainingCatalog } from "../catalog/TrainingCatalog.jsx";
+import { FirstDrive, GUIDE_STEPS } from "../home/FirstDrive.jsx";
 import { HandbookHome } from "../home/HandbookHome.jsx";
 import { HandbookBar } from "./HandbookBar.jsx";
 
@@ -64,6 +65,7 @@ export default function App() {
     mode: routeFromHash(window.location.hash),
     examActive: false,
   }));
+  const [guide, setGuide] = useState(null);
   const [device, setDevice] = useState(deviceInitial);
   const [last, setLast] = useState(readLast);
   const [profile, setProfile] = useState(loadControllerProfile);
@@ -78,11 +80,15 @@ export default function App() {
   const content = useRef(null);
   const focusOnChange = useRef(false);
   const shellNavigation = useRef(false);
-  const navigate = useCallback((mode, { fromHistory = false } = {}) => {
+  const navigate = useCallback((mode, { fromHistory = false, aligned, guided = false } = {}) => {
     if (!controller.current) return;
+    if (!guided) setGuide(null);
     focusOnChange.current = true;
     shellNavigation.current = true;
-    const changed = controller.current.navigate(mode);
+    const changed = controller.current.navigate(
+      mode,
+      guided ? { aligned, guide: true } : undefined,
+    );
     shellNavigation.current = false;
     if (!changed) {
       focusOnChange.current = false;
@@ -94,12 +100,24 @@ export default function App() {
       window.history.pushState(null, "", "#" + mode);
     }
   }, []);
+  const enterGuide = (index) => {
+    const step = GUIDE_STEPS[index];
+    setGuide({ index, ready: false });
+    navigate(step.mode, { guided: true, aligned: step.aligned });
+  };
   useLayoutEffect(() => {
     // React owns the shell. A single stable child hosts the existing game views.
     host.current.innerHTML = [exam, training, garage, lab].join("\n");
     const instance = mountGame({
       initialMode: routeFromHash(window.location.hash),
       onControllerChange: setDevice,
+      onLessonSignal: ({ type, mode }) => {
+        setGuide((current) => {
+          if (!current || current.ready) return current;
+          const step = GUIDE_STEPS[current.index];
+          return step.mode === mode && step.done === type ? { ...current, ready: true } : current;
+        });
+      },
       getControllerProfile: () => activeProfile.current,
       onModeChange: (next) => {
         if (
@@ -183,7 +201,27 @@ export default function App() {
           tabIndex={-1}
           className={"ui-workspace ui-view-" + view.mode}
         >
-          {isHome && <HandbookHome last={last} device={device} onNavigate={navigate} />}
+          {isHome && (
+            <HandbookHome
+              last={last}
+              device={device}
+              onNavigate={navigate}
+              onGuide={() => enterGuide(0)}
+            />
+          )}
+          {guide && isTraining && GUIDE_STEPS[guide.index].mode === view.mode && (
+            <FirstDrive
+              index={guide.index}
+              ready={guide.ready}
+              host={host.current}
+              onExit={() => navigate("home")}
+              onNext={() =>
+                guide.index + 1 < GUIDE_STEPS.length
+                  ? enterGuide(guide.index + 1)
+                  : navigate("home")
+              }
+            />
+          )}
           {isCatalog && <TrainingCatalog last={last} device={device} onNavigate={navigate} />}
           {view.mode === "controller" && (
             <ControllerSettings

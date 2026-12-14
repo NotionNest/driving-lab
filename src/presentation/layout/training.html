@@ -5,7 +5,7 @@
   </div>
 </div>
 <div class="exam-review-return" id="examReviewReturn" hidden>
-  <p>这是单项重练，不会改动刚才的考试成绩。</p>
+  <p>这是单项重练，不改成绩。停车后可按十字键 ↑，再按 A 返回。</p>
   <button id="returnExam" type="button">返回本轮成绩</button>
 </div>
 <section id="padRecovery" class="pad-recovery" aria-labelledby="pad-recovery-title" hidden>
@@ -19,7 +19,7 @@
 <div class="grid" id="drive">
   <section class="board" aria-label="驾驶场地">
     <div class="titlebar">
-      <h1 id="modeTitle">场地 01 / 倒车入库</h1>
+      <h1 id="modeTitle">场地 03 / 倒车入库</h1>
       <div class="quick drive-view-actions">
         <div id="driveScenarioSlot"></div>
         <button id="modeBox" aria-pressed="false">切到手动挡</button
@@ -106,7 +106,7 @@
   </section>
   <aside id="driveBriefing" class="side">
     <div>
-      <div class="overline" id="briefNo">TRAINING / 01</div>
+      <div class="overline" id="briefNo">TRAINING / 03</div>
       <h2 id="briefTitle">倒车入库</h2>
       <p id="brief" class="muted">把车尾倒进 01 车位，车身全部进框、车头朝外，停车后交卷。</p>
       <div id="sideTools" hidden>
@@ -153,6 +153,7 @@
       <div class="reviewbar" id="failureReview" hidden>
         <button id="openReplay" type="button">看失败回放</button>
         <button id="retryTraining" type="button">重练本项</button>
+        <button id="resumeTraining" type="button" hidden>继续当前尝试</button>
       </div>
       <button id="nextStation" class="primary examNext" hidden>下一项</button>
       <div class="reviewbar" id="sideReview" hidden>

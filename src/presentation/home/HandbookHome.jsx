@@ -6,14 +6,14 @@ import { useMenuGamepad } from "./useMenuGamepad.js";
 import artwork from "./training-yard.webp";
 import "./handbook-home.css";
 
-export function HandbookHome({ last, device, onNavigate }) {
+export function HandbookHome({ last, device, onNavigate, onGuide }) {
   const resume = lessonFor(last);
   const items = [
     {
-      id: resume?.id ?? "practice",
-      label: (resume ? "继续训练：" : "开始训练：") + (resume?.label ?? "倒车入库"),
-      title: resume ? "继续训练" : "开始训练",
-      note: resume?.label ?? "倒车入库",
+      id: resume?.id ?? "first-drive",
+      label: resume ? "继续训练：" + resume.label : "开始驾驶：新手引导",
+      title: resume ? "继续训练" : "开始驾驶",
+      note: resume?.label ?? "新手引导",
       icon: "arrow",
     },
     { id: "catalog", label: "训练选关", title: "训练选关", icon: "track" },
@@ -23,7 +23,7 @@ export function HandbookHome({ last, device, onNavigate }) {
   const buttons = useRef([]);
   const focused = useRef(0);
   const [selected, setSelected] = useState(0);
-  const count = items.length + 1; // The footer's controller settings is also reachable.
+  const count = items.length + (resume ? 2 : 1);
   const connected = device.includes("已连接");
   const focusAt = (index) => {
     const next = (index + count) % count;
@@ -86,7 +86,7 @@ export function HandbookHome({ last, device, onNavigate }) {
                 type="button"
                 className="handbook-item"
                 aria-label={label}
-                onClick={() => onNavigate(id)}
+                onClick={id === "first-drive" ? onGuide : () => onNavigate(id)}
                 {...menuButton(index)}
               >
                 <Icon name={icon} size={22} />
@@ -111,12 +111,22 @@ export function HandbookHome({ last, device, onNavigate }) {
             <kbd>{connected ? "A" : "Enter"}</kbd> 确认
           </span>
         </p>
+        {resume && (
+          <button
+            type="button"
+            className="handbook-guide"
+            onClick={onGuide}
+            {...menuButton(items.length)}
+          >
+            重看新手引导
+          </button>
+        )}
         <button
           type="button"
           className="handbook-controller"
           aria-label={"手柄设置 · " + device}
           onClick={() => onNavigate("controller")}
-          {...menuButton(items.length)}
+          {...menuButton(count - 1)}
         >
           <Icon name="pad" size={20} />
           <span>手柄设置</span>
