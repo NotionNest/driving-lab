@@ -14,36 +14,30 @@ const ratio = 880 / 560;
 const color = (tone, roughness = 0.72) =>
   new THREE.MeshStandardMaterial({ color: tone, roughness });
 
-export function createSideScene(
+export function createCourseScene(
   host,
   onLost,
   { replay = false, view = "outside", course = "side", coaching = true } = {},
 ) {
-  const driver = view === "cockpit";
+  let activeView = view;
   const slope = course === "hill";
   const side = course === "side";
   const screen = document.createElement("canvas");
+  screen.id = replay ? (view === "overview" ? "replay-map" : "replay-" + view) : "road";
   screen.setAttribute("role", "img");
-  screen.setAttribute(
-    "aria-label",
-    replay
-      ? driver
-        ? "3D 驾驶舱回放：前窗和三面实时后视镜"
-        : "3D 外部回放：练习车、参照车辆和橙色标记"
-      : driver
-        ? `${courseNames[course]} 3D 驾驶舱：前方视野与三面实时后视镜`
-        : "侧方停车 3D 外部视角：绿色练习车、两辆参照车和车位",
-  );
   const context = screen.getContext("webgl2", { alpha: false, antialias: true });
   if (!context) throw new Error("WebGL 2 unavailable");
 
   const renderer = new THREE.WebGLRenderer({ canvas: screen, context, antialias: true });
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 1.5));
-  const sky = driver ? 0xa0c9cd : 0x243331;
+  const sky = 0xa0c9cd;
   renderer.setClearColor(sky);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(sky, driver ? 51 : 34, driver ? 123 : 90);
+  const fog = new THREE.Fog(sky, 51, 123);
+  scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(45, ratio, 0.1, 110);
+  const overhead = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 160);
+  overhead.up.set(0, 0, -1);
   const offset = new THREE.Vector3(11, 16, 19);
   const focus = new THREE.Vector3();
   const geometries = new Set();
@@ -64,9 +58,9 @@ export function createSideScene(
   const curbTop = paint(0xa48e6e);
   const white = paint(0xa4b9ad);
   const painted = paint(0xb1dc73);
-  const asphalt = paint(driver ? 0x53595a : 0x303f3e);
+  const asphalt = paint(0x53595a);
   const apron = paint(0x3f5149);
-  const base = paint(driver ? 0x827b67 : 0x172625);
+  const base = paint(0x827b67);
   const bodyPaint = paint(0xc6f478, 0.43);
   const parking = paint(0x425447);
   const shadowMaterial = new THREE.MeshBasicMaterial({
@@ -299,7 +293,7 @@ export function createSideScene(
       surface(points, indices, paint(palette[color]), 0.057);
     }
   }
-  if (driver) {
+  {
     // A low, quiet perimeter leaves the parking lines and reference cars easy to read.
     const wall = paint(0x9b997b);
     for (const { x, z, title, code, yaw } of landmarkBoards(course)) {
@@ -312,21 +306,18 @@ export function createSideScene(
       const backing = paint(0x243e49);
       box(sign, 1.95, 0.75, 0.09, backing, 0, 1.08, 0);
       for (const leg of [-0.75, 0.75]) box(sign, 0.08, 0.72, 0.09, wall, leg, 0.36, 0);
-      const label = document.createElement("canvas");
-      label.width = 384;
-      label.height = 144;
-      const ctx = label.getContext("2d");
-      ctx.fillStyle = "#203944";
-      ctx.fillRect(0, 0, 384, 144);
-      ctx.strokeStyle = "#d8c59f";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(8, 8, 368, 128);
-      ctx.fillStyle = "#dbc8a2";
-      ctx.font = "700 24px monospace";
-      ctx.fillText(code, 22, 47);
-      ctx.font = "700 38px sans-serif";
-      ctx.fillText(title, 22, 104, 340);
-      const texture = new THREE.CanvasTexture(label);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="384" height="144" viewBox="0 0 384 144">
+        <rect width="384" height="144" fill="#203944"/>
+        <rect x="8" y="8" width="368" height="128" fill="none" stroke="#d8c59f" stroke-width="4"/>
+        <text x="22" y="47" font-family="monospace" font-size="24" font-weight="700" fill="#dbc8a2">${code}</text>
+        <text x="22" y="104" font-family="sans-serif" font-size="38" font-weight="700" fill="#dbc8a2">${title}</text>
+      </svg>`;
+      const texture = new THREE.TextureLoader().load(
+        "data:image/svg+xml," + encodeURIComponent(svg),
+        () => {
+          if (!disposed) lastSignature = null;
+        },
+      );
       texture.colorSpace = THREE.SRGBColorSpace;
       textures.add(texture);
       const mat = new THREE.MeshBasicMaterial({ map: texture });
@@ -368,8 +359,8 @@ export function createSideScene(
 
   const { halfWidth, halfLength } = DriveCore.footprint;
   const car = vehicle(plane.length(2 * halfWidth), plane.length(2 * halfLength), bodyPaint, true);
-  let hood = null;
-  if (driver) {
+  let hood;
+  {
     // Reflections use the same moving geometry as the exterior view. Keep it
     // out of the forward and cabin-center cameras so it does not obstruct them.
     car.root.traverse((object) => object.layers.set(mirrorCarLayer));
@@ -382,9 +373,11 @@ export function createSideScene(
     ridge.rotation.x = hoodTop.rotation.x;
     hood.traverse((object) => object.layers.set(1));
   }
-  const cabin = driver ? createSideCockpit(renderer, scene, car.root) : null;
+  const cabin = createSideCockpit(renderer, scene, car.root);
+  camera.layers.enable(mirrorCarLayer);
+  overhead.layers.enable(mirrorCarLayer);
   let pin = null;
-  if (replay && !driver) {
+  {
     pin = new THREE.Group();
     scene.add(pin);
     const ring = (inside, outside, color, order) => {
@@ -406,14 +399,50 @@ export function createSideScene(
   let lastWidth = 0;
   let lastHeight = 0;
   let disposed = false;
-  let cockpitFrame = null;
+  let lastSignature = null;
+  const maxTrail = 1800;
+  const trailGeometry = new THREE.BufferGeometry();
+  const trailCoordinates = new THREE.BufferAttribute(new Float32Array(maxTrail * 3), 3);
+  trailCoordinates.setUsage(THREE.DynamicDrawUsage);
+  trailGeometry.setAttribute("position", trailCoordinates);
+  const trailMaterial = new THREE.LineBasicMaterial({ color: 0x79f3d1, depthTest: false });
+  const trailLine = new THREE.Line(trailGeometry, trailMaterial);
+  trailLine.frustumCulled = false;
+  trailLine.renderOrder = 3;
+  scene.add(trailLine);
+  geometries.add(trailGeometry);
+  materials.add(trailMaterial);
+  const heightAt = (x, grade) => (slope ? plane.length(Hill.height(x, grade)) : 0);
 
-  screen.addEventListener("webglcontextlost", onLost);
+  function setView(next) {
+    activeView = next;
+    lastSignature = null;
+    screen.dataset.camera = next;
+    screen.setAttribute(
+      "aria-label",
+      replay
+        ? next === "cockpit"
+          ? "3D 驾驶舱回放：前窗和三面实时后视镜"
+          : next === "overview"
+            ? "3D 俯视回放：青色为轨迹，橙圈为标记"
+            : "3D 外部回放：练习车、参照车辆和橙色标记"
+        : next === "cockpit"
+          ? `${courseNames[course]} 3D 驾驶舱：前方视野与三面实时后视镜`
+          : next === "overview"
+            ? `${courseNames[course]} 3D 俯视：场地和车辆位置`
+            : "侧方停车 3D 外部视角：绿色练习车、两辆参照车和车位",
+    );
+  }
+  setView(view);
+
+  const lost = () => onLost();
+  screen.addEventListener("webglcontextlost", lost);
   host.append(screen);
   return {
-    draw(state, marker = null, immersive = false, teach = false) {
+    setView,
+    draw(state, marker = null, immersive = false, teach = false, trail = []) {
       const { x, y, a, steer, contact } = state;
-      if (disposed) return;
+      if (disposed || host.clientWidth === 0) return;
       const width = Math.max(1, Math.min(immersive ? 1920 : 1100, host.clientWidth));
       const height = immersive
         ? Math.max(1, Math.round((host.clientHeight * width) / Math.max(1, host.clientWidth)))
@@ -445,15 +474,68 @@ export function createSideScene(
         Math.atan(gradient * Math.cos(a)),
         "YXZ",
       );
+      const lastPoint = trail.at(-1);
+      const signature = [
+        activeView,
+        width,
+        height,
+        x,
+        y,
+        a,
+        steer,
+        contact,
+        state.side?.stage,
+        teach,
+        grade,
+        marker?.x,
+        marker?.y,
+        trail.length,
+        lastPoint,
+      ];
+      if (lastSignature && signature.every((value, i) => value === lastSignature[i])) return;
+      lastSignature = signature;
       bodyPaint.color.setHex(contact ? 0xffa87c : 0xc6f478);
       for (const wheel of car.frontWheels) wheel.rotation.y = plane.heading(steer);
-      if (cabin) {
-        const frame = [width, height, x, y, a, steer, state.side?.stage, teach, grade];
-        if (cockpitFrame && frame.every((value, i) => value === cockpitFrame[i])) return;
+      const direct = activeView === "cockpit";
+      scene.fog = direct ? fog : null;
+      renderer.setClearColor(direct ? sky : 0x243331);
+      pin.visible = !direct && Boolean(marker);
+      if (pin.visible)
+        pin.position.set(plane.x(marker.x), heightAt(marker.x, grade) + 0.14, plane.z(marker.y));
+      trailLine.visible = !direct && trail.length > 1;
+      if (trailLine.visible) {
+        const count = Math.min(maxTrail, trail.length);
+        for (let i = 0; i < count; i++) {
+          const point = trail[trail.length - count + i];
+          const x = point.x ?? point[0];
+          const y = point.y ?? point[1];
+          trailCoordinates.setXYZ(i, plane.x(x), heightAt(x, grade) + 0.13, plane.z(y));
+        }
+        trailCoordinates.needsUpdate = true;
+        trailGeometry.setDrawRange(0, count);
+      }
+      if (direct) {
         hood.position.copy(car.root.position);
         hood.rotation.copy(car.root.rotation);
         cabin.draw(state, width / height, teach);
-        cockpitFrame = frame;
+        return;
+      }
+      if (activeView === "overview") {
+        const aspect = width / height;
+        const halfZ = Math.max(
+          plane.length(depth) / 2 + 2.0,
+          (plane.length(span) / 2 + 2.0) / aspect,
+        );
+        overhead.left = -halfZ * aspect;
+        overhead.right = halfZ * aspect;
+        overhead.top = halfZ;
+        overhead.bottom = -halfZ;
+        overhead.updateProjectionMatrix();
+        const x = plane.x(left + span / 2),
+          z = plane.z(top + depth / 2);
+        overhead.position.set(x, 96, z);
+        overhead.lookAt(x, 0, z);
+        renderer.render(scene, overhead);
         return;
       }
       // Keep the parking bay in frame around the useful part of the maneuver.
@@ -466,16 +548,12 @@ export function createSideScene(
       );
       camera.position.copy(focus).add(offset);
       camera.lookAt(focus);
-      if (pin) {
-        pin.visible = Boolean(marker);
-        if (marker) pin.position.set(plane.x(marker.x), 0.14, plane.z(marker.y));
-      }
       renderer.render(scene, camera);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
-      screen.removeEventListener("webglcontextlost", onLost);
+      screen.removeEventListener("webglcontextlost", lost);
       cabin?.dispose();
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();

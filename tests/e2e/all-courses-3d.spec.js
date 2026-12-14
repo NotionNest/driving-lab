@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("七个训练场地均可切入三面镜 3D 驾驶舱并无损回到 2D", async ({ page }) => {
+test("七个训练场默认 Three.js，只有一个驾驶舱入口", async ({ page }) => {
   test.setTimeout(60000);
   await page.setViewportSize({ width: 960, height: 660 });
   const courses = [
@@ -25,23 +25,25 @@ test("七个训练场地均可切入三面镜 3D 驾驶舱并无损回到 2D", a
   ];
   for (const [course, name] of courses) {
     await page.goto("http://localhost/#" + course);
-    await expect(page.locator("#modeTitle")).toHaveText(new RegExp(name));
+    const cab = page.getByRole("img", { name: name + " 3D 驾驶舱：前方视野与三面实时后视镜" });
+    await expect(cab).toBeVisible();
+    const canvas = await cab.elementHandle();
     const gear = page.locator("#gear");
     const before = await gear.innerText();
-    await page.getByRole("button", { name: "3D 驾驶舱", exact: true }).click();
-    const canvas = page.getByRole("img", { name: name + " 3D 驾驶舱：前方视野与三面实时后视镜" });
-    await expect(canvas).toBeVisible();
-    await expect(gear).toHaveText(before);
-    await expect(page.locator("#road")).toBeHidden();
-    await expect.poll(() => canvas.evaluate((el) => el.width)).toBeGreaterThan(300);
-    await page.getByRole("button", { name: "返回 2D 驾驶舱", exact: true }).click();
-    await expect(page.locator("#road")).toBeVisible();
-    await expect(canvas).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "3D 驾驶舱", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "切换俯视", exact: true }).click();
+    const road = page.locator("#road");
+    await expect(road).toHaveAttribute("aria-label", /3D 俯视/);
+    expect(
+      await road.evaluate((el, old) => el === old && Boolean(el.getContext("webgl2")), canvas),
+    ).toBe(true);
+    await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
+    await expect(cab).toBeVisible();
     await expect(gear).toHaveText(before);
   }
 });
 
-test("五个考试站点自动进入无教学提示的 3D 驾驶舱，失去 WebGL 回到 2D", async ({ page }) => {
+test("五个考试站自动进入 Three.js，失去 WebGL 暂停而非降级", async ({ page }) => {
   test.setTimeout(60000);
   await page.goto("http://localhost/#exam");
   await page.getByRole("button", { name: "开始模拟考试", exact: true }).click();
@@ -49,19 +51,22 @@ test("五个考试站点自动进入无教学提示的 3D 驾驶舱，失去 Web
   for (const [i, name] of names.entries()) {
     const canvas = page.getByRole("img", { name: name + " 3D 驾驶舱：前方视野与三面实时后视镜" });
     await expect(canvas).toBeVisible();
+    await expect(page.locator("#viewBox")).toBeDisabled();
     await expect(page.locator("#view3d")).toBeHidden();
-    await expect(page.locator("#view3dCockpit")).toBeHidden();
     await expect(page.locator("#hint")).toBeHidden();
     await page.keyboard.press("i");
     await expect(page.locator("#driveManualSheet")).toBeHidden();
     if (i === names.length - 1) {
       await canvas.evaluate((el) => el.dispatchEvent(new Event("webglcontextlost")));
-      await expect(page.locator("#road")).toBeVisible();
-      await expect(page.locator("#road")).toHaveAttribute("data-camera", "cockpit");
+      await expect(page.locator("#road")).toHaveCount(0);
+      await expect(page.getByText(/当前一轮已暂停/)).toBeVisible();
+      await page.getByRole("button", { name: "重试 3D", exact: true }).click();
+      await expect(canvas).toBeVisible();
+      await expect(page.locator("#examProgress")).toHaveText(/5 \/ 5/);
     }
     await page.getByRole("button", { name: "结束本项（记未完成）" }).click();
     await page
-      .getByRole("button", { name: i === names.length - 1 ? "查看总成绩" : "下一项" })
+      .getByRole("button", { name: i === names.length - 1 ? "查看总成绩" : "下一项", exact: true })
       .click();
   }
   await expect(page.locator("#examList li")).toHaveCount(5);

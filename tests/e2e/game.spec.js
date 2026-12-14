@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { resolve, sep } from "node:path";
-import { panoramaMirrors } from "../../src/presentation/gameplay/panorama-cabin.js";
 
 const dist = resolve("dist");
 test.beforeEach(async ({ page }) => {
@@ -18,6 +17,7 @@ async function openParking(page) {
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "倒车入库", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：倒车入库", exact: true }).click();
+  await expect(page.locator("#road")).toBeVisible();
 }
 
 test("车辆实验能切换对照、更新图表并播放", async ({ page }) => {
@@ -78,6 +78,7 @@ test("首页首层四个入口，训练分类及上次练习可恢复", async ({
   await expect(page.getByRole("region", { name: "场地项目" }).getByRole("button")).toHaveCount(5);
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
+  await expect(page.locator("#road")).toBeVisible();
   await expect(page.locator("#modeTitle")).toHaveText("场地 04 / 侧方停车");
   await expect(page).toHaveURL(/#side$/);
   await page.getByRole("button", { name: "返回训练中心" }).click();
@@ -218,6 +219,7 @@ test("训练 HUD 提示靠近画面，挡位与速度在切换视角时保留", 
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
+  await expect(page.locator("#road")).toBeVisible();
   await expect(page.locator(".ui-sidebar")).toHaveCount(0);
   const road = page.locator("#road");
   const gauges = page.locator(".drive-gauges");
@@ -229,8 +231,8 @@ test("训练 HUD 提示靠近画面，挡位与速度在切换视角时保留", 
   await expect(page.locator(".board #hint")).toBeVisible();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
-  await page.getByRole("button", { name: "回到俯视", exact: true }).click();
-  await expect(road).toHaveAttribute("data-camera", "map");
+  await page.getByRole("button", { name: "切换俯视", exact: true }).click();
+  await expect(road).toHaveAttribute("data-camera", "overview");
   await expect(page.locator("#gear")).toHaveText("R");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
@@ -250,6 +252,7 @@ test("训练 HUD 提示靠近画面，挡位与速度在切换视角时保留", 
 test("驾驶页占满可视区，手册在原位打开并暂停计时", async ({ page }) => {
   await page.setViewportSize({ width: 1898, height: 930 });
   await page.goto("http://localhost/#manual");
+  await expect(page.locator("#road")).toBeVisible();
   const road = page.locator("#road");
   const shell = page.locator(".ui-shell-driving");
   const action = page.getByRole("button", { name: "升挡", exact: true });
@@ -291,13 +294,14 @@ test("驾驶页占满可视区，手册在原位打开并暂停计时", async ({
   await inspectViewport(390, 844);
   await page.setViewportSize({ width: 740, height: 390 });
   await inspectViewport(740, 390);
-  await page.getByRole("button", { name: "回到俯视", exact: true }).click();
-  await expect(road).toHaveAttribute("data-camera", "map");
+  await page.getByRole("button", { name: "切换俯视", exact: true }).click();
+  await expect(road).toHaveAttribute("data-camera", "overview");
   await inspectViewport(740, 390);
 });
 
 test("Xbox 菜单键可在驾驶中开关任务手册", async ({ page }) => {
   await page.goto("http://localhost/#manual");
+  await expect(page.locator("#road")).toBeVisible();
   await page.evaluate(() => {
     window.trainingMenu = Array.from({ length: 17 }, () => ({ value: 0 }));
     Object.defineProperty(navigator, "getGamepads", {
@@ -329,73 +333,21 @@ test("Xbox 菜单键可在驾驶中开关任务手册", async ({ page }) => {
   await expect(book).toBeHidden();
 });
 
-test("自由驾驶倒车时三面镜都能追踪边线，窄屏不滚动", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const start = new Date("2026-01-01T00:00:00Z");
-  await page.clock.install({ time: start });
-  await page.clock.pauseAt(new Date(start.getTime() + 1000));
+test("自由驾驶默认进入 Three.js，俯视和驾驶舱共享同一个 WebGL 画布", async ({ page }) => {
   await page.goto("http://localhost/#free");
-  await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
-  await page.clock.runFor(100);
   const road = page.locator("#road");
-  await expect(road).toHaveAttribute("aria-label", /三面实时后视镜/);
-  await expect.poll(() => road.evaluate((el) => el.width)).toBeGreaterThan(1200);
-
-  const { width, height } = await road.evaluate((canvas) => ({
-    width: canvas.width,
-    height: canvas.height,
-  }));
-  const scale = height / 560;
-  const mirrors = panoramaMirrors(width / scale);
-  const boundaryRow = (rect) =>
-    road.evaluate(
-      (canvas, { rect, scale }) => {
-        // Read the ground inside the glass: ignore the artwork, housing and car edge.
-        const left = Math.ceil((rect.x + rect.w * 0.18) * scale);
-        const top = Math.ceil((rect.y + rect.h * 0.39) * scale);
-        const w = Math.floor(rect.w * 0.64 * scale);
-        const h = Math.floor(rect.h * 0.54 * scale);
-        const { data } = canvas.getContext("2d").getImageData(left, top, w, h);
-        const rows = [];
-        for (let i = 0; i < data.length; i += 4) {
-          // Pale green boundary paint (#afc9b9); other lane stripes have different colors.
-          if (data[i] === 175 && data[i + 1] === 201 && data[i + 2] === 185) {
-            rows.push(top + Math.floor(i / (4 * w)));
-          }
-        }
-        return rows.length > 8 ? rows[Math.floor(rows.length / 2)] : null;
-      },
-      { rect, scale },
-    );
-
+  await expect(road).toHaveAttribute("data-camera", "cockpit");
+  const canvas = await road.elementHandle();
+  expect(await road.evaluate((el) => Boolean(el.getContext("webgl2")))).toBe(true);
   await page.keyboard.press("e");
-  await page.clock.runFor(34);
   await expect(page.locator("#gear")).toHaveText("R");
-  const before = {};
-  for (const [name, rect] of Object.entries(mirrors)) {
-    before[name] = await boundaryRow(rect);
-    expect(before[name], `${name}: boundary visible before reversing`).not.toBeNull();
-  }
-
-  // Reverse straight toward the same known line. Simulate a fixed interval rather than
-  // sampling a steering maneuver at whichever frame happens to arrive on CI.
-  await page.keyboard.down("w");
-  try {
-    await page.clock.runFor(1300);
-    await expect(page.locator("#speed")).not.toHaveText("00");
-    for (const [name, rect] of Object.entries(mirrors)) {
-      const after = await boundaryRow(rect);
-      expect(after, `${name}: boundary visible after reversing`).not.toBeNull();
-      expect(
-        after - before[name],
-        `${name}: boundary moves down as it gets closer`,
-      ).toBeGreaterThan(2 * scale);
-    }
-  } finally {
-    await page.keyboard.up("w");
-  }
+  await page.getByRole("button", { name: "切换俯视", exact: true }).click();
+  await expect(road).toHaveAttribute("data-camera", "overview");
+  expect(await road.evaluate((el, initial) => el === initial, canvas)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
   await expect(road).toHaveAttribute("aria-label", /三面实时后视镜/);
+  await expect(page.locator("#gear")).toHaveText("R");
   expect(
     await page.evaluate(() => [
       document.documentElement.scrollWidth,
@@ -474,6 +426,7 @@ test("手柄校准实时预览，保存后进入驾驶并可刷新恢复", async
     .click();
   await page.getByRole("button", { name: "手动挡起步", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：手动挡起步", exact: true }).click();
+  await expect(page.locator("#road")).toBeVisible();
   await expect(page.locator("#clutchVal")).toHaveText("25%");
 
   await page.getByRole("button", { name: /^手柄设置/ }).click();
@@ -567,61 +520,48 @@ test("考试回放不能重开当前考站，结算后可回放并进入单项�
   await expect(page.locator("#examTitle")).toHaveText("考试结算 · 0 / 5 项通过");
 });
 
-test("侧方教学按需加载真实 3D，原车继续驾驶并可切回驾驶舱", async ({ page }) => {
+test("侧方教学懒加载 Three.js，切换外部相机不中断驾驶", async ({ page }) => {
   const requested = [];
-  page.on("request", (request) => {
-    if (/\/side-scene-.*\.js$/.test(request.url())) requested.push(request.url());
+  page.on("request", (req) => {
+    if (/\/course-scene-.*\.js$/.test(req.url())) requested.push(req.url());
   });
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
-  await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
-  const original = page.locator("#road");
-  await expect(original).toHaveAttribute("aria-label", /驾驶舱/);
   expect(requested).toHaveLength(0);
+  await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
+  const road = page.locator("#road");
+  await expect(road).toHaveAttribute("data-camera", "cockpit");
+  const initial = await road.elementHandle();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
-
   const toggle = page.getByRole("button", { name: "3D 外部视角", exact: true });
-  const surface = page.getByRole("img", { name: /侧方停车 3D 外部视角/ });
   await toggle.click();
-  await expect(surface).toBeVisible({ timeout: 15000 });
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await expect(original).toBeHidden();
-  await expect(page.locator("#gear")).toHaveText("R");
+  await expect(road).toHaveAttribute("data-camera", "outside");
+  expect(await road.evaluate((el, first) => el === first, initial)).toBe(true);
   expect(requested).toHaveLength(1);
-  const before = await surface.screenshot({ timeout: 15000 });
+  const before = await road.screenshot({ timeout: 15000 });
   await page.keyboard.down("w");
   await expect(page.locator("#speed")).not.toHaveText("00");
   await page.keyboard.up("w");
   await page.keyboard.down("s");
   await expect(page.locator("#speed")).toHaveText("00");
   await page.keyboard.up("s");
-  const after = await surface.screenshot({ timeout: 15000 });
-  expect(after.equals(before)).toBe(false);
-  await page.getByRole("button", { name: "返回驾驶舱", exact: true }).click();
-  await expect(original).toBeVisible();
-  await expect(surface).toHaveCount(0);
+  expect((await road.screenshot({ timeout: 15000 })).equals(before)).toBe(false);
+  await page.getByRole("button", { name: "进驾驶舱", exact: true }).click();
+  await expect(road).toHaveAttribute("data-camera", "cockpit");
   await expect(page.locator("#gear")).toHaveText("R");
   await expect(page.locator("#timer")).not.toHaveText("0.0");
-  await toggle.click();
-  await expect(surface).toBeVisible();
-  await surface.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
-  await expect(page.getByText(/3D 连接中断/)).toBeVisible();
-  await expect(original).toBeVisible();
-  await expect(page.locator("#gear")).toHaveText("R");
-  await toggle.click();
-  await expect(surface).toBeVisible();
   await page.getByRole("button", { name: "挑战", exact: true }).click();
   await expect(toggle).toBeHidden();
   await expect(page.getByRole("button", { name: "挑战 · 驾驶舱" })).toBeDisabled();
 });
 
-test("侧方 3D 驾驶舱的三面镜独立更新，可原位回退到 2D", async ({ page }) => {
+test("侧方三面镜独立更新；WebGL 中断冻结本轮，重试仍是 Three.js", async ({ page }) => {
   await page.setViewportSize({ width: 1080, height: 760 });
   await page.goto("http://localhost/#side");
-  const original = page.locator("#road");
+  await expect(page.locator("#road")).toBeVisible();
   const cockpit = page.getByRole("img", { name: /侧方停车 3D 驾驶舱/ });
-  const toggle = page.getByRole("button", { name: "3D 驾驶舱", exact: true });
+  await expect(cockpit).toBeVisible();
   await page.keyboard.press("e");
   await expect(page.locator("#gear")).toHaveText("R");
   await page.evaluate(() => {
@@ -638,14 +578,20 @@ test("侧方 3D 驾驶舱的三面镜独立更新，可原位回退到 2D", asyn
       configurable: true,
       value: () => [pad],
     });
-    pad.buttons[5].value = 1;
   });
 
-  await expect(cockpit).toBeVisible({ timeout: 15000 });
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await page.evaluate(() => (window.cockpitPad.buttons[5].value = 0));
+  const rb = (value) =>
+    page.evaluate(async (value) => {
+      window.cockpitPad.buttons[5].value = value;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, value);
+  await rb(1);
+  await expect(page.locator("#road")).toHaveAttribute("data-camera", "overview");
+  await rb(0);
+  await rb(1);
+  await expect(cockpit).toBeVisible();
+  await rb(0);
   await expect(page.locator("#gear")).toHaveText("R");
-  await expect(original).toBeHidden();
 
   const bounds = await cockpit.boundingBox();
   const crops = [
@@ -695,47 +641,51 @@ test("侧方 3D 驾驶舱的三面镜独立更新，可原位回退到 2D", asyn
     ]),
   ).toEqual([740, 390]);
 
+  const timer = await page.locator("#timer").innerText();
   await cockpit.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
-  await expect(page.getByText(/3D 连接中断/)).toBeVisible();
-  await expect(original).toBeVisible();
-  await expect(original).toHaveAttribute("data-camera", "cockpit");
+  await expect(page.getByText(/3D 画面中断/)).toBeVisible();
+  await expect(page.locator("#road")).toHaveCount(0);
+  await page.keyboard.down("w");
+  await page.waitForTimeout(250);
+  await page.keyboard.up("w");
+  await expect(page.locator("#timer")).toHaveText(timer);
+  await page.getByRole("button", { name: "重试 3D", exact: true }).click();
+  await expect(cockpit).toBeVisible();
   await expect(page.locator("#gear")).toHaveText("R");
 });
 
-test("窄屏无 WebGL 2 时保留原驾驶舱和挡位，考试不提供 3D 外部视角", async ({ page }) => {
+test("不支持 WebGL 2 时不创建任何驾驶画布，也不启动模拟", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(() => {
+  await page.addInitScript(() => {
     const native = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (kind, options) {
-      return kind === "webgl2" ? null : native.call(this, kind, options);
+    window.contextRequests = [];
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      window.contextRequests.push(kind);
+      return kind === "webgl2" ? null : native.call(this, kind, ...args);
     };
   });
-  await page.getByRole("button", { name: "训练选关", exact: true }).click();
-  await page.getByRole("button", { name: "侧方停车", exact: true }).click();
-  await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
+  await page.goto("http://localhost/#side");
+  const message = page.getByText(/当前浏览器不可用 WebGL 2/);
+  await expect(message).toBeVisible();
+  await expect(page.locator("#road")).toHaveCount(0);
   await page.keyboard.press("e");
-  await expect(page.locator("#gear")).toHaveText("R");
-  const toggle = page.getByRole("button", { name: "3D 驾驶舱", exact: true });
-  await toggle.click();
-  await expect(page.getByText(/当前浏览器无法启用 3D/)).toBeVisible();
-  await expect(page.locator("#road")).toBeVisible();
-  await expect(page.locator("#gear")).toHaveText("R");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page
-    .getByRole("navigation", { name: "主导航" })
-    .getByRole("button", { name: "模拟考试", exact: true })
-    .click();
-  await page.getByRole("button", { name: "开始模拟考试" }).click();
-  await page.getByRole("button", { name: "结束本项（记未完成）" }).click();
-  await page.getByRole("button", { name: "下一项" }).click();
-  await expect(page.locator("#examProgress")).toHaveText(/2 \/ 5.*侧方停车/);
-  await expect(toggle).toBeHidden();
+  await page.keyboard.down("w");
+  await page.waitForTimeout(250);
+  await page.keyboard.up("w");
+  await expect(page.locator("#gear")).toHaveText("D");
+  await expect(page.locator("#timer")).toHaveText("0.0");
+  expect(await page.evaluate(() => window.contextRequests)).toEqual(["webgl2"]);
+  await page.getByRole("button", { name: "重试 3D", exact: true }).click();
+  await expect(message).toBeVisible();
+  await page.getByRole("button", { name: "离开本轮", exact: true }).click();
+  await expect(page).toHaveURL(/#catalog$/);
 });
 
 test("侧方失败时驾驶舱和真实 3D 同步回放，跳帧没有改变原训练", async ({ page }) => {
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
+  await expect(page.locator("#road")).toBeVisible();
   await page.keyboard.press("e");
   await page.keyboard.down("d");
   await page.keyboard.down("w");
@@ -766,11 +716,15 @@ test("侧方失败时驾驶舱和真实 3D 同步回放，跳帧没有改变原�
   await expect(slider).toHaveValue(final);
   expect((await cockpit.screenshot()).equals(endCab)).toBe(true);
   await outside.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
-  await expect(dialog.getByText(/已切到同一帧的俯视轨迹/)).toBeVisible();
+  await expect(dialog.locator(".replay-outside").getByText(/3D 回放中断/)).toBeVisible();
+  await expect(dialog.locator("#replay-map")).toHaveCount(0);
   await expect(slider).toHaveValue(final);
   await cockpit.evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
-  await expect(dialog.getByText(/已保留同一帧的 2D 三面镜/)).toBeVisible();
-  await expect(dialog.locator("#replay-cockpit")).toBeVisible();
+  const cab = dialog.locator(".replay-cockpit");
+  await expect(cab.getByText(/3D 回放中断/)).toBeVisible();
+  await expect(cockpit).toHaveCount(0);
+  await cab.getByRole("button", { name: "重试 3D 回放" }).click();
+  await expect(cockpit).toBeVisible();
   await expect(slider).toHaveValue(final);
   await dialog.getByRole("button", { name: "关闭", exact: true }).click();
   await expect(outside).toHaveCount(0);
@@ -778,17 +732,12 @@ test("侧方失败时驾驶舱和真实 3D 同步回放，跳帧没有改变原�
   await expect(page.locator("#hits")).toHaveText("1");
 });
 
-test("窄屏单键换同一帧，无 WebGL 时保持驾驶舱和俯视对照", async ({ page }) => {
+test("窄屏切换同一帧的 Three.js 驾驶舱和外部视角", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(() => {
-    const native = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (kind, options) {
-      return kind === "webgl2" ? null : native.call(this, kind, options);
-    };
-  });
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
+  await expect(page.locator("#road")).toBeVisible();
   await page.getByRole("button", { name: "交卷", exact: true }).click();
   await page.getByRole("button", { name: "看失败回放", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "失败回放" });
@@ -797,8 +746,8 @@ test("窄屏单键换同一帧，无 WebGL 时保持驾驶舱和俯视对照", a
   const slider = dialog.getByRole("slider", { name: "回放进度" });
   const value = await slider.inputValue();
   await dialog.getByRole("button", { name: "外部视角", exact: true }).click();
-  await expect(dialog.getByText(/已用俯视轨迹对照/)).toBeVisible();
-  await expect(dialog.locator("#replay-map")).toBeVisible();
+  await expect(dialog.getByRole("img", { name: /3D 外部回放/ })).toBeVisible();
+  await expect(dialog.locator("#replay-map")).toHaveCount(0);
   await expect(cockpit).toBeHidden();
   await expect(slider).toHaveValue(value);
   await dialog.getByRole("button", { name: "驾驶舱", exact: true }).click();
@@ -812,6 +761,7 @@ test("从侧方失败进入目标重练，用同一套驾驶输入达成目标",
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
+  await expect(page.locator("#road")).toBeVisible();
   await page.keyboard.press("e");
   await page.keyboard.down("d");
   await page.keyboard.down("w");
@@ -887,6 +837,7 @@ test("窄屏保留普通重练，挑战不显示目标重练推荐", async ({ pa
   await page.getByRole("button", { name: "训练选关", exact: true }).click();
   await page.getByRole("button", { name: "侧方停车", exact: true }).click();
   await page.getByRole("button", { name: "开始训练：侧方停车", exact: true }).click();
+  await expect(page.locator("#road")).toBeVisible();
   const replay = page.getByRole("dialog", { name: "失败回放" });
   const submit = page.getByRole("button", { name: "交卷", exact: true });
   const view = page.getByRole("button", { name: "看失败回放", exact: true });
@@ -1001,6 +952,7 @@ test("发布验收主流程：训练、考试、复盘、重练后可直接回�
 test("任务手册与手柄恢复分别保持暂停，短横屏不需要滚动", async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 390 });
   await page.goto("http://localhost/#side");
+  await expect(page.locator("#road")).toBeVisible();
   await page.evaluate(() => {
     const pad = {
       id: "Xbox Cockpit Recovery",

@@ -23,12 +23,9 @@
       <div class="quick drive-view-actions">
         <div id="driveScenarioSlot"></div>
         <button id="modeBox" aria-pressed="false">切到手动挡</button
-        ><button id="viewBox" aria-pressed="false">进驾驶舱</button>
+        ><button id="viewBox" type="button" aria-controls="side3d">切换俯视</button>
         <button id="view3d" type="button" aria-pressed="false" aria-controls="side3d" hidden>
           3D 外部视角
-        </button>
-        <button id="view3dCockpit" type="button" aria-pressed="false" aria-controls="side3d" hidden>
-          3D 驾驶舱
         </button>
         <button
           id="driveManualButton"
@@ -45,14 +42,15 @@
     </div>
     <div class="drive-stage">
       <div class="drive-picture">
-        <canvas
-          id="road"
-          width="880"
-          height="560"
-          aria-label="俯视驾驶场地，绿色车辆与虚线标出的车位"
-        ></canvas>
-        <div id="side3d" class="side-3d" hidden>
+        <div id="side3d" class="side-3d">
           <div id="side3dSurface" class="side-3d-surface"></div>
+          <section id="sceneMessage" class="scene-message" aria-label="3D 场地状态" hidden>
+            <p id="side3dStatus" role="status"></p>
+            <div class="quick">
+              <button id="retryScene" type="button" hidden>重试 3D</button>
+              <button id="exitScene" type="button" hidden>离开本轮</button>
+            </div>
+          </section>
           <div class="side-3d-caption">
             <b>3D 外部视角</b>
             <span>绿色是练习车。观察车尾、车位边线和路沿的距离。</span>
@@ -72,7 +70,6 @@
         </div>
       </div>
     </div>
-    <p id="side3dStatus" class="side-3d-status" role="status" hidden></p>
     <div id="driveHintSlot" class="drive-hint-slot"></div>
     <div class="instruments" id="manualHud" hidden>
       <div id="engineLed"><strong id="engine">运转</strong> 发动机</div>

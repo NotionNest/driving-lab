@@ -24,13 +24,9 @@ async function launch(page, route, compact = false) {
       configurable: true,
       value: () => (pad.connected ? [pad] : [null]),
     });
-    // These tests assert view/control ownership, independent of the GPU.
-    const native = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
-      return kind === "webgl2" ? null : native.call(this, kind, ...args);
-    };
   });
   await page.goto("http://localhost/#" + route);
+  if (route !== "exam") await expect(page.locator("#road")).toBeVisible();
   const set = (index, value) =>
     page.evaluate(
       async ([i, n]) => {
@@ -110,7 +106,8 @@ test("按住 RT 重连仍暂停，回中后的新 A 确认才恢复且不交卷"
 });
 
 test("从考试入口到成绩回放、重练和返回均无需鼠标", async ({ page }) => {
-  const pad = await launch(page, "exam");
+  test.setTimeout(60000);
+  const pad = await launch(page, "exam", true);
   await pad.tap(13);
   await expect(button(page, "开始模拟考试")).toBeFocused();
   await pad.tap(0);
@@ -144,23 +141,20 @@ test("从考试入口到成绩回放、重练和返回均无需鼠标", async ({
 });
 
 test("挡位提示不会回退到旧动作，碰车提示持续到本轮结果", async ({ page }) => {
-  await launch(page, "practice");
-  await page.clock.install();
+  test.setTimeout(45000);
+  await launch(page, "practice", true);
   await page.keyboard.press("e");
-  await page.clock.runFor(2550);
   await expect(page.locator("#hint")).toHaveText(/已挂 R 挡.*低速倒车/);
   await page.goto("http://localhost/#side");
-  await page.clock.runFor(100);
+  await expect(page.locator("#road")).toHaveAttribute("aria-label", /侧方停车/);
   await page.keyboard.press("e");
   await page.keyboard.down("w");
   await page.keyboard.down("d");
-  await page.clock.runFor(3000);
+  await expect(page.locator("#hint")).toHaveText(/碰到前车.*先刹停/, { timeout: 15000 });
   await page.keyboard.up("d");
   await page.keyboard.up("w");
-  await page.clock.runFor(200);
   await expect(page.locator("#hint")).toHaveText(/碰到前车.*先刹停/);
   await page.getByRole("button", { name: "交卷", exact: true }).click();
-  await page.clock.runFor(50);
   await expect(page.locator("#report")).toContainText("碰到前车");
   await expect(page.locator("#hint")).toBeHidden();
 });

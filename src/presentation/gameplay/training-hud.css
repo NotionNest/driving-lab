@@ -585,8 +585,7 @@ body:has(.ui-shell-driving) {
   }
 }
 
-.ui-shell-driving .titlebar #view3d[aria-pressed="true"],
-.ui-shell-driving .titlebar #view3dCockpit[aria-pressed="true"] {
+.ui-shell-driving .titlebar #view3d[aria-pressed="true"] {
   border-color: #e7b57c;
   background: #4e4034;
   color: #ffe6b7;

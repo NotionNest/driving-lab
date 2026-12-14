@@ -2,7 +2,7 @@ import DriveCore from "../../domain/vehicle/simulation.js";
 import Hill from "../../domain/training/hill.js";
 import Side from "../../domain/training/side.js";
 import Roads from "../../domain/training/roads.js";
-import { createMapRenderer } from "../gameplay/map.js";
+import { createReplaySurface, replaySurfaceMarkup } from "./scene-surface.js";
 import { comparisonMarkup, createSideComparison } from "./side-comparison.js";
 import { installReviewNavigation } from "./review-navigation.js";
 import "./replay.css";
@@ -19,7 +19,7 @@ export function createReplayPlayer() {
     </header>
     <p class="replay-detail" data-marker=""></p>
     <div class="replay-original">
-      <canvas id="replay-map" width="880" height="560" aria-label="俯视回放：青色是轨迹，橙色圆圈是标记位置"></canvas>
+      ${replaySurfaceMarkup}
     </div>
     ${comparisonMarkup}
     <div class="replay-scrubber">
@@ -47,10 +47,9 @@ export function createReplayPlayer() {
     </div>`;
   document.body.append(dialog);
   const $ = (selector) => dialog.querySelector(selector);
-  const canvas = $("#replay-map");
   const original = $(".replay-original");
-  const comparison = createSideComparison($(".replay-compare"), canvas, original);
-  const renderer = createMapRenderer(canvas);
+  const overview = createReplaySurface(original, "overview", stop);
+  const comparison = createSideComparison($(".replay-compare"), stop);
   const slider = $("#replay-timeline");
   const play = $('[data-replay="play"]');
   const before = $('[data-replay="before"]');
@@ -97,24 +96,10 @@ export function createReplayPlayer() {
       " · " +
       (frame.steer > 0.03 ? "向右转" : frame.steer < -0.03 ? "向左转" : "方向接近回正");
     Object.assign(staged, frame);
-    const drawMap = () =>
-      renderer({
-        state: staged,
-        mode: item.mode,
-        sideChallenge: false,
-        complete: true,
-        grade: item.grade,
-        examRunning: false,
-        replay: { trail: frames.slice(0, i + 1), marker },
-      });
-    if (item.compareSide) {
-      comparison.draw({
-        state: staged,
-        frame,
-        marker: i === frames.length - 1 ? marker : null,
-        drawMap,
-      });
-    } else drawMap();
+    const trail = frames.slice(0, i + 1);
+    const pin = i === frames.length - 1 ? marker : null;
+    if (item.compareSide) comparison.draw({ state: staged, frame, marker: pin, trail });
+    else overview.draw(staged, pin, false, trail);
   }
 
   function stop() {
@@ -123,17 +108,24 @@ export function createReplayPlayer() {
     play.textContent = !item || index >= item.clip.frames.length - 1 ? "从头播放" : "播放";
   }
 
+  const sceneReady = () =>
+    item?.compareSide
+      ? Boolean($("#replay-cockpit") && $("#replay-outside"))
+      : Boolean($("#replay-map"));
+
   function advance(now) {
+    if (!sceneReady()) return stop();
     const { frames } = item.clip;
     const at = (now - timer) / 1000;
     let i = index;
     while (i + 1 < frames.length && frames[i + 1].at <= at) i++;
     if (i !== index) render(i);
-    if (i === frames.length - 1) stop();
+    if (i === frames.length - 1 || !sceneReady()) stop();
     else request = requestAnimationFrame(advance);
   }
   play.onclick = () => {
     if (request) return stop();
+    if (!sceneReady()) return;
     const { frames } = item.clip;
     if (index === frames.length - 1) render(0);
     timer = performance.now() - frames[index].at * 1000;
@@ -162,6 +154,7 @@ export function createReplayPlayer() {
   function close() {
     stop();
     comparison.close();
+    overview.close();
     if (dialog.open) {
       dialog.close();
       const origin = launcher;
@@ -190,6 +183,7 @@ export function createReplayPlayer() {
     open(entry, onRetry, onTarget = null) {
       stop();
       comparison.close();
+      overview.close();
       if (!dialog.open) launcher = document.activeElement;
       const exam = document.getElementById("examScreen");
       const fromScorecard = Boolean(exam && !exam.hidden && exam.querySelector(".examList .bad"));
@@ -232,7 +226,8 @@ export function createReplayPlayer() {
       before.disabled = last === 0;
       dialog.classList.toggle("is-comparing", Boolean(item.compareSide));
       if (!dialog.open) dialog.showModal();
-      if (item.compareSide) void comparison.open();
+      if (item.compareSide) comparison.open();
+      else void overview.open(mode, false);
       render(fromScorecard && marker.kind === "incident" ? frameBeforeMarker(clip.frames) : last);
       stop();
       (play.disabled ? $('[data-replay="close"]') : play).focus({ preventScroll: true });

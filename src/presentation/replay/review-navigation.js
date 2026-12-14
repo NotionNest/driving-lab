@@ -27,6 +27,11 @@ export function installReviewNavigation(dialog, close) {
     const recovery = node("padRecovery");
     if (visible(recovery))
       return { key: recovery, actions: actionsIn(recovery), canArm: options.recoveryReady };
+    if (visible(node("retryScene")))
+      return {
+        key: "scene-retry",
+        actions: byIds("retryScene", "exitScene"),
+      };
     const paper = node("examScreen");
     if (visible(paper)) return { key: paper, actions: actionsIn(paper) };
     if (options.examDone)

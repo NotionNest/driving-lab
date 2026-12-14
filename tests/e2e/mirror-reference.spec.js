@@ -11,7 +11,7 @@ test("侧方停车的实时与回放右镜同时保留本车侧面和参照车",
   });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("http://localhost/#side");
-  await page.getByRole("button", { name: "3D 驾驶舱", exact: true }).click();
+  await expect(page.locator("#road")).toHaveAttribute("data-camera", "cockpit");
 
   async function mirrorColors(cabin) {
     const png = await cabin.screenshot();

@@ -334,3 +334,29 @@
 .replay-clocks output {
   color: var(--review-ink);
 }
+
+.replay-surface {
+  position: relative;
+  aspect-ratio: 880 / 560;
+  background: #172f3d;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.replay-surface canvas {
+  width: 100%;
+  height: 100%;
+}
+.replay-surface-message:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 12px;
+  text-align: center;
+  color: #f9edd2;
+  background: #172f3d;
+}
+.replay-surface-message p {
+  margin: 0 0 8px;
+}
