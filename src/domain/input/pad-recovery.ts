@@ -11,7 +11,8 @@ export function isNeutral(pad: GamepadControls): boolean {
     !pad.submit &&
     !pad.lower &&
     !pad.view &&
-    !pad.hand
+    !pad.hand &&
+    !pad.look
   );
 }
 

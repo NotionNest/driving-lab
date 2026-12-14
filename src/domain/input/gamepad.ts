@@ -15,6 +15,7 @@ export interface GamepadControls {
   readonly lower: boolean;
   readonly view: boolean;
   readonly hand: boolean;
+  readonly look: number;
   readonly clutch: number;
 }
 
@@ -48,6 +49,7 @@ export function readPad(
     lower: button(1) > 0.5,
     view: button(5) > 0.5,
     hand: button(13) > 0.5,
+    look: Number(button(15) > 0.5) - Number(button(14) > 0.5),
     clutch: Math.max(button(4), stickClutch ** (100 / profile.clutch)),
   };
 }

@@ -17,6 +17,7 @@ import "../../presentation/three/side-view.css";
 import "../../presentation/gameplay/training-hud.css";
 import "../../presentation/gameplay/driving-stage.css";
 import { createSimulationClock } from "./clock.ts";
+import { advanceHeadLook } from "./head-look.ts";
 import { LESSONS } from "../../presentation/shell/routes.js";
 
 export function mountGame({
@@ -59,8 +60,10 @@ export function mountGame({
   const neutralPad = readPad();
   const deviceKey = (device) => JSON.stringify([device.index, device.id]);
   let examReviewMode = null;
+  let headAngle = 0;
   function clearInputs() {
     keys.clear();
+    headAngle = 0;
     document
       .querySelectorAll("[data-hold].isdown")
       .forEach((key) => key.classList.remove("isdown"));
@@ -274,7 +277,7 @@ export function mountGame({
     const trail = inspect ? (state.side?.trail ?? state.road?.trail ?? []) : [];
     const marker = inspect ? (state.side?.events[0] ?? state.road?.first ?? null) : null;
     try {
-      scene3d.draw(state, marker, true, inSideTeaching() && !complete, trail);
+      scene3d.draw(state, marker, true, inSideTeaching() && !complete, trail, headAngle);
     } catch {
       pauseScene("3D 绘制中断，当前一轮已暂停。重新加载后可继续。");
     }
@@ -389,6 +392,8 @@ export function mountGame({
   function setView(next, force = false) {
     if (lockedCockpit() && !complete && !force) return;
     view = next;
+    headAngle = 0;
+    $("quickLookHelp").hidden = mode !== "free" || view !== "cockpit";
     scene3d?.setView(next);
     updateViewButton();
     draw();
@@ -835,6 +840,8 @@ export function mountGame({
     $("examReviewReturn").hidden = !examReviewMode || attempt?.screen !== "summary";
     leave3D();
     view = "cockpit";
+    headAngle = 0;
+    $("quickLookHelp").hidden = m !== "free";
     waitForDriveNeutral = false;
     keys.clear();
     $("garage").hidden = m !== "garage";
@@ -1106,6 +1113,8 @@ export function mountGame({
     "KeyF",
     "KeyV",
     "KeyH",
+    "KeyJ",
+    "KeyL",
   ]);
   addEventListener(
     "keydown",
@@ -1131,6 +1140,7 @@ export function mountGame({
         padRecovery.isPaused() ||
         nonDriving.has(mode) ||
         !drivingKeys.has(e.code) ||
+        ((e.code === "KeyJ" || e.code === "KeyL") && (mode !== "free" || view !== "cockpit")) ||
         e.metaKey ||
         e.ctrlKey ||
         e.altKey
@@ -1240,6 +1250,10 @@ export function mountGame({
       if (pad.shift && !prevPad.shift) shift();
       if (manual && pad.lower && !prevPad.lower) shift(-1);
       if (pad.view && !prevPad.view) cycleView();
+      if (mode === "free" && view === "cockpit") {
+        const keyboardLook = Number(keys.has("KeyL")) - Number(keys.has("KeyJ"));
+        headAngle = advanceHeadLook(headAngle, keyboardLook || pad.look, dt);
+      }
       if (pad.hand && !prevPad.hand) handbrake();
       if (pad.submit && !prevPad.submit) {
         if (manual && !state.manual.on) ignite();

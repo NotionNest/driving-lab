@@ -373,7 +373,8 @@ export function createCourseScene(
     ridge.rotation.x = hoodTop.rotation.x;
     hood.traverse((object) => object.layers.set(1));
   }
-  const cabin = createSideCockpit(renderer, scene, car.root);
+  const sideLook = course === "free" && !replay;
+  const cabin = createSideCockpit(renderer, scene, car.root, sideLook);
   camera.layers.enable(mirrorCarLayer);
   overhead.layers.enable(mirrorCarLayer);
   let pin = null;
@@ -418,6 +419,8 @@ export function createCourseScene(
     activeView = next;
     lastSignature = null;
     screen.dataset.camera = next;
+    delete screen.dataset.look;
+    screen.removeAttribute("data-looking");
     screen.setAttribute(
       "aria-label",
       replay
@@ -440,7 +443,7 @@ export function createCourseScene(
   host.append(screen);
   return {
     setView,
-    draw(state, marker = null, immersive = false, teach = false, trail = []) {
+    draw(state, marker = null, immersive = false, teach = false, trail = [], look = 0) {
       const { x, y, a, steer, contact } = state;
       if (disposed || host.clientWidth === 0) return;
       const width = Math.max(1, Math.min(immersive ? 1920 : 1100, host.clientWidth));
@@ -477,6 +480,7 @@ export function createCourseScene(
       const lastPoint = trail.at(-1);
       const signature = [
         activeView,
+        sideLook && activeView === "cockpit" ? look : 0,
         width,
         height,
         x,
@@ -517,7 +521,11 @@ export function createCourseScene(
       if (direct) {
         hood.position.copy(car.root.position);
         hood.rotation.copy(car.root.rotation);
-        cabin.draw(state, width / height, teach);
+        if (sideLook) {
+          screen.dataset.look = ((look * 180) / Math.PI).toFixed(1);
+          screen.toggleAttribute("data-looking", Math.abs(look) > 0.38);
+        }
+        cabin.draw(state, width / height, teach, look);
         return;
       }
       if (activeView === "overview") {
