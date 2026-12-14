@@ -182,54 +182,6 @@
   outline-offset: 3px;
 }
 
-/* The diagrams are the stage; settings slide over an edge only when requested. */
-.ui-shell-workshop.ui-game-station #lab .labWrap {
-  display: block;
-  position: relative;
-}
-#labParameters {
-  position: absolute;
-  z-index: 3;
-  top: 7px;
-  right: 7px;
-  width: max-content;
-  max-width: calc(100% - 14px);
-}
-#labParameters > summary {
-  width: fit-content;
-  margin-inline-start: auto;
-  padding: 5px 9px;
-  border: 1px solid #8eaaa9;
-  border-radius: 5px;
-  color: #ffedcb;
-  background: #1c3845;
-  font-weight: 700;
-  font-size: 13px;
-  cursor: pointer;
-}
-#labParameters .labControls {
-  box-sizing: border-box;
-  width: min(320px, 82vw);
-  max-height: min(72dvh, 520px);
-  overflow: auto;
-  padding: 10px;
-  margin-top: 4px;
-  box-shadow: 0 12px 28px #08101890;
-}
-#labParameters .labControls > h2 {
-  font-size: 16px;
-}
-@media (max-width: 550px) {
-  #labParameters {
-    top: 3px;
-    right: 3px;
-  }
-  #labParameters > summary {
-    font-size: 11px;
-    padding: 4px 6px;
-  }
-}
-
 /* Set the palette at shell specificity: the original paper defaults still
    apply to plots and diagrams, not to controls over the dark station. */
 .ui-shell.ui-shell-workshop.ui-game-station {

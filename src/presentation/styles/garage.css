@@ -1,0 +1,112 @@
+/* Paper, ink and workshop drawings match the training handbook. */
+.ui-view-garage .ui-game-host #garage {
+  --shop-ink: #173443;
+  --shop-paper: #fff1d1;
+  --shop-rule: #a89670;
+  --shop-muted: #495d61;
+  --shop-red: #a3371d;
+  color: var(--shop-ink);
+}
+.ui-view-garage .ui-game-host #garage .garageHeading {
+  margin: 18px 0 16px;
+}
+.ui-view-garage .ui-game-host #garage .garageHeading h1 {
+  display: inline-block;
+  padding: 4px 27px 8px 14px;
+  margin: 0;
+  background: var(--shop-ink);
+  color: #fff4d7;
+  clip-path: polygon(2% 3%, 100% 0, 95% 97%, 0 100%);
+  font-size: clamp(26px, 4vw, 44px);
+  font-weight: 950;
+  font-style: italic;
+  line-height: 1.2;
+}
+.ui-view-garage .ui-game-host #garage .garageHeading p {
+  margin: 7px 0 0;
+  color: var(--shop-muted);
+}
+.ui-view-garage .ui-game-host #garage .garageDrawing,
+.ui-view-garage .ui-game-host #garage .garageNotes {
+  border: 1px solid var(--shop-rule);
+  border-radius: 6px;
+  background: var(--shop-paper);
+  box-shadow: 0 3px #1734431f;
+}
+.ui-view-garage .ui-game-host #garage .garageNotes h2 {
+  margin: 4px 0 12px;
+  font-size: 20px;
+}
+.ui-view-garage .ui-game-host #garage button {
+  min-height: 38px;
+  border: 1px solid var(--shop-ink);
+  border-radius: 4px;
+  background: #fff4d6;
+  color: var(--shop-ink);
+  font-weight: 750;
+}
+.ui-view-garage .ui-game-host #garage button:hover {
+  background: #f0dca9;
+}
+.ui-view-garage .ui-game-host #garage button[aria-pressed="true"],
+.ui-view-garage .ui-game-host #garage button.primary {
+  border-color: #813018;
+  background: var(--shop-red);
+  color: #fff8e9;
+}
+.ui-view-garage .ui-game-host #garage button:focus-visible {
+  outline: 2px solid var(--shop-ink);
+  outline-offset: 2px;
+}
+.ui-view-garage .ui-game-host #garage:not(.examScreen) {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 14px 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.ui-view-garage .ui-game-host #garage .garageHeading {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+.ui-view-garage .ui-game-host #garage .garageDrawing {
+  margin: 0;
+  padding: 8px;
+}
+.ui-view-garage .ui-game-host #garage svg {
+  border: 1px solid #8da7a6;
+  border-radius: 4px;
+}
+.ui-view-garage .ui-game-host #garage figcaption,
+.ui-view-garage .ui-game-host #garage p {
+  color: var(--shop-muted);
+  line-height: 1.55;
+}
+.ui-view-garage .ui-game-host #garage figcaption {
+  padding: 6px 4px 2px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.ui-view-garage .ui-game-host #garage .garageNotes {
+  padding: clamp(12px, 2.5vw, 28px);
+}
+.ui-view-garage .ui-game-host #garage .parts {
+  margin-top: 0;
+}
+.ui-view-garage .ui-game-host #garage .partread {
+  border-color: var(--shop-rule);
+  background: #f6e3b7;
+  border-radius: 4px;
+}
+.ui-view-garage .ui-game-host #garage #tryPart {
+  margin-top: 12px;
+}
+.ui-view-garage .ui-game-host #garage .garageNotes > p {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .ui-view-garage .ui-game-host #garage:not(.examScreen) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

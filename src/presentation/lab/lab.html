@@ -1,30 +1,71 @@
-<section id="lab" data-workshop-station="lab" hidden aria-label="车辆实验室">
-  <header class="labHead">
+<section id="lab" class="labConsole" data-workshop-station="lab" hidden aria-label="车辆实验室">
+  <header class="benchHeading">
+    <span class="benchMark" aria-hidden="true">DL<span>↗</span></span>
     <div>
-      <span class="workshop-kicker">驾研场 · 试验台 01</span>
+      <span class="workshop-kicker">驾研场 / 试验工位</span>
       <h1>车辆实验室</h1>
-      <p class="labPageNote">每次只改一个条件，看车会怎么动。</p>
-    </div>
-    <div class="labTabs" aria-label="选择实验">
-      <button type="button" data-lab="turn" aria-pressed="true">转弯轨迹</button
-      ><button type="button" data-lab="brake" aria-pressed="false">刹车距离</button
-      ><button type="button" data-lab="clutch" aria-pressed="false">离合起步</button>
     </div>
   </header>
-  <div class="labWrap">
-    <section class="labPanel labWorkbench">
-      <div class="labBar">
-        <h2 id="labQuestion"></h2>
-        <p class="labCopy" id="labDescription"></p>
+
+  <div class="benchLayout">
+    <aside class="benchRail" aria-label="实验目录">
+      <p class="benchRailLabel">实验目录 <span>03</span></p>
+      <div class="benchTabs" role="group" aria-label="选择实验">
+        <button type="button" data-lab="turn" aria-pressed="true">
+          <span aria-hidden="true">01</span>转弯轨迹
+        </button>
+        <button type="button" data-lab="brake" aria-pressed="false">
+          <span aria-hidden="true">02</span>刹车距离
+        </button>
+        <button type="button" data-lab="clutch" aria-pressed="false">
+          <span aria-hidden="true">03</span>离合起步
+        </button>
       </div>
-      <div class="labGraphics" id="labGraphics"></div>
-      <div class="labLegend" id="labLegend"></div>
-      <div class="labTime">
-        <button class="primary" type="button" id="labPlay">播放</button
-        ><button type="button" id="labReset">复位</button
-        ><label for="labSeek"
-          ><span id="labTimeText">0.0 秒</span
-          ><input
+      <p class="benchRailHelp">
+        <kbd>↑↓</kbd> 选项 <kbd>A</kbd> 确认<br /><kbd>←→</kbd> 调整 <kbd>B</kbd> 返回
+      </p>
+    </aside>
+
+    <section class="benchStage" aria-labelledby="labQuestion">
+      <div class="benchBrief">
+        <span id="labStamp" class="benchStamp" aria-hidden="true">01 / 03</span>
+        <h2 id="labQuestion"></h2>
+        <p id="labDescription"></p>
+      </div>
+      <div class="benchTools">
+        <div class="benchPresets">
+          <span id="labPresetLabel">对照条件</span>
+          <div id="labPicks" role="group" aria-labelledby="labPresetLabel"></div>
+          <span id="labCustom" hidden>参数已调整</span>
+        </div>
+        <details id="labParameters" data-station-sheet>
+          <summary>调参数</summary>
+          <div class="benchInspector" role="region" aria-label="参数调整">
+            <div class="benchInspectorHead">
+              <strong>参数调整</strong><button id="labCloseParameters" type="button">完成</button>
+            </div>
+            <div id="labSettings"></div>
+            <details class="benchFormula">
+              <summary>模型怎么算？</summary>
+              <div id="labFormula"></div>
+              <p>简化模型用于对照原理，不能预测真实车距或代替实车训练。</p>
+            </details>
+          </div>
+        </details>
+      </div>
+      <div id="labComparison" class="benchCompare" role="group" aria-label="选择对照画面">
+        <button type="button" data-lab-sample="A" aria-pressed="true">看 A</button>
+        <button type="button" data-lab-sample="B" aria-pressed="false">看 B</button>
+        <span>共用时间轴</span>
+      </div>
+      <div class="benchGraphics" id="labGraphics" data-sample="A"></div>
+      <div class="benchLegend" id="labLegend"></div>
+      <div class="benchTransport">
+        <button class="primary" type="button" id="labPlay">播放</button>
+        <button type="button" id="labReset">回到开头</button>
+        <label class="benchTimeline" for="labSeek">
+          <span id="labTimeText">0.0 秒</span>
+          <input
             type="range"
             id="labSeek"
             min="0"
@@ -32,23 +73,15 @@
             step=".01"
             value="0"
             aria-label="实验时间"
-        /></label>
+            data-station-steps="10"
+          />
+          <span id="labDuration" aria-hidden="true">4.8 秒</span>
+        </label>
       </div>
-      <div class="labResult" id="labResult"></div>
+      <div class="benchFinding">
+        <span aria-hidden="true">观察</span>
+        <p id="labResult"></p>
+      </div>
     </section>
-    <details id="labParameters" data-station-sheet>
-      <summary>实验参数</summary>
-      <aside class="labPanel labControls" aria-label="参数调整">
-        <div class="labPicks" id="labPicks"></div>
-        <div id="labSettings"></div>
-        <details class="labFormula">
-          <summary>模型怎么算？</summary>
-          <div id="labFormula"></div>
-        </details>
-      </aside>
-    </details>
   </div>
-  <p class="labFooter">
-    这里用的是简化模型，适合对照原理，不用于预测真实车距、判断操控极限或代替实车训练。
-  </p>
 </section>
